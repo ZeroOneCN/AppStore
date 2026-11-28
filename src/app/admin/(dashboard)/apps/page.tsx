@@ -113,7 +113,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
 
       <form
         method="get"
-        className="card-apple mb-5 flex flex-wrap items-center gap-2 p-3"
+        className="card-apple mb-5 grid grid-cols-2 gap-2 p-3 sm:flex sm:flex-wrap sm:items-center"
         aria-label="应用筛选"
       >
         <input
@@ -121,10 +121,15 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
           name="q"
           defaultValue={q}
           placeholder="搜索名称、标识、简介或包名"
-          className="input-apple h-10 min-w-[180px] flex-1"
+          className="input-apple col-span-2 h-10 min-w-0 sm:min-w-[180px] sm:flex-1"
           aria-label="关键词搜索"
         />
-        <select name="type" defaultValue={type} className="input-apple h-10 w-auto" aria-label="类型筛选">
+        <select
+          name="type"
+          defaultValue={type}
+          className="input-apple h-10 w-full min-w-0 sm:w-auto"
+          aria-label="类型筛选"
+        >
           <option value="">全部类型</option>
           <option value="ANDROID">Android</option>
           <option value="WEB">网页作品</option>
@@ -132,22 +137,30 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
         <select
           name="visibility"
           defaultValue={visibility}
-          className="input-apple h-10 w-auto"
+          className="input-apple h-10 w-full min-w-0 sm:w-auto"
           aria-label="可见性筛选"
         >
           <option value="">全部可见性</option>
           <option value="PUBLIC">公开</option>
           <option value="PRIVATE">私有</option>
         </select>
-        <select name="sort" defaultValue={sort} className="input-apple h-10 w-auto" aria-label="排序方式">
+        <select
+          name="sort"
+          defaultValue={sort}
+          className="input-apple h-10 w-full min-w-0 sm:w-auto"
+          aria-label="排序方式"
+        >
           <option value="recent">最近更新</option>
           <option value="name">名称</option>
           <option value="downloads">下载次数</option>
         </select>
-        <button type="submit" className="btn-secondary h-10">
+        <button type="submit" className="btn-secondary h-10 w-full sm:w-auto">
           筛选
         </button>
-        <Link href="/admin/apps" className="px-2 text-xs text-neutral-500 transition hover:text-brand dark:text-neutral-400">
+        <Link
+          href="/admin/apps"
+          className="col-span-2 px-2 text-center text-xs text-neutral-500 transition hover:text-brand sm:col-span-1 sm:text-left dark:text-neutral-400"
+        >
           重置
         </Link>
       </form>

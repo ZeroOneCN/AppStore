@@ -52,7 +52,32 @@ async function LogsContent({ searchParams }: { searchParams: SearchParams }) {
         />
       ) : (
         <>
-          <div className="surface overflow-x-auto">
+          {/* 手机端使用卡片列表，避免横向滚动表格 */}
+          <div className="space-y-2 md:hidden">
+            {logs.map((log) => (
+              <article key={log.id} className="surface p-3.5 text-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-brand">
+                    {AUDIT_ACTION_LABEL[log.action] ?? log.action}
+                  </span>
+                  <time className="shrink-0 text-[11px] text-neutral-500 dark:text-neutral-400">
+                    {formatDateTime(log.createdAt)}
+                  </time>
+                </div>
+                <p className="mt-2 truncate text-[13px]">{log.target || "—"}</p>
+                <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+                  {log.actor} · {log.ip || "未知 IP"}
+                </p>
+                {log.detail ? (
+                  <p className="mt-1 text-xs leading-5 break-words text-neutral-500 dark:text-neutral-400">
+                    {log.detail}
+                  </p>
+                ) : null}
+              </article>
+            ))}
+          </div>
+
+          <div className="surface hidden overflow-x-auto md:block">
             <table className="w-full min-w-[820px] text-sm">
               <thead className="text-xs text-neutral-500 dark:text-neutral-400">
                 <tr className="border-b border-black/[0.07] dark:border-white/10">

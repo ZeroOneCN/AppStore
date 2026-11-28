@@ -44,14 +44,14 @@ export function ConsoleNav({
 
   if (orientation === "horizontal") {
     return (
-      <nav className="grid grid-cols-3 gap-1" aria-label="后台导航">
+      <nav className="grid grid-cols-4 gap-1" aria-label="后台导航">
         {items.map((item) => {
           const active = item.href === activeHref;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center justify-center rounded-lg px-2 py-2 text-center text-[12px] whitespace-nowrap transition ${
+              className={`flex items-center justify-center rounded-lg px-1 py-1.5 text-center text-[11px] whitespace-nowrap transition sm:text-[12px] ${
                 active
                   ? "bg-brand/10 font-medium text-brand"
                   : "text-neutral-600 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:bg-white/10"

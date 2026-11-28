@@ -182,7 +182,8 @@ function parseRange(header: string | null, size: number): { start: number; end: 
  */
 function incrementDownloadCounters(appId: string, releaseId: string): void {
   void Promise.all([
-    prisma.app.update({ where: { id: appId }, data: { downloadCount: { increment: 1 } } }),
+    // 使用原生 SQL 自增，避免 Prisma 自动刷新 App.updatedAt 导致「更新时间」跟着下载变动
+    prisma.$executeRaw`UPDATE "App" SET "downloadCount" = "downloadCount" + 1 WHERE "id" = ${appId}`,
     prisma.release.update({ where: { id: releaseId }, data: { downloadCount: { increment: 1 } } }),
   ]).catch((error: unknown) => {
     logger.warn("下载计数更新失败", {

@@ -309,7 +309,44 @@ export function AnalyticsDashboard({
             还没有统计数据，分享应用页面或安装包后会在这里累计
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* 手机端改用紧凑卡片行，避免横向滚动表格 */}
+            <div className="divide-y divide-neutral-100 md:hidden dark:divide-neutral-800">
+            {data.topApps.map((app) => (
+              <Link
+                key={app.id}
+                href={`${appHrefBase}/${app.id}`}
+                className="flex items-center gap-3 px-4 py-3 transition hover:bg-black/[0.02] dark:hover:bg-white/[0.04]"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{app.name}</p>
+                  <p className="truncate text-[11px] text-neutral-400">/{app.slug}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 text-[10px] text-neutral-400">
+                  <span className="text-center">
+                    <span className="block text-sm font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                      {app.pv}
+                    </span>
+                    PV
+                  </span>
+                  <span className="text-center">
+                    <span className="block text-sm font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                      {app.downloads}
+                    </span>
+                    下载
+                  </span>
+                  <span className="text-center">
+                    <span className="block text-sm font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                      {app.installs}
+                    </span>
+                    安装
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[520px] text-sm">
               <thead className="text-xs text-neutral-500 dark:text-neutral-400">
                 <tr className="border-b border-neutral-100 dark:border-neutral-800">
@@ -336,6 +373,7 @@ export function AnalyticsDashboard({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

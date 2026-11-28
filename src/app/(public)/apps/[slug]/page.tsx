@@ -187,7 +187,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">
             <span>{app.category}</span>
-            <span>更新于 {formatDateTime(app.updatedAt)}</span>
+            <span>更新于 {formatDateTime(release?.publishedAt ?? app.updatedAt)}</span>
             <span>{app.downloadCount} 次下载</span>
             {release ? <span>当前 v{release.versionName}</span> : null}
           </div>
