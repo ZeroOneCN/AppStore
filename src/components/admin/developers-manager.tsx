@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useConfirm, useToast } from "@/components/ui/feedback";
 import { formatDateTime } from "@/lib/format";
 import type { DeveloperListItem } from "@/server/services/developer.service";
 import { errorMessageOf, inputClass, labelClass, primaryButtonClass } from "./ui";
@@ -20,11 +21,11 @@ interface CreateState {
  */
 export function DevelopersManager({ developers }: { developers: DeveloperListItem[] }) {
   const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [form, setForm] = useState<CreateState>({ username: "", displayName: "", password: "" });
   const [creating, setCreating] = useState(false);
   const [acting, setActing] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [oneTimePassword, setOneTimePassword] = useState<{ username: string; password: string } | null>(
     null,
   );
@@ -37,8 +38,6 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
   async function handleCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setCreating(true);
-    setError(null);
-    setNotice(null);
     setOneTimePassword(null);
     try {
       const response = await fetch("/api/admin/developers", {
@@ -48,14 +47,14 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
       });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorMessageOf(data, "创建失败，请检查填写内容"));
+        toast.error(errorMessageOf(data, "创建失败，请检查填写内容"));
         return;
       }
-      setNotice(`已创建开发者 ${form.username}，请把初始密码告知对方`);
+      toast.success(`已创建开发者 ${form.username}，请把初始密码告知对方`);
       setForm({ username: "", displayName: "", password: "" });
       router.refresh();
     } catch {
-      setError("网络异常，请稍后重试");
+      toast.error("网络异常，请稍后重试");
     } finally {
       setCreating(false);
     }
@@ -68,13 +67,17 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
    */
   async function toggleStatus(developer: DeveloperListItem): Promise<void> {
     const next = developer.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
-    if (next === "DISABLED" && !window.confirm(`停用后 ${developer.username} 将无法登录开发者门户，确定停用？`)) {
-      return;
+    if (next === "DISABLED") {
+      const confirmed = await confirm({
+        title: "停用开发者账号",
+        description: `停用后 ${developer.username} 将无法登录开发者门户，已发布的应用不受影响。`,
+        confirmText: "停用",
+        danger: true,
+      });
+      if (!confirmed) return;
     }
 
     setActing(`${developer.id}:status`);
-    setError(null);
-    setNotice(null);
     try {
       const response = await fetch(`/api/admin/developers/${developer.id}`, {
         method: "PATCH",
@@ -83,13 +86,13 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
       });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorMessageOf(data, "状态更新失败"));
+        toast.error(errorMessageOf(data, "状态更新失败"));
         return;
       }
-      setNotice(next === "ACTIVE" ? `已启用 ${developer.username}` : `已停用 ${developer.username}`);
+      toast.success(next === "ACTIVE" ? `已启用 ${developer.username}` : `已停用 ${developer.username}`);
       router.refresh();
     } catch {
-      setError("网络异常，请稍后重试");
+      toast.error("网络异常，请稍后重试");
     } finally {
       setActing(null);
     }
@@ -101,11 +104,15 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
    * @returns 无
    */
   async function resetPassword(developer: DeveloperListItem): Promise<void> {
-    if (!window.confirm(`确定重置 ${developer.username} 的密码？旧密码将立即失效。`)) return;
+    const confirmed = await confirm({
+      title: "重置登录密码",
+      description: `确定重置 ${developer.username} 的密码？旧密码将立即失效。`,
+      confirmText: "重置",
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setActing(`${developer.id}:reset`);
-    setError(null);
-    setNotice(null);
     setOneTimePassword(null);
     try {
       const response = await fetch(`/api/admin/developers/${developer.id}/reset-password`, {
@@ -113,18 +120,18 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
       });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorMessageOf(data, "重置密码失败"));
+        toast.error(errorMessageOf(data, "重置密码失败"));
         return;
       }
       const password =
         data && typeof data === "object" && "password" in data ? String(data.password) : "";
       if (!password) {
-        setError("重置成功但未返回新密码，请重试");
+        toast.error("重置成功但未返回新密码，请重试");
         return;
       }
       setOneTimePassword({ username: developer.username, password });
     } catch {
-      setError("网络异常，请稍后重试");
+      toast.error("网络异常，请稍后重试");
     } finally {
       setActing(null);
     }
@@ -190,16 +197,6 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
           </div>
         </form>
 
-        {error ? (
-          <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-            {error}
-          </p>
-        ) : null}
-        {notice ? (
-          <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-            {notice}
-          </p>
-        ) : null}
         {oneTimePassword ? (
           <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
             {oneTimePassword.username} 的新密码：{" "}

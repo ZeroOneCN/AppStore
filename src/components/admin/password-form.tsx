@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useToast } from "@/components/ui/feedback";
 import { errorMessageOf, inputClass, labelClass, primaryButtonClass } from "./ui";
 
 /**
@@ -24,12 +25,11 @@ export function PasswordForm({
   note?: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   /**
    * 提交修改密码请求。
@@ -38,15 +38,13 @@ export function PasswordForm({
    */
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setError(null);
-    setNotice(null);
 
     if (newPassword.length < 8) {
-      setError("新密码至少 8 位");
+      toast.error("新密码至少 8 位");
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError("两次输入的新密码不一致");
+      toast.error("两次输入的新密码不一致");
       return;
     }
 
@@ -59,16 +57,16 @@ export function PasswordForm({
       });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorMessageOf(data, "修改失败，请检查当前密码"));
+        toast.error(errorMessageOf(data, "修改失败，请检查当前密码"));
         return;
       }
 
-      setNotice("密码已更新，正在退出登录…");
+      toast.success("密码已更新，正在退出登录…");
       await fetch(logoutEndpoint, { method: "POST" }).catch(() => null);
       router.push(loginPath);
       router.refresh();
     } catch {
-      setError("网络异常，请稍后重试");
+      toast.error("网络异常，请稍后重试");
     } finally {
       setSaving(false);
     }
@@ -123,17 +121,6 @@ export function PasswordForm({
           className={inputClass}
         />
       </div>
-
-      {error ? (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-          {notice}
-        </p>
-      ) : null}
 
       <button type="submit" disabled={saving} className={primaryButtonClass}>
         {saving ? "保存中…" : "修改密码"}

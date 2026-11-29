@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useConfirm, useToast } from "@/components/ui/feedback";
 import { errorMessageOf, secondaryButtonClass } from "./ui";
 
 /**
@@ -22,9 +23,10 @@ export function ScreenshotManager({
   apiBase?: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [uploading, setUploading] = useState(false);
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   /**
    * 依次上传所选截图。
@@ -32,16 +34,15 @@ export function ScreenshotManager({
    * @returns 无
    */
   async function handleFiles(files: File[]): Promise<void> {
-    setError(null);
     setUploading(true);
     try {
       for (const file of files) {
         if (file.size > 5 * 1024 * 1024) {
-          setError(`「${file.name}」超过 5MB，已跳过`);
+          toast.error(`「${file.name}」超过 5MB，已跳过`);
           continue;
         }
         if (!file.type.startsWith("image/")) {
-          setError(`「${file.name}」不是图片，已跳过`);
+          toast.error(`「${file.name}」不是图片，已跳过`);
           continue;
         }
         const formData = new FormData();
@@ -52,12 +53,12 @@ export function ScreenshotManager({
         });
         if (!response.ok) {
           const data: unknown = await response.json().catch(() => null);
-          setError(errorMessageOf(data, `「${file.name}」上传失败`));
+          toast.error(errorMessageOf(data, `「${file.name}」上传失败`));
         }
       }
       router.refresh();
     } catch {
-      setError("网络异常，截图上传失败");
+      toast.error("网络异常，截图上传失败");
     } finally {
       setUploading(false);
     }
@@ -69,8 +70,14 @@ export function ScreenshotManager({
    * @returns 无
    */
   async function handleDelete(index: number): Promise<void> {
-    if (!window.confirm("确定删除这张截图？删除后不可恢复。")) return;
-    setError(null);
+    const confirmed = await confirm({
+      title: "删除截图",
+      description: "确定删除这张截图？删除后不可恢复。",
+      confirmText: "删除",
+      danger: true,
+    });
+    if (!confirmed) return;
+
     setDeletingIndex(index);
     try {
       const response = await fetch(`${apiBase}/apps/${appId}/screenshots?index=${index}`, {
@@ -78,12 +85,13 @@ export function ScreenshotManager({
       });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorMessageOf(data, "删除截图失败"));
+        toast.error(errorMessageOf(data, "删除截图失败"));
         return;
       }
+      toast.success("截图已删除");
       router.refresh();
     } catch {
-      setError("网络异常，删除截图失败");
+      toast.error("网络异常，删除截图失败");
     } finally {
       setDeletingIndex(null);
     }
@@ -146,12 +154,6 @@ export function ScreenshotManager({
           单张不超过 5MB，可一次选择多张，按选择顺序追加
         </span>
       </div>
-
-      {error ? (
-        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

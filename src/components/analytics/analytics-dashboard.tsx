@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import type { AnalyticsBreakdown, AnalyticsOverview, AnalyticsPoint } from "@/server/services/analytics.service";
 
 /**
@@ -22,7 +23,7 @@ function MetricCard({
 }) {
   return (
     <div className="card-apple px-4 py-4">
-      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{label}</p>
+      <p className="text-xs text-neutral-500 dark:text-neutral-400">{label}</p>
       <p
         className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${
           tone === "brand" ? "text-brand" : ""
@@ -30,7 +31,7 @@ function MetricCard({
       >
         {value.toLocaleString("zh-CN")}
       </p>
-      <p className="mt-1 text-[11px] text-neutral-400">{hint}</p>
+      <p className="mt-1 text-xs text-neutral-400">{hint}</p>
     </div>
   );
 }
@@ -233,37 +234,16 @@ export function AnalyticsDashboard({
           ))}
         </div>
 
-        <form method="get" action={rangeBasePath} className="flex flex-wrap items-center gap-2">
-          <input
-            type="date"
-            name="start"
-            defaultValue={data.range.start}
-            aria-label="开始日期"
-            className="rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs text-neutral-700 outline-none focus:border-brand dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-          />
-          <span className="text-xs text-neutral-400">至</span>
-          <input
-            type="date"
-            name="end"
-            defaultValue={data.range.end}
-            aria-label="结束日期"
-            className="rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs text-neutral-700 outline-none focus:border-brand dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white transition hover:bg-brand-deep"
-          >
-            查询
-          </button>
-          {preset === null ? (
-            <Link href={rangeBasePath} className="text-xs text-neutral-400 transition hover:text-neutral-700 dark:hover:text-neutral-200">
-              清除
-            </Link>
-          ) : null}
-        </form>
+        {/* 自定义日历：不使用浏览器原生日期控件 */}
+        <DateRangePicker
+          key={`${data.range.start}-${data.range.end}`}
+          start={data.range.start}
+          end={data.range.end}
+          basePath={rangeBasePath}
+        />
       </div>
 
-      <p className="text-[11px] text-neutral-400">
+      <p className="text-xs text-neutral-400">
         {data.hasData
           ? `统计区间：${data.range.start} 至 ${data.range.end}，共 ${data.days} 天（${granularityLabel}汇总）`
           : "数据从页面访问与下载发生后开始累积"}
@@ -293,11 +273,15 @@ export function AnalyticsDashboard({
         <InstallSplit overview={data} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         <BreakdownCard title="流量渠道" items={data.channels} emptyText="暂无访问记录" />
+        <BreakdownCard title="访问 IP" items={data.ips} emptyText="暂无 IP 记录" />
         <BreakdownCard title="安装设备" items={data.devices} emptyText="暂无安装上报" />
         <BreakdownCard title="系统版本" items={data.systems} emptyText="暂无安装上报" />
       </div>
+      <p className="text-xs leading-6 text-neutral-400">
+        访问 IP 为访客网络出口地址，可能与真实设备不完全一致，仅用于排查异常流量。
+      </p>
 
       <section className="card-apple overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3.5 dark:border-neutral-800">

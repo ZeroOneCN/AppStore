@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useConfirm, useToast } from "@/components/ui/feedback";
 import { errorMessageOf } from "./ui";
 
 /**
@@ -12,32 +13,36 @@ import { errorMessageOf } from "./ui";
  */
 export function DeleteAppButton({ appId, appName }: { appId: string; appName: string }) {
   const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   /**
    * 确认后调用删除接口。
    * @returns 无
    */
   async function handleDelete(): Promise<void> {
-    const confirmed = window.confirm(
-      `确定删除「${appName}」？该操作会删除应用、全部版本记录与磁盘上的 APK、图标、截图，且不可恢复。`,
-    );
+    const confirmed = await confirm({
+      title: `删除「${appName}」`,
+      description: "该操作会删除应用、全部版本记录与磁盘上的 APK、图标、截图，且不可恢复。",
+      confirmText: "删除应用",
+      danger: true,
+    });
     if (!confirmed) return;
 
     setDeleting(true);
-    setError(null);
     try {
       const response = await fetch(`/api/admin/apps/${appId}`, { method: "DELETE" });
       if (!response.ok) {
         const data: unknown = await response.json().catch(() => null);
-        setError(errorMessageOf(data, "删除失败，请稍后重试"));
+        toast.error(errorMessageOf(data, "删除失败，请稍后重试"));
         return;
       }
+      toast.success(`已删除「${appName}」`);
       router.push("/admin/apps");
       router.refresh();
     } catch {
-      setError("网络异常，删除失败");
+      toast.error("网络异常，删除失败");
     } finally {
       setDeleting(false);
     }
@@ -53,11 +58,6 @@ export function DeleteAppButton({ appId, appName }: { appId: string; appName: st
       >
         {deleting ? "删除中…" : "删除应用"}
       </button>
-      {error ? (
-        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

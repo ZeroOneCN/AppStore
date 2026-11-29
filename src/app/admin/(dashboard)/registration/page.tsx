@@ -22,7 +22,7 @@ async function RegistrationContent() {
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="w-full">
       <PageHeader
         title="注册管理"
         description="控制开发者自助注册，并管理邀请码；配置保存在数据库后台并优先生效"
@@ -44,7 +44,7 @@ export default function AdminRegistrationPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-4xl animate-pulse space-y-4">
+        <div className="w-full animate-pulse space-y-4">
           <div className="h-10 w-40 rounded-xl bg-black/[0.06]" />
           <div className="h-64 rounded-[22px] bg-black/[0.05]" />
           <div className="h-80 rounded-[22px] bg-black/[0.05]" />

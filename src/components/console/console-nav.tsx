@@ -51,7 +51,7 @@ export function ConsoleNav({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center justify-center rounded-lg px-1 py-1.5 text-center text-[11px] whitespace-nowrap transition sm:text-[12px] ${
+              className={`flex items-center justify-center rounded-lg px-1 py-2 text-center text-sm whitespace-nowrap transition ${
                 active
                   ? "bg-brand/10 font-medium text-brand"
                   : "text-neutral-600 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:bg-white/10"
@@ -85,7 +85,7 @@ export function ConsoleNav({
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] transition ${
+              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition ${
                 active
                   ? "bg-brand/10 font-medium text-brand"
                   : "text-neutral-600 hover:bg-black/[0.04] hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-white/[0.06] dark:hover:text-white"

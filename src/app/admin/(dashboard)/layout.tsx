@@ -5,7 +5,10 @@ import { ConsoleShell } from "@/components/console/console-shell";
 import type { ConsoleNavItem } from "@/components/console/console-nav";
 import { requireAdmin } from "@/server/http/session";
 
-/** 管理员导航配置 */
+/**
+ * 管理员导航配置：统一 4 字标签，按使用优先级从高到低排列，
+ * 应用与账号在前，运营统计居中，日志与系统设置收尾。
+ */
 const NAV_ITEMS: ConsoleNavItem[] = [
   {
     href: "/admin/apps",
@@ -21,7 +24,7 @@ const NAV_ITEMS: ConsoleNavItem[] = [
   },
   {
     href: "/admin/developers",
-    label: "开发者",
+    label: "开发账号",
     group: "应用",
     icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 21a7 7 0 0 1 14 0",
   },
@@ -34,20 +37,14 @@ const NAV_ITEMS: ConsoleNavItem[] = [
   {
     href: "/admin/stats",
     label: "数据统计",
-    group: "系统",
+    group: "运营",
     icon: "M5 20V10m5 10V4m5 16v-7m5 7V8",
   },
   {
     href: "/admin/announcements",
-    label: "公告",
-    group: "系统",
+    label: "公告管理",
+    group: "运营",
     icon: "M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
-  },
-  {
-    href: "/admin/changelog",
-    label: "更新日志",
-    group: "系统",
-    icon: "M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Zm3 5h6M9 12h6",
   },
   {
     href: "/admin/logs",
@@ -56,8 +53,14 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   },
   {
+    href: "/admin/changelog",
+    label: "更新日志",
+    group: "系统",
+    icon: "M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Zm3 5h6M9 12h6",
+  },
+  {
     href: "/admin/settings",
-    label: "设置",
+    label: "系统设置",
     group: "系统",
     icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2",
   },

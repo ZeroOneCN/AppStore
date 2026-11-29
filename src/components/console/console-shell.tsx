@@ -28,13 +28,13 @@ export function ConsoleShell({
   const initial = username.slice(0, 1).toUpperCase() || "A";
 
   return (
-    <div className="min-h-screen text-neutral-900 dark:text-neutral-50">
+    <div className="console-shell min-h-screen text-neutral-900 dark:text-neutral-50">
       {/* 桌面侧边栏 */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-black/[0.06] bg-white/70 backdrop-blur-xl md:flex dark:border-white/10 dark:bg-[#111113]/80">
         <div className="flex h-16 items-center gap-2.5 px-5">
           <BrandLogo size={30} />
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-semibold tracking-tight">应用仓库</p>
+            <p className="truncate text-sm font-semibold tracking-tight">应用仓库</p>
             <p className="truncate text-[11px] text-neutral-400">{consoleName}</p>
           </div>
         </div>
@@ -49,7 +49,7 @@ export function ConsoleShell({
               {initial}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium">{username}</p>
+              <p className="truncate text-sm font-medium">{username}</p>
               <p className="truncate text-[11px] text-neutral-400">{roleLabel}</p>
             </div>
           </div>
@@ -74,7 +74,7 @@ export function ConsoleShell({
           <div className="flex h-14 items-center justify-between gap-3 px-4">
             <Link href={items[0]?.href ?? "/"} className="flex min-w-0 items-center gap-2">
               <BrandLogo size={26} />
-              <span className="truncate text-[14px] font-semibold tracking-tight">{consoleName}</span>
+              <span className="truncate text-sm font-semibold tracking-tight">{consoleName}</span>
             </Link>
             <div className="flex shrink-0 items-center gap-1.5">
               <LogoutButton className="btn-secondary min-h-8 px-2.5 py-1.5 text-xs" />

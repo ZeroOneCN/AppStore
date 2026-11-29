@@ -68,7 +68,10 @@ function assertUsernameNotRateLimited(username: string): void {
     return;
   }
   if (record.count >= USERNAME_RATE_LIMIT.maxFailures) {
-    throw new AppError("RATE_LIMITED", "尝试次数过多，请稍后再试");
+    // 附带剩余秒数，前端可展示实时倒计时
+    throw new AppError("RATE_LIMITED", "尝试次数过多，请稍后再试", {
+      retryAfterSeconds: Math.max(1, Math.ceil((record.resetAt - Date.now()) / 1000)),
+    });
   }
 }
 
@@ -102,7 +105,10 @@ function assertNotRateLimited(clientKey: string): void {
     return;
   }
   if (record.count >= LOGIN_RATE_LIMIT.maxFailures) {
-    throw new AppError("RATE_LIMITED", "尝试次数过多，请 5 分钟后再试");
+    // 附带剩余秒数，前端可展示实时倒计时
+    throw new AppError("RATE_LIMITED", "尝试次数过多，请稍后再试", {
+      retryAfterSeconds: Math.max(1, Math.ceil((record.resetAt - Date.now()) / 1000)),
+    });
   }
 }
 

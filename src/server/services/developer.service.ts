@@ -131,6 +131,44 @@ export async function resetDeveloperPassword(id: string, newPassword: string): P
   });
 }
 
+/** 开发者资料更新输入 */
+export interface UpdateDeveloperProfileInput {
+  /** 登录账户名称 */
+  username: string;
+  /** 展示名称 */
+  displayName: string;
+}
+
+/**
+ * 更新开发者资料：账户名称与显示名。
+ * 账户名称用于登录，修改后需使用新名称登录；会话按开发者 ID 绑定，不会立即失效。
+ * @param id 开发者 ID
+ * @param input 新的账户名称与显示名
+ * @returns 更新后的开发者记录
+ * @throws AppError 用户名不合规、重复或开发者不存在时抛出
+ */
+export async function updateDeveloperProfile(
+  id: string,
+  input: UpdateDeveloperProfileInput,
+): Promise<Developer> {
+  const username = input.username.trim();
+  if (!USERNAME_PATTERN.test(username)) {
+    throw new AppError("VALIDATION_FAILED", "账户名称仅允许 3-32 位字母、数字、下划线或连字符");
+  }
+
+  await getDeveloperById(id);
+  const exists = await prisma.developer.findFirst({
+    where: { username, NOT: { id } },
+    select: { id: true },
+  });
+  if (exists) throw new AppError("VALIDATION_FAILED", "该账户名称已被其他开发者使用");
+
+  return prisma.developer.update({
+    where: { id },
+    data: { username, displayName: input.displayName.trim().slice(0, 40) },
+  });
+}
+
 /**
  * 开发者自行修改密码：校验当前密码后写入新哈希。
  * @param id 开发者 ID

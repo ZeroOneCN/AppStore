@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DownloadButton } from "@/components/download-button";
+import { useConfirm, useToast } from "@/components/ui/feedback";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { PublishWizard } from "./publish-wizard";
 import type { AdminReleaseData } from "./types";
@@ -62,8 +63,8 @@ export function ReleaseManager({
   showDownload?: boolean;
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
+  const confirm = useConfirm();
   const [acting, setActing] = useState<string | null>(null);
 
   const currentRelease = releases.find((release) => release.isCurrent) ?? null;
@@ -85,22 +86,26 @@ export function ReleaseManager({
    * @returns 无
    */
   async function handleDelete(releaseId: string, versionName: string): Promise<void> {
-    if (!window.confirm(`确定删除 v${versionName}？安装包文件会一并删除，且不可恢复。`)) return;
+    const confirmed = await confirm({
+      title: `删除 v${versionName}`,
+      description: "安装包文件会一并删除，且不可恢复。",
+      confirmText: "删除",
+      danger: true,
+    });
+    if (!confirmed) return;
 
     setActing(`${releaseId}:delete`);
-    setError(null);
-    setNotice(null);
     try {
       const response = await fetch(`${apiBase}/releases/${releaseId}`, { method: "DELETE" });
       if (!response.ok) {
         const data: unknown = await response.json().catch(() => null);
-        setError(errorMessageOf(data, "删除失败，请稍后重试"));
+        toast.error(errorMessageOf(data, "删除失败，请稍后重试"));
         return;
       }
-      setNotice("已删除该版本");
+      toast.success("已删除该版本");
       router.refresh();
     } catch {
-      setError("网络异常，删除失败");
+      toast.error("网络异常，删除失败");
     } finally {
       setActing(null);
     }
@@ -113,26 +118,29 @@ export function ReleaseManager({
    * @returns 无
    */
   async function runAction(releaseId: string, action: ReleaseAction): Promise<void> {
-    if (action === "archive" && !window.confirm("归档后该版本不能再设为当前版本，历史下载链接仍有效。确定归档？")) {
-      return;
+    if (action === "archive") {
+      const confirmed = await confirm({
+        title: "归档版本",
+        description: "归档后该版本不能再设为当前版本，历史下载链接仍有效。",
+        confirmText: "归档",
+      });
+      if (!confirmed) return;
     }
 
     setActing(`${releaseId}:${action}`);
-    setError(null);
-    setNotice(null);
     try {
       const response = await fetch(`${apiBase}/releases/${releaseId}/${action}`, { method: "POST" });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorMessageOf(data, "操作失败，请稍后重试"));
+        toast.error(errorMessageOf(data, "操作失败，请稍后重试"));
         return;
       }
-      setNotice(
+      toast.success(
         action === "publish" ? "已发布并设为当前版本" : action === "set-current" ? "已切换为当前版本" : "已归档该版本",
       );
       router.refresh();
     } catch {
-      setError("网络异常，操作失败");
+      toast.error("网络异常，操作失败");
     } finally {
       setActing(null);
     }
@@ -144,13 +152,12 @@ export function ReleaseManager({
    */
   async function handleRollback(): Promise<void> {
     if (!previousRelease) return;
-    if (
-      !window.confirm(
-        `确定回滚到 v${previousRelease.versionName}（版本号 ${previousRelease.versionCode}）？前台下载与更新检查会立即切换到该版本。`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `回滚到 v${previousRelease.versionName}`,
+      description: "前台下载与更新检查会立即切换到该版本。",
+      confirmText: "确认回滚",
+    });
+    if (!confirmed) return;
     await runAction(previousRelease.id, "set-current");
   }
 
@@ -210,8 +217,7 @@ export function ReleaseManager({
           appIconUrl={appIconUrl}
           appUrl={appUrl}
           onDone={(message) => {
-            setError(null);
-            setNotice(message);
+            toast.success(message);
             router.refresh();
           }}
         />
@@ -220,17 +226,6 @@ export function ReleaseManager({
           网页作品无需上传安装包，更新方式为直接修改访问链接。
         </p>
       )}
-
-      {error ? (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-          {notice}
-        </p>
-      ) : null}
 
       {drafts.length > 0 ? (
         <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">

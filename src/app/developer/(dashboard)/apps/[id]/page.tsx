@@ -170,9 +170,10 @@ async function DeveloperAppContent({
         </div>
       ) : null}
 
+      {/* 单层下划线标签，避免分段控件内再嵌一层高亮 */}
       <nav
         aria-label="应用管理分区"
-        className="flex gap-1 overflow-x-auto rounded-xl border border-neutral-200 bg-neutral-50 p-1 text-sm dark:border-neutral-800 dark:bg-neutral-900"
+        className="flex gap-7 overflow-x-auto border-b border-black/[0.08] text-sm dark:border-white/10"
       >
         {TABS.map((item) => {
           const active = activeTab === item.key;
@@ -181,10 +182,10 @@ async function DeveloperAppContent({
               key={item.key}
               href={tabHref(item.key)}
               aria-current={active ? "page" : undefined}
-              className={`whitespace-nowrap rounded-lg px-4 py-2 transition ${
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-0.5 py-3 transition ${
                 active
-                  ? "bg-white font-medium text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-50"
-                  : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                  ? "border-brand font-medium text-brand"
+                  : "border-transparent text-neutral-500 hover:border-black/15 hover:text-neutral-900 dark:text-neutral-400 dark:hover:border-white/25 dark:hover:text-neutral-100"
               }`}
             >
               {item.label}

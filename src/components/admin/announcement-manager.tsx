@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useConfirm, useToast } from "@/components/ui/feedback";
 import type {
   AdminAnnouncementItem,
   AnnouncementReadDetail,
@@ -53,6 +54,8 @@ export function AnnouncementManager({
   totalDevelopers: number;
 }) {
   const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [style, setStyle] = useState<AnnouncementStyle>("MARQUEE");
@@ -60,7 +63,6 @@ export function AnnouncementManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detail, setDetail] = useState<AnnouncementReadDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -99,7 +101,6 @@ export function AnnouncementManager({
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setSaving(true);
-    setMessage(null);
     try {
       const response = await fetch(
         editingId ? `/api/admin/announcements/${editingId}` : "/api/admin/announcements",
@@ -111,14 +112,14 @@ export function AnnouncementManager({
       );
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setMessage({ type: "error", text: errorMessage(payload, "保存失败，请稍后重试") });
+        toast.error(errorMessage(payload, "保存失败，请稍后重试"));
         return;
       }
-      setMessage({ type: "ok", text: editingId ? "公告已更新" : "公告已发布，开发者后台将立即展示" });
+      toast.success(editingId ? "公告已更新" : "公告已发布，开发者后台将立即展示");
       resetForm();
       router.refresh();
     } catch {
-      setMessage({ type: "error", text: "网络异常，请稍后重试" });
+      toast.error("网络异常，请稍后重试");
     } finally {
       setSaving(false);
     }
@@ -135,7 +136,6 @@ export function AnnouncementManager({
     setContent(item.content);
     setStyle(isStyle(item.style) ? item.style : "MARQUEE");
     setActive(item.active);
-    setMessage(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -146,7 +146,6 @@ export function AnnouncementManager({
    */
   async function toggleActive(item: AdminAnnouncementItem): Promise<void> {
     setBusyId(item.id);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/announcements/${item.id}`, {
         method: "PATCH",
@@ -155,13 +154,13 @@ export function AnnouncementManager({
       });
       if (!response.ok) {
         const payload: unknown = await response.json().catch(() => null);
-        setMessage({ type: "error", text: errorMessage(payload, "操作失败") });
+        toast.error(errorMessage(payload, "操作失败"));
         return;
       }
-      setMessage({ type: "ok", text: item.active ? "公告已停用" : "公告已启用" });
+      toast.success(item.active ? "公告已停用" : "公告已启用");
       router.refresh();
     } catch {
-      setMessage({ type: "error", text: "网络异常，请稍后重试" });
+      toast.error("网络异常，请稍后重试");
     } finally {
       setBusyId(null);
     }
@@ -173,24 +172,30 @@ export function AnnouncementManager({
    * @returns 无
    */
   async function handleDelete(item: AdminAnnouncementItem): Promise<void> {
-    if (!window.confirm(`确定删除公告「${item.title}」？已读记录会一并删除。`)) return;
+    const confirmed = await confirm({
+      title: "删除公告",
+      description: `确定删除「${item.title}」？已读记录会一并删除，且不可恢复。`,
+      confirmText: "删除",
+      danger: true,
+    });
+    if (!confirmed) return;
+
     setBusyId(item.id);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/announcements/${item.id}`, { method: "DELETE" });
       if (!response.ok) {
         const payload: unknown = await response.json().catch(() => null);
-        setMessage({ type: "error", text: errorMessage(payload, "删除失败") });
+        toast.error(errorMessage(payload, "删除失败"));
         return;
       }
       if (detailId === item.id) {
         setDetailId(null);
         setDetail(null);
       }
-      setMessage({ type: "ok", text: "公告已删除" });
+      toast.success("公告已删除");
       router.refresh();
     } catch {
-      setMessage({ type: "error", text: "网络异常，请稍后重试" });
+      toast.error("网络异常，请稍后重试");
     } finally {
       setBusyId(null);
     }
@@ -215,13 +220,13 @@ export function AnnouncementManager({
       const response = await fetch(`/api/admin/announcements/${item.id}/reads`);
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setMessage({ type: "error", text: errorMessage(payload, "已读详情加载失败") });
+        toast.error(errorMessage(payload, "已读详情加载失败"));
         setDetailId(null);
         return;
       }
       setDetail(payload as AnnouncementReadDetail);
     } catch {
-      setMessage({ type: "error", text: "网络异常，请稍后重试" });
+      toast.error("网络异常，请稍后重试");
       setDetailId(null);
     } finally {
       setDetailLoading(false);
@@ -232,7 +237,7 @@ export function AnnouncementManager({
     <div className="grid items-start gap-5">
       <form onSubmit={handleSubmit} className="surface p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold">{editingId ? "编辑公告" : "发布公告"}</h2>
+          <h2 className="text-base font-semibold">{editingId ? "编辑公告" : "发布公告"}</h2>
           <span className="text-[11px] text-neutral-400">
             当前 {totalDevelopers} 位有效开发者
           </span>
@@ -301,19 +306,6 @@ export function AnnouncementManager({
           </div>
         </div>
 
-        {message ? (
-          <p
-            role="status"
-            className={`mt-3 rounded-xl px-3 py-2 text-xs ${
-              message.type === "ok"
-                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                : "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
-            }`}
-          >
-            {message.text}
-          </p>
-        ) : null}
-
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="submit" disabled={saving} className="btn-primary h-10 px-4">
             {saving ? "保存中…" : editingId ? "保存修改" : "发布公告"}
@@ -328,7 +320,7 @@ export function AnnouncementManager({
 
       <section className="surface p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold">公告列表</h2>
+          <h2 className="text-base font-semibold">公告列表</h2>
           <span className="text-[11px] text-neutral-400">共 {items.length} 条</span>
         </div>
 

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { FeedbackProvider } from "@/components/ui/feedback";
 import "./globals.css";
 
 /** 站点元数据：社交分享使用 BASE_URL 作为兜底，页面内地址按请求头自动推导 */
@@ -29,7 +30,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-CN" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <FeedbackProvider>{children}</FeedbackProvider>
+      </body>
     </html>
   );
 }

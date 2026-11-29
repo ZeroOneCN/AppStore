@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useToast } from "@/components/ui/feedback";
 
 /** 站点配置 */
 export type SiteSettingsValues = {
@@ -17,11 +18,11 @@ export type SiteSettingsValues = {
  */
 export function SiteSettingsForm({ settings }: { settings: SiteSettingsValues }) {
   const router = useRouter();
+  const toast = useToast();
   const [siteName, setSiteName] = useState(settings.siteName);
   const [maxApkMb, setMaxApkMb] = useState(String(settings.maxApkMb));
   const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
   /**
    * 保存站点配置。
@@ -31,7 +32,6 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettingsValues })
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setSaving(true);
-    setMessage(null);
     try {
       const response = await fetch("/api/admin/settings", {
         method: "PUT",
@@ -48,13 +48,13 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettingsValues })
           payload && typeof payload === "object" && "error" in payload
             ? String((payload as { error?: { message?: string } }).error?.message ?? "保存失败")
             : "保存失败";
-        setMessage({ type: "error", text });
+        toast.error(text);
         return;
       }
-      setMessage({ type: "ok", text: "已保存，站点名称将在刷新后生效" });
+      toast.success("已保存，站点名称将在刷新后生效");
       router.refresh();
     } catch {
-      setMessage({ type: "error", text: "网络异常，请稍后重试" });
+      toast.error("网络异常，请稍后重试");
     } finally {
       setSaving(false);
     }
@@ -64,7 +64,7 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettingsValues })
     <form onSubmit={handleSubmit} className="surface w-full space-y-4 p-6">
       <div>
         <h2 className="text-sm font-semibold">站点设置</h2>
-        <p className="mt-1 text-[11px] text-neutral-500">这些配置保存在数据库中，修改后立即生效，无需重启服务</p>
+        <p className="mt-1 text-xs text-neutral-500">这些配置保存在数据库中，修改后立即生效，无需重启服务</p>
       </div>
 
       <div>
@@ -108,23 +108,10 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettingsValues })
           placeholder="https://apps.example.com（可留空，优先自动识别）"
           className="input-apple"
         />
-        <p className="mt-1.5 text-[11px] leading-5 text-neutral-400">
+        <p className="mt-1.5 text-xs leading-6 text-neutral-400">
           页面地址优先根据访问域名自动识别；仅在无请求上下文（如脚本、定时任务）时使用该地址。
         </p>
       </div>
-
-      {message ? (
-        <p
-          role="status"
-          className={`rounded-lg px-3 py-2 text-sm ${
-            message.type === "ok"
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-rose-50 text-rose-700"
-          }`}
-        >
-          {message.text}
-        </p>
-      ) : null}
 
       <button type="submit" disabled={saving} className="btn-primary w-full">
         {saving ? "保存中…" : "保存站点设置"}

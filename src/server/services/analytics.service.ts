@@ -57,6 +57,8 @@ export interface AnalyticsOverview {
   channels: AnalyticsBreakdown[];
   devices: AnalyticsBreakdown[];
   systems: AnalyticsBreakdown[];
+  /** 访问来源 IP 排行，管理员与开发者均可查看 */
+  ips: AnalyticsBreakdown[];
   topApps: AnalyticsTopApp[];
   hasData: boolean;
 }
@@ -524,6 +526,7 @@ function emptyOverview(range: ResolvedRange): AnalyticsOverview {
     channels: [],
     devices: [],
     systems: [],
+    ips: [],
     topApps: [],
     hasData: false,
   };
@@ -567,6 +570,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
   const channelMap = new Map<string, number>();
   const deviceMap = new Map<string, number>();
   const systemMap = new Map<string, number>();
+  const ipMap = new Map<string, number>();
   const appMap = new Map<string, { pv: number; downloads: number; installs: number }>();
   const pointMap = new Map<string, AnalyticsPoint>(
     range.buckets.map((bucket) => [
@@ -591,6 +595,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       appId: true,
       channel: true,
       refererHost: true,
+      ip: true,
       visitorId: true,
       deviceModel: true,
       osVersion: true,
@@ -620,6 +625,10 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       deviceMap.set(deviceName, (deviceMap.get(deviceName) ?? 0) + 1);
       systemMap.set(systemName, (systemMap.get(systemName) ?? 0) + 1);
     }
+
+    // 访问来源 IP：按事件累计，便于排查异常流量
+    const ipName = event.ip || "未知 IP";
+    ipMap.set(ipName, (ipMap.get(ipName) ?? 0) + 1);
 
     if (event.visitorId && (event.type === "page_view" || event.type === "download")) {
       uvSet.add(event.visitorId);
@@ -683,6 +692,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
     channels: topBreakdown(channelMap),
     devices: topBreakdown(deviceMap, 6),
     systems: topBreakdown(systemMap, 6),
+    ips: topBreakdown(ipMap, 8),
     topApps,
     hasData: pv + downloads + installs > 0,
   };

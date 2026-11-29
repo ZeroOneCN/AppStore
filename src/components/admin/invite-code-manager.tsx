@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useConfirm, useToast } from "@/components/ui/feedback";
 import type { InviteCodeItem, InviteCodeStatus } from "@/server/services/invite-code.service";
 
 /** 状态展示配置 */
@@ -37,11 +38,12 @@ export function InviteCodeManager({
   stats: { total: number; available: number };
 }) {
   const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [count, setCount] = useState("1");
   const [note, setNote] = useState("");
   const [days, setDays] = useState("0");
   const [creating, setCreating] = useState(false);
-  const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const [created, setCreated] = useState<string[]>([]);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -53,7 +55,6 @@ export function InviteCodeManager({
   async function handleCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setCreating(true);
-    setMessage(null);
     try {
       const response = await fetch("/api/admin/invite-codes", {
         method: "POST",
@@ -70,16 +71,16 @@ export function InviteCodeManager({
           payload && typeof payload === "object" && "error" in payload
             ? String((payload as { error?: { message?: string } }).error?.message ?? "生成失败")
             : "生成失败";
-        setMessage({ type: "error", text });
+        toast.error(text);
         return;
       }
       const data = payload as { items?: InviteCodeItem[] } | null;
       setCreated((data?.items ?? []).map((item) => item.code));
-      setMessage({ type: "ok", text: `已生成 ${data?.items?.length ?? 0} 个邀请码` });
+      toast.success(`已生成 ${data?.items?.length ?? 0} 个邀请码`);
       setNote("");
       router.refresh();
     } catch {
-      setMessage({ type: "error", text: "网络异常，请稍后重试" });
+      toast.error("网络异常，请稍后重试");
     } finally {
       setCreating(false);
     }
@@ -93,9 +94,9 @@ export function InviteCodeManager({
   async function copy(text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
-      setMessage({ type: "ok", text: `已复制 ${text}` });
+      toast.success(`已复制 ${text}`);
     } catch {
-      setMessage({ type: "error", text: "复制失败，请手动选择文本复制" });
+      toast.error("复制失败，请手动选择文本复制");
     }
   }
 
@@ -105,9 +106,15 @@ export function InviteCodeManager({
    * @returns 无
    */
   async function handleDelete(item: InviteCodeItem): Promise<void> {
-    if (!window.confirm(`确定删除邀请码 ${item.code}？`)) return;
+    const confirmed = await confirm({
+      title: "删除邀请码",
+      description: `确定删除邀请码 ${item.code}？删除后不可恢复。`,
+      confirmText: "删除",
+      danger: true,
+    });
+    if (!confirmed) return;
+
     setDeletingId(item.id);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/invite-codes/${item.id}`, { method: "DELETE" });
       if (!response.ok) {
@@ -116,13 +123,13 @@ export function InviteCodeManager({
           payload && typeof payload === "object" && "error" in payload
             ? String((payload as { error?: { message?: string } }).error?.message ?? "删除失败")
             : "删除失败";
-        setMessage({ type: "error", text });
+        toast.error(text);
         return;
       }
-      setMessage({ type: "ok", text: `已删除 ${item.code}` });
+      toast.success(`已删除 ${item.code}`);
       router.refresh();
     } catch {
-      setMessage({ type: "error", text: "网络异常，请稍后重试" });
+      toast.error("网络异常，请稍后重试");
     } finally {
       setDeletingId(null);
     }
@@ -193,17 +200,6 @@ export function InviteCodeManager({
           </button>
         </div>
       </form>
-
-      {message ? (
-        <p
-          role="status"
-          className={`mt-3 rounded-lg px-3 py-2 text-sm ${
-            message.type === "ok" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
-          }`}
-        >
-          {message.text}
-        </p>
-      ) : null}
 
       {created.length > 0 ? (
         <div className="mt-3 rounded-xl bg-brand/[0.06] p-3.5">
