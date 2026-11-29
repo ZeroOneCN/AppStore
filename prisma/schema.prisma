@@ -44,6 +44,8 @@ model AppSection {
   name      String
   /// RELEASE 安装包应用 | WEB 网页作品
   mode      String   @default("RELEASE")
+  /// 安装包类型：APK | IPA | HAP | NONE
+  artifact  String   @default("APK")
   /// 停用后不可用于新建应用，已存在应用不受影响
   enabled   Boolean  @default(true)
   /// 展示与筛选排序，数值越小越靠前

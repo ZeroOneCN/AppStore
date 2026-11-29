@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { prisma } from "../db";
 import { logger } from "../infra/logger";
 import { lookupIpLocations } from "./ip-location.service";
-import { listReleaseSectionKeys } from "./section.service";
+import { listApkSectionKeys } from "./section.service";
 
 /** 统计事件类型 */
 type AnalyticsEventType = "page_view" | "download" | "install";
@@ -345,7 +345,7 @@ export async function recordInstall(input: {
   channel?: string;
 }): Promise<boolean> {
   const app = await prisma.app.findFirst({
-    where: { packageName: input.packageName, type: { in: await listReleaseSectionKeys() } },
+    where: { packageName: input.packageName, type: { in: await listApkSectionKeys() } },
     select: { id: true },
   });
   if (!app) return false;

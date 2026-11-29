@@ -12,6 +12,14 @@ const MODE_LABEL: Record<AppSectionDto["mode"], string> = {
   WEB: "网页作品",
 };
 
+/** 安装包类型文案 */
+const ARTIFACT_LABEL: Record<AppSectionDto["artifact"], string> = {
+  APK: "APK",
+  IPA: "IPA",
+  HAP: "HAP",
+  NONE: "无安装包",
+};
+
 /**
  * 分区管理：新增、改名、切换模式、启用停用、排序与删除。
  * @param props.sections 分区列表（含停用与各分区应用数量）
@@ -25,11 +33,13 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
   const [mode, setMode] = useState<AppSectionDto["mode"]>("RELEASE");
+  const [artifact, setArtifact] = useState<AppSectionDto["artifact"]>("APK");
   const [creating, setCreating] = useState(false);
 
   const [editId, setEditId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editMode, setEditMode] = useState<AppSectionDto["mode"]>("RELEASE");
+  const [editArtifact, setEditArtifact] = useState<AppSectionDto["artifact"]>("APK");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   /**
@@ -44,7 +54,12 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
       const response = await fetch("/api/admin/sections", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: key.trim().toUpperCase(), name: name.trim(), mode }),
+        body: JSON.stringify({
+          key: key.trim().toUpperCase(),
+          name: name.trim(),
+          mode,
+          artifact: mode === "WEB" ? "NONE" : artifact,
+        }),
       });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
@@ -55,6 +70,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
       setKey("");
       setName("");
       setMode("RELEASE");
+      setArtifact("APK");
       router.refresh();
     } catch {
       toast.error("网络异常，请稍后重试");
@@ -91,7 +107,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
   }
 
   /**
-   * 保存行内编辑的名称与模式。
+   * 保存行内编辑的名称、分发方式与安装包类型。
    * @param section 分区
    * @returns 无
    */
@@ -103,7 +119,11 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
     setBusyId(section.id);
     const success = await patchSection(
       section.id,
-      { name: editName.trim(), mode: editMode },
+      {
+        name: editName.trim(),
+        mode: editMode,
+        artifact: editMode === "WEB" ? "NONE" : editArtifact,
+      },
       "分区已更新",
     );
     if (success) setEditId(null);
@@ -126,31 +146,29 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
   }
 
   /**
-   * 与相邻分区交换排序值。
+   * 上移或下移后提交完整顺序，服务端单事务写入。
    * @param index 当前下标
    * @param direction 上移或下移
    * @returns 无
    */
   async function handleMove(index: number, direction: -1 | 1): Promise<void> {
-    const target = sections[index + direction];
-    const current = sections[index];
-    if (!target || !current) return;
-    setBusyId(current.id);
+    const targetIndex = index + direction;
+    if (!sections[targetIndex]) return;
+    const ordered = [...sections];
+    const [moved] = ordered.splice(index, 1);
+    if (!moved) return;
+    ordered.splice(targetIndex, 0, moved);
+
+    setBusyId(moved.id);
     try {
-      const results = await Promise.all([
-        fetch(`/api/admin/sections/${current.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sortOrder: target.sortOrder }),
-        }),
-        fetch(`/api/admin/sections/${target.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sortOrder: current.sortOrder }),
-        }),
-      ]);
-      if (results.some((response) => !response.ok)) {
-        toast.error("排序失败，请稍后重试");
+      const response = await fetch("/api/admin/sections/order", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: ordered.map((section) => section.id) }),
+      });
+      if (!response.ok) {
+        const data: unknown = await response.json().catch(() => null);
+        toast.error(errorMessageOf(data, "排序失败，请稍后重试"));
         return;
       }
       toast.success("排序已更新");
@@ -201,9 +219,10 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
       <form onSubmit={handleCreate} className="surface p-5">
         <h2 className="mb-1 text-sm font-semibold">新增分区</h2>
         <p className="mb-4 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-          分区决定应用是否有安装包与版本；后续接入 iOS、鸿蒙等平台时可在此新增。
+          分区决定应用是否有安装包与版本；后续接入 iOS、鸿蒙等平台时可在此新增。IPA / HAP
+          为后续平台预留，暂不支持安装包上传与版本发布。
         </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div>
             <label htmlFor="section-key" className={labelClass}>
               分区标识
@@ -239,13 +258,36 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
             <select
               id="section-mode"
               value={mode}
-              onChange={(event) => setMode(event.target.value as AppSectionDto["mode"])}
+              onChange={(event) => {
+                const next = event.target.value as AppSectionDto["mode"];
+                setMode(next);
+                setArtifact(next === "WEB" ? "NONE" : artifact === "NONE" ? "APK" : artifact);
+              }}
               className={inputClass}
             >
               <option value="RELEASE">安装包应用（含版本与包名）</option>
               <option value="WEB">网页作品（仅访问链接）</option>
             </select>
           </div>
+          {mode === "RELEASE" ? (
+            <div>
+              <label htmlFor="section-artifact" className={labelClass}>
+                安装包类型
+              </label>
+              <select
+                id="section-artifact"
+                value={artifact}
+                onChange={(event) =>
+                  setArtifact(event.target.value as AppSectionDto["artifact"])
+                }
+                className={inputClass}
+              >
+                <option value="APK">APK（已支持）</option>
+                <option value="IPA">IPA（预留）</option>
+                <option value="HAP">HAP（预留）</option>
+              </select>
+            </div>
+          ) : null}
           <div className="flex items-end">
             <button type="submit" disabled={creating} className={`${primaryButtonClass} w-full`}>
               {creating ? "创建中…" : "新增分区"}
@@ -292,15 +334,44 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                         />
                         <select
                           value={editMode}
-                          onChange={(event) =>
-                            setEditMode(event.target.value as AppSectionDto["mode"])
-                          }
-                          className="input-apple h-9 w-40"
+                          onChange={(event) => {
+                            const next = event.target.value as AppSectionDto["mode"];
+                            setEditMode(next);
+                            setEditArtifact(
+                              next === "WEB"
+                                ? "NONE"
+                                : editArtifact === "NONE"
+                                  ? "APK"
+                                  : editArtifact,
+                            );
+                          }}
+                          disabled={section.appCount > 0}
+                          className="input-apple h-9 w-40 disabled:opacity-60"
                           aria-label="分发方式"
                         >
                           <option value="RELEASE">安装包应用</option>
                           <option value="WEB">网页作品</option>
                         </select>
+                        {editMode === "RELEASE" ? (
+                          <select
+                            value={editArtifact}
+                            onChange={(event) =>
+                              setEditArtifact(event.target.value as AppSectionDto["artifact"])
+                            }
+                            disabled={section.appCount > 0}
+                            className="input-apple h-9 w-36 disabled:opacity-60"
+                            aria-label="安装包类型"
+                          >
+                            <option value="APK">APK（已支持）</option>
+                            <option value="IPA">IPA（预留）</option>
+                            <option value="HAP">HAP（预留）</option>
+                          </select>
+                        ) : null}
+                        {section.appCount > 0 ? (
+                          <span className="text-[11px] text-neutral-400">
+                            已有应用，分发方式与安装包类型不可修改
+                          </span>
+                        ) : null}
                       </div>
                     ) : (
                       <div className="min-w-0 flex-1">
@@ -313,7 +384,11 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                           ) : null}
                         </p>
                         <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                          {MODE_LABEL[section.mode]} · {section.appCount} 个应用
+                          {MODE_LABEL[section.mode]}
+                          {section.mode === "RELEASE"
+                            ? ` · ${ARTIFACT_LABEL[section.artifact]}`
+                            : ""}{" "}
+                          · {section.appCount} 个应用
                         </p>
                       </div>
                     )}
@@ -371,6 +446,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                               setEditId(section.id);
                               setEditName(section.name);
                               setEditMode(section.mode);
+                              setEditArtifact(section.artifact);
                             }}
                             className={secondaryButtonClass + " px-3 py-1.5 text-xs"}
                           >

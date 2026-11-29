@@ -48,8 +48,8 @@ export async function POST(request: Request): Promise<Response> {
 
     const section = await getSectionByKey(values.type);
     if (!section) throw new AppError("VALIDATION_FAILED", "所选分区不存在");
-    if (section.mode !== "RELEASE") {
-      throw new AppError("VALIDATION_FAILED", "该分区为网页作品，不支持上传安装包");
+    if (section.artifact !== "APK") {
+      throw new AppError("VALIDATION_FAILED", "该分区暂不支持上传安装包");
     }
 
     const result = await createAppWithApk({

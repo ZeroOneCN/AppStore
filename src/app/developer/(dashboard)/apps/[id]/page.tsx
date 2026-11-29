@@ -219,7 +219,11 @@ async function DeveloperAppContent({
               mode="edit"
               app={app}
               sections={sections
-                .filter((item) => item.enabled || item.key === record.type)
+                .filter(
+                  (item) =>
+                    item.key === record.type ||
+                    (item.enabled && (item.artifact === "APK" || item.artifact === "NONE")),
+                )
                 .map((item) => ({ key: item.key, name: item.name, mode: item.mode }))}
               apiBase="/api/dev/apps"
               afterCreateBase="/developer/apps"

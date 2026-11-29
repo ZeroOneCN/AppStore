@@ -874,3 +874,16 @@ HTTP 冒烟实测明细（种子数据：`smoke-pack`，真实 APK 4026 版，�
 | 安装包逻辑 | 通过 | 仅 `mode=RELEASE` 的分区允许版本、上传安装包与更新检查；`WEB` 分区仍只保存访问链接 |
 | 单元测试 | 通过 | `section.service.test.ts` 4 例全绿；全部 14 个文件 / 78 个用例通过 |
 | 质量 | 通过 | `typecheck`、`lint`、`build` 均通过；公开接口 `/api/public/sections` 返回两个分区，应用列表附带 `section` 字段；`/api/admin/sections` 未登录返回 401 |
+
+### 分区增强（B64）
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 安装包类型 | 通过 | `AppSection.artifact` 新增迁移 `20261129130000_add_section_artifact`，默认 APK，网页分区自动置为 NONE |
+| 多平台预留 | 通过 | 支持 `APK / IPA / HAP / NONE`；IPA、HAP 暂不支持创建应用与上传安装包，接口返回明确提示 |
+| 数据安全 | 通过 | 分区下已有应用时，修改分发方式或安装包类型返回 `VALIDATION_FAILED`，仅允许改名与启停 |
+| 原子排序 | 通过 | 新增 `PATCH /api/admin/sections/order`，服务端校验完整 ID 列表后单事务写入 `sortOrder` |
+| 安装包流程 | 通过 | 上传、版本发布、更新检查与安装统计统一按 `artifact=APK` 判断，不再只看 `mode` |
+| 单元测试 | 通过 | 分区服务 7 例全绿；全部 14 个文件 / 81 个用例通过 |
+| 质量 | 通过 | `typecheck`、`lint`、`build` 通过，`/api/admin/sections/order` 路由已生成 |
+

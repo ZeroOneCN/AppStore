@@ -1,5 +1,10 @@
 import { prisma } from "../db";
-import { DEFAULT_SECTIONS, type SectionMode } from "../infra/constants";
+import {
+  DEFAULT_SECTIONS,
+  SECTION_ARTIFACTS,
+  type SectionArtifact,
+  type SectionMode,
+} from "../infra/constants";
 import { AppError } from "../infra/errors";
 
 /** 后台展示的分区信息 */
@@ -8,6 +13,7 @@ export interface AppSectionDto {
   key: string;
   name: string;
   mode: SectionMode;
+  artifact: SectionArtifact;
   enabled: boolean;
   sortOrder: number;
   /** 归属该分区的应用数量，用于判断能否删除 */
@@ -37,6 +43,17 @@ function toMode(value: string): SectionMode {
 }
 
 /**
+ * 将数据库中的安装包类型收敛为合法值。
+ * @param value 数据库存储值
+ * @returns 安装包类型
+ */
+function toArtifact(value: string): SectionArtifact {
+  return (SECTION_ARTIFACTS as readonly string[]).includes(value)
+    ? (value as SectionArtifact)
+    : "APK";
+}
+
+/**
  * 首个请求时写入默认分区（Android 与网页作品）。
  * 说明：全新环境与测试库可能没有迁移种子数据，这里做幂等兜底。
  * @returns 无
@@ -53,6 +70,7 @@ async function ensureDefaultSections(): Promise<void> {
           key: section.key,
           name: section.name,
           mode: section.mode,
+          artifact: section.artifact,
           sortOrder: section.sortOrder,
         },
       });
@@ -77,6 +95,7 @@ export async function listSections(): Promise<AppSectionDto[]> {
     key: row.key,
     name: row.name,
     mode: toMode(row.mode),
+    artifact: toArtifact(row.artifact),
     enabled: row.enabled,
     sortOrder: row.sortOrder,
     appCount: countMap.get(row.key) ?? 0,
@@ -118,7 +137,14 @@ export async function getSectionMap(): Promise<Map<string, AppSectionInfo>> {
  */
 export async function getSectionByKey(
   key: string,
-): Promise<{ id: string; key: string; name: string; mode: SectionMode; enabled: boolean } | null> {
+): Promise<{
+  id: string;
+  key: string;
+  name: string;
+  mode: SectionMode;
+  artifact: SectionArtifact;
+  enabled: boolean;
+} | null> {
   await ensureDefaultSections();
   const row = await prisma.appSection.findUnique({ where: { key } });
   if (!row) return null;
@@ -127,6 +153,7 @@ export async function getSectionByKey(
     key: row.key,
     name: row.name,
     mode: toMode(row.mode),
+    artifact: toArtifact(row.artifact),
     enabled: row.enabled,
   };
 }
@@ -142,37 +169,59 @@ export async function requireEnabledSection(key: string): Promise<AppSectionInfo
   if (!section || !section.enabled) {
     throw new AppError("VALIDATION_FAILED", "所选分区不存在或已停用");
   }
+  if (section.artifact !== "APK" && section.artifact !== "NONE") {
+    throw new AppError(
+      "VALIDATION_FAILED",
+      "该分区暂不支持创建应用，请等待对应平台的安装包解析支持",
+    );
+  }
   return { key: section.key, name: section.name, mode: section.mode };
 }
 
 /**
- * 判断分区是否采用安装包模式（RELEASE）。
+ * 判断分区是否支持当前 APK 安装包流程。
  * 未知分区按非网页处理，避免历史数据被误判。
  * @param key 分区标识
- * @returns 是否为安装包模式
+ * @returns 是否为 APK 安装包分区
  */
-export async function isReleaseSection(key: string): Promise<boolean> {
+export async function isApkSection(key: string): Promise<boolean> {
   const section = await getSectionByKey(key);
   if (!section) return key !== "WEB";
-  return section.mode === "RELEASE";
+  return section.artifact === "APK";
 }
 
 /**
- * 查询所有安装包分区的 key，用于按包名定位应用。
- * @returns 安装包分区标识数组
+ * 查询所有 APK 分区的 key，用于按包名定位应用。
+ * @returns APK 分区标识数组
  */
-export async function listReleaseSectionKeys(): Promise<string[]> {
+export async function listApkSectionKeys(): Promise<string[]> {
   await ensureDefaultSections();
   const rows = await prisma.appSection.findMany({
-    where: { mode: "RELEASE" },
+    where: { artifact: "APK" },
     select: { key: true },
   });
   return rows.map((row) => row.key);
 }
 
 /**
+ * 规范化安装包类型，保证与分发方式一致。
+ * @param mode 分发方式
+ * @param artifact 期望的安装包类型
+ * @returns 规范化后的安装包类型
+ * @throws AppError 安装包应用未指定有效类型时抛出
+ */
+function normalizeArtifact(mode: SectionMode, artifact: SectionArtifact | undefined): SectionArtifact {
+  if (mode === "WEB") return "NONE";
+  const next = artifact ?? "APK";
+  if (next === "NONE") {
+    throw new AppError("VALIDATION_FAILED", "安装包应用必须选择安装包类型");
+  }
+  return next;
+}
+
+/**
  * 新建分区。
- * @param input 分区标识、名称与模式
+ * @param input 分区标识、名称、分发方式与安装包类型
  * @returns 新建的分区
  * @throws AppError 标识格式错误或已存在时抛出 VALIDATION_FAILED
  */
@@ -180,6 +229,7 @@ export async function createSection(input: {
   key: string;
   name: string;
   mode: SectionMode;
+  artifact?: SectionArtifact;
 }): Promise<AppSectionDto> {
   await ensureDefaultSections();
   const key = input.key.trim().toUpperCase();
@@ -188,6 +238,7 @@ export async function createSection(input: {
     throw new AppError("VALIDATION_FAILED", "分区标识需为 2-24 位大写字母、数字或下划线，且以字母开头");
   }
   if (!name) throw new AppError("VALIDATION_FAILED", "分区名称不能为空");
+  const artifact = normalizeArtifact(input.mode, input.artifact);
 
   const exists = await prisma.appSection.findUnique({ where: { key }, select: { id: true } });
   if (exists) throw new AppError("VALIDATION_FAILED", "该分区标识已存在");
@@ -198,6 +249,7 @@ export async function createSection(input: {
       key,
       name,
       mode: input.mode,
+      artifact,
       sortOrder: (max._max.sortOrder ?? -1) + 1,
     },
   });
@@ -207,6 +259,7 @@ export async function createSection(input: {
     key: row.key,
     name: row.name,
     mode: toMode(row.mode),
+    artifact: toArtifact(row.artifact),
     enabled: row.enabled,
     sortOrder: row.sortOrder,
     appCount: 0,
@@ -214,17 +267,19 @@ export async function createSection(input: {
 }
 
 /**
- * 更新分区名称、模式、启用状态或排序。
+ * 更新分区名称、分发方式、安装包类型、启用状态或排序。
+ * 分区下已有应用时禁止修改分发方式与安装包类型，避免历史应用失去版本入口。
  * @param id 分区 ID
  * @param input 待更新字段
  * @returns 更新后的分区
- * @throws AppError 分区不存在时抛出 NOT_FOUND
+ * @throws AppError 分区不存在或存在非法变更时抛出
  */
 export async function updateSection(
   id: string,
   input: {
     name?: string;
     mode?: SectionMode;
+    artifact?: SectionArtifact;
     enabled?: boolean;
     sortOrder?: number;
   },
@@ -237,26 +292,69 @@ export async function updateSection(
     throw new AppError("VALIDATION_FAILED", "分区名称不能为空");
   }
 
+  const currentMode = toMode(current.mode);
+  const currentArtifact = toArtifact(current.artifact);
+  const nextMode = input.mode ?? currentMode;
+  const nextArtifact = normalizeArtifact(
+    nextMode,
+    input.artifact ?? (nextMode === "WEB" ? undefined : currentArtifact),
+  );
+
+  const appCount = await prisma.app.count({ where: { type: current.key } });
+  const changed = nextMode !== currentMode || nextArtifact !== currentArtifact;
+  if (changed && appCount > 0) {
+    throw new AppError(
+      "VALIDATION_FAILED",
+      `该分区下已有 ${appCount} 个应用，不能修改分发方式或安装包类型`,
+    );
+  }
+
   const row = await prisma.appSection.update({
     where: { id },
     data: {
       name,
-      mode: input.mode,
+      mode: nextMode,
+      artifact: nextArtifact,
       enabled: input.enabled,
       sortOrder: input.sortOrder,
     },
   });
-  const appCount = await prisma.app.count({ where: { type: row.key } });
 
   return {
     id: row.id,
     key: row.key,
     name: row.name,
     mode: toMode(row.mode),
+    artifact: toArtifact(row.artifact),
     enabled: row.enabled,
     sortOrder: row.sortOrder,
     appCount,
   };
+}
+
+/**
+ * 按给定顺序重排全部分区，单事务写入避免交错更新。
+ * @param ids 有序的分区 ID 数组，需覆盖全部分区
+ * @returns 重排后的分区列表
+ * @throws AppError 数组与现有分区不一致时抛出 VALIDATION_FAILED
+ */
+export async function reorderSections(ids: string[]): Promise<AppSectionDto[]> {
+  await ensureDefaultSections();
+  const rows = await prisma.appSection.findMany({ select: { id: true } });
+  const existing = new Set(rows.map((row) => row.id));
+  if (ids.length !== rows.length || new Set(ids).size !== ids.length) {
+    throw new AppError("VALIDATION_FAILED", "排序列表与现有分区不一致");
+  }
+  if (ids.some((id) => !existing.has(id))) {
+    throw new AppError("VALIDATION_FAILED", "排序列表包含不存在的分区");
+  }
+
+  await prisma.$transaction(
+    ids.map((id, index) =>
+      prisma.appSection.update({ where: { id }, data: { sortOrder: index } }),
+    ),
+  );
+  return listSections();
 }
 
 /**

@@ -36,11 +36,13 @@ async function NewAppContent() {
       <AppCreateWizard
         categories={facets.categories}
         tagOptions={facets.tags}
-        sections={sections.map((section) => ({
-          key: section.key,
-          name: section.name,
-          mode: section.mode,
-        }))}
+        sections={sections
+          .filter((section) => section.artifact === "APK" || section.artifact === "NONE")
+          .map((section) => ({
+            key: section.key,
+            name: section.name,
+            mode: section.mode,
+          }))}
         developerOptions={developers.map((developer) => ({
           id: developer.id,
           username: developer.username,

@@ -35,11 +35,13 @@ async function NewDeveloperAppContent() {
         afterCreateBase="/developer/apps"
         categories={facets.categories}
         tagOptions={facets.tags}
-        sections={sections.map((section) => ({
-          key: section.key,
-          name: section.name,
-          mode: section.mode,
-        }))}
+        sections={sections
+          .filter((section) => section.artifact === "APK" || section.artifact === "NONE")
+          .map((section) => ({
+            key: section.key,
+            name: section.name,
+            mode: section.mode,
+          }))}
         showAdminFields={false}
       />
     </div>

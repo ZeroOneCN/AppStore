@@ -2,10 +2,29 @@
 export const SECTION_MODES = ["RELEASE", "WEB"] as const;
 export type SectionMode = (typeof SECTION_MODES)[number];
 
+/** 安装包类型：APK 安卓 / IPA 苹果 / HAP 鸿蒙 / NONE 无安装包 */
+export const SECTION_ARTIFACTS = ["APK", "IPA", "HAP", "NONE"] as const;
+export type SectionArtifact = (typeof SECTION_ARTIFACTS)[number];
+
+/** 当前已支持上传解析的安装包类型 */
+export const SUPPORTED_ARTIFACTS = ["APK"] as const;
+
 /** 默认分区：数据库为空时自动初始化，测试库同样依赖该兜底 */
 export const DEFAULT_SECTIONS = [
-  { key: "ANDROID", name: "Android", mode: "RELEASE" as SectionMode, sortOrder: 0 },
-  { key: "WEB", name: "网页作品", mode: "WEB" as SectionMode, sortOrder: 1 },
+  {
+    key: "ANDROID",
+    name: "Android",
+    mode: "RELEASE" as SectionMode,
+    artifact: "APK" as SectionArtifact,
+    sortOrder: 0,
+  },
+  {
+    key: "WEB",
+    name: "网页作品",
+    mode: "WEB" as SectionMode,
+    artifact: "NONE" as SectionArtifact,
+    sortOrder: 1,
+  },
 ] as const;
 
 /** 应用类型标识，取值对应后台「分区管理」维护的分区 key */
