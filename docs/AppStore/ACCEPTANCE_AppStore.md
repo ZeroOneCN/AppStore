@@ -849,3 +849,14 @@ HTTP 冒烟实测明细（种子数据：`smoke-pack`，真实 APK 4026 版，�
 | 卡片行数 | 通过 | 标题/标识各 1 行（truncate）、简介 `line-clamp-2 min-h-[32px]`、标签固定单行、底栏 1 行 |
 | 高度与间距 | 通过 | 1440px 截图确认 5 张卡片高度一致（两行均为同一高度），卡片间距统一为 16px |
 | 质量 | 通过 | `typecheck`、`lint`、`build` 通过；验收用 `public/_seed.html` 已清理 |
+
+### 操作日志 IP 归属地（B62）
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 归属地展示 | 通过 | 管理员 `/admin/logs` 截图确认 `114.114.114.114` 下方显示「山东 · 济南市」，本机与内网地址显示「本机」「内网」 |
+| 开发者日志 | 通过 | 开发者页复用同一 `listAuditLogs` 与 `AuditLogList`，按 `dev:<账号>` 过滤后同样展示归属地 |
+| 代理链解析 | 通过 | `primaryIp` 取 `x-forwarded-for` 链首个 IP，并去除 `::ffff:` 前缀与 IPv4 端口 |
+| 降级 | 通过 | 复用 `lookupIpLocations` 的 12 小时缓存与 2.5 秒超时，查询失败只显示 IP |
+| 清理 | 通过 | 验收用两条审计日志与 `public/_seed.html` 已删除 |
+| 质量 | 通过 | `typecheck`、`lint`、`build` 通过 |

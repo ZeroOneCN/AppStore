@@ -52,6 +52,9 @@ export function AuditLogList({
             <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
               {actorText(log.actor)} · {log.ip || "未知 IP"}
             </p>
+            {log.ipLocation ? (
+              <p className="text-[11px] text-neutral-400">{log.ipLocation}</p>
+            ) : null}
             {log.detail ? (
               <p className="mt-1 leading-6 break-words text-neutral-500 dark:text-neutral-400">
                 {log.detail}
@@ -89,8 +92,15 @@ export function AuditLogList({
                   </span>
                 </td>
                 <td className="px-3 py-3 whitespace-nowrap">{log.target || "—"}</td>
-                <td className="max-w-[240px] px-3 py-3 font-mono text-[11px] break-all text-neutral-500 dark:text-neutral-400">
-                  {log.ip || "—"}
+                <td className="max-w-[240px] px-3 py-3 align-top">
+                  <span className="block font-mono text-[11px] break-all text-neutral-500 dark:text-neutral-400">
+                    {log.ip || "—"}
+                  </span>
+                  {log.ipLocation ? (
+                    <span className="mt-0.5 block text-[11px] text-neutral-400">
+                      {log.ipLocation}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="px-4 py-3 text-neutral-500 dark:text-neutral-400">
                   {log.detail || "—"}

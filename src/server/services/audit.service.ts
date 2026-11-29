@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { prisma } from "../db";
 import { logger } from "../infra/logger";
+import { lookupIpLocations } from "./ip-location.service";
 
 /** 审计日志条目 */
 export interface AuditEntry {
@@ -10,7 +11,20 @@ export interface AuditEntry {
   target: string;
   detail: string;
   ip: string;
+  /** 来源 IP 归属地，解析失败时为空 */
+  ipLocation?: string;
   createdAt: string;
+}
+
+/**
+ * 从转发链中取出首个 IP，并去掉 IPv4-mapped 前缀与端口。
+ * @param raw 审计日志中的 IP 文本，可能是 `a, b` 形式的代理链
+ * @returns 用于归属地查询的单个 IP
+ */
+function primaryIp(raw: string): string {
+  const first = (raw.split(",")[0] ?? "").trim();
+  if (!first) return "";
+  return first.replace(/^::ffff:/i, "").replace(/^(\d+\.\d+\.\d+\.\d+):\d+$/, "$1");
 }
 
 /** 审计日志分页结果 */
@@ -134,16 +148,24 @@ export async function listAuditLogs(
     take: safeSize,
   });
 
+  // 归属地查询失败时只展示 IP，不影响日志页加载
+  const locations = await lookupIpLocations(rows.map((row) => primaryIp(row.ip)));
+
   return {
-    items: rows.map((row) => ({
-      id: row.id,
-      actor: row.actor,
-      action: row.action,
-      target: row.target,
-      detail: row.detail,
-      ip: row.ip,
-      createdAt: row.createdAt.toISOString(),
-    })),
+    items: rows.map((row) => {
+      const primary = primaryIp(row.ip);
+      const ipLocation = primary ? locations.get(primary) : undefined;
+      return {
+        id: row.id,
+        actor: row.actor,
+        action: row.action,
+        target: row.target,
+        detail: row.detail,
+        ip: row.ip,
+        ...(ipLocation ? { ipLocation } : {}),
+        createdAt: row.createdAt.toISOString(),
+      };
+    }),
     total,
     page: current,
     pageSize: safeSize,
