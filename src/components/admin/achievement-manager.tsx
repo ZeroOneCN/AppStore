@@ -7,7 +7,9 @@ import {
   ACHIEVEMENT_ICONS,
   ACHIEVEMENT_METRICS,
   ACHIEVEMENT_METRIC_INFO,
+  ACHIEVEMENT_TEMPLATES,
   type AchievementMetric,
+  type AchievementTemplate,
   type AchievementUnlockDetail,
   type AdminAchievementItem,
 } from "@/lib/achievements";
@@ -81,6 +83,19 @@ export function AchievementManager({
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
   const activeDevelopers = developers.filter((item) => item.status === "ACTIVE");
+
+  /**
+   * 套用内置模板，填充新建表单。
+   * @param template 成就模板
+   * @returns 无
+   */
+  function applyTemplate(template: AchievementTemplate): void {
+    setName(template.name);
+    setDescription(template.description);
+    setIcon(template.icon);
+    setMetric(template.metric);
+    setThreshold(String(template.threshold));
+  }
 
   /**
    * 切换总开关。
@@ -396,6 +411,20 @@ export function AchievementManager({
         <p className="mb-4 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
           选择指标并填写阈值，开发者达到阈值后会在登录或刷新后台时收到解锁提示。
         </p>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-neutral-400">快速模板</span>
+          {ACHIEVEMENT_TEMPLATES.map((template) => (
+            <button
+              key={template.id}
+              type="button"
+              onClick={() => applyTemplate(template)}
+              title={`${ACHIEVEMENT_METRIC_INFO[template.metric].label}达到 ${template.threshold}`}
+              className="rounded-full border border-black/[0.08] px-2.5 py-1 text-[11px] text-neutral-600 transition hover:border-brand/40 hover:text-brand dark:border-white/15 dark:text-neutral-300"
+            >
+              {template.name}
+            </button>
+          ))}
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="achievement-name" className={labelClass}>

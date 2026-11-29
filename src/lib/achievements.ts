@@ -81,6 +81,92 @@ export function isAchievementIcon(value: string): value is AchievementIcon {
   return ACHIEVEMENT_ICONS.includes(value as AchievementIcon);
 }
 
+/** 成就模板：管理员新建时一键套用的参考配置 */
+export interface AchievementTemplate {
+  id: string;
+  name: string;
+  description: string;
+  icon: AchievementIcon;
+  metric: AchievementMetric;
+  threshold: number;
+}
+
+/** 内置成就模板，覆盖各指标与常见达成档位 */
+export const ACHIEVEMENT_TEMPLATES: AchievementTemplate[] = [
+  {
+    id: "first-release",
+    name: "初次上架",
+    description: "发布第一个线上版本",
+    icon: "rocket",
+    metric: "PUBLISHED_APP_COUNT",
+    threshold: 1,
+  },
+  {
+    id: "three-apps",
+    name: "应用新星",
+    description: "名下应用达到 3 个",
+    icon: "star",
+    metric: "APP_COUNT",
+    threshold: 3,
+  },
+  {
+    id: "ten-apps",
+    name: "多产开发者",
+    description: "名下应用达到 10 个",
+    icon: "medal",
+    metric: "APP_COUNT",
+    threshold: 10,
+  },
+  {
+    id: "download-100",
+    name: "下载破百",
+    description: "累计下载达到 100 次",
+    icon: "download",
+    metric: "DOWNLOAD_TOTAL",
+    threshold: 100,
+  },
+  {
+    id: "download-1000",
+    name: "下载达人",
+    description: "累计下载达到 1000 次",
+    icon: "download",
+    metric: "DOWNLOAD_TOTAL",
+    threshold: 1000,
+  },
+  {
+    id: "install-100",
+    name: "安装新星",
+    description: "累计安装达到 100 次",
+    icon: "install",
+    metric: "INSTALL_TOTAL",
+    threshold: 100,
+  },
+  {
+    id: "install-1000",
+    name: "安装达人",
+    description: "累计安装达到 1000 次",
+    icon: "install",
+    metric: "INSTALL_TOTAL",
+    threshold: 1000,
+  },
+  {
+    id: "hot-app",
+    name: "爆款应用",
+    description: "单应用下载达到 1000 次",
+    icon: "flame",
+    metric: "SINGLE_APP_DOWNLOAD",
+    threshold: 1000,
+  },
+  {
+    id: "beloved-app",
+    name: "口碑之作",
+    description: "单应用安装达到 500 次",
+    icon: "crown",
+    metric: "SINGLE_APP_INSTALL",
+    threshold: 500,
+  },
+];
+
 /** 管理员成就条目 */
 export interface AdminAchievementItem {
   id: string;
