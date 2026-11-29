@@ -3,9 +3,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ConsoleShell } from "@/components/console/console-shell";
 import type { ConsoleNavItem } from "@/components/console/console-nav";
+import { AchievementUnlockedPopup } from "@/components/developer/achievement-unlocked-popup";
 import { DeveloperAnnouncements } from "@/components/developer/developer-announcements";
 import type { DeveloperAnnouncementItem } from "@/lib/announcements";
+import type { PendingAchievementItem } from "@/lib/achievements";
 import { requireDeveloper } from "@/server/http/session";
+import { syncAchievements } from "@/server/services/achievement.service";
 import { listAnnouncementsForDeveloper } from "@/server/services/announcement.service";
 
 /** 开发者导航配置 */
@@ -27,6 +30,12 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     label: "数据统计",
     group: "运营",
     icon: "M4 20V10m6 10V4m6 16v-7m4 7H2",
+  },
+  {
+    href: "/developer/achievements",
+    label: "我的成就",
+    group: "运营",
+    icon: "M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8",
   },
   {
     href: "/developer/logs",
@@ -76,6 +85,10 @@ async function DeveloperShell({ children }: { children: React.ReactNode }) {
   const announcements: DeveloperAnnouncementItem[] = await listAnnouncementsForDeveloper(
     developerId,
   ).catch(() => []);
+  // 成就判定失败同样不影响后台使用，下次访问会重新尝试
+  const pendingAchievements: PendingAchievementItem[] = await syncAchievements(developerId).catch(
+    () => [],
+  );
 
   return (
     <ConsoleShell
@@ -85,6 +98,7 @@ async function DeveloperShell({ children }: { children: React.ReactNode }) {
       roleLabel="开发者"
     >
       <DeveloperAnnouncements items={announcements} />
+      <AchievementUnlockedPopup items={pendingAchievements} />
       {children}
     </ConsoleShell>
   );

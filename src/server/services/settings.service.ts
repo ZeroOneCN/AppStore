@@ -7,6 +7,8 @@ export interface SiteSettings {
   maxApkMb: number;
   baseUrl: string;
   registrationMode: RegistrationMode;
+  /** 成就系统总开关 */
+  achievementEnabled: boolean;
 }
 
 /** 后台可修改的站点基础配置 */
@@ -24,6 +26,7 @@ function defaults(): SiteSettings {
     maxApkMb: Number.isInteger(maxApk) && maxApk > 0 ? maxApk : 200,
     baseUrl: (process.env.BASE_URL ?? "").trim(),
     registrationMode: "OFF",
+    achievementEnabled: true,
   };
 }
 
@@ -37,6 +40,7 @@ function toSiteSettings(row: {
   maxApkMb: number;
   baseUrl: string;
   registrationMode: string;
+  achievementEnabled: boolean;
 }): SiteSettings {
   const mode =
     row.registrationMode === "OPEN" || row.registrationMode === "INVITE"
@@ -47,6 +51,7 @@ function toSiteSettings(row: {
     maxApkMb: row.maxApkMb,
     baseUrl: row.baseUrl,
     registrationMode: mode,
+    achievementEnabled: row.achievementEnabled,
   };
 }
 
@@ -94,6 +99,20 @@ export async function updateRegistrationMode(mode: RegistrationMode): Promise<Si
     where: { id: 1 },
     update: { registrationMode: mode },
     create: { id: 1, ...defaults(), registrationMode: mode },
+  });
+  return toSiteSettings(row);
+}
+
+/**
+ * 更新成就系统总开关。
+ * @param enabled 是否启用成就系统
+ * @returns 更新后的站点配置
+ */
+export async function updateAchievementEnabled(enabled: boolean): Promise<SiteSettings> {
+  const row = await prisma.siteSetting.upsert({
+    where: { id: 1 },
+    update: { achievementEnabled: enabled },
+    create: { id: 1, ...defaults(), achievementEnabled: enabled },
   });
   return toSiteSettings(row);
 }

@@ -53,6 +53,12 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
   },
   {
+    href: "/admin/achievements",
+    label: "成就管理",
+    group: "运营",
+    icon: "M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8",
+  },
+  {
     href: "/admin/logs",
     label: "操作日志",
     group: "系统",

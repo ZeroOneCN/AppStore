@@ -180,6 +180,11 @@ curl -X POST "$BASE_URL/api/analytics/install" \
 | `GET/POST /api/admin/developers` | 开发者列表（含应用数）/ 创建开发者 |
 | `PATCH /api/admin/developers/{id}` | `{ "status": "ACTIVE" \\| "DISABLED" }` 启停 |
 | `POST /api/admin/developers/{id}/reset-password` | 重置密码，明文仅在本次响应返回一次 |
+| `GET/POST /api/admin/achievements` | 成就列表（含解锁人数）/ 新建成就：名称、说明、图标、指标、阈值 |
+| `PATCH/DELETE /api/admin/achievements/{id}` | 更新成就配置 / 删除成就及解锁记录 |
+| `PATCH /api/admin/achievements/settings` | `{ "enabled": true }` 切换成就系统总开关 |
+| `GET /api/admin/achievements/{id}/unlocks` | 查看成就解锁人数与开发者名单 |
+| `POST/DELETE /api/admin/achievements/{id}/grant` | `{ "developerId" }` 手动发放 / 收回成就 |
 
 ## 五、开发者接口
 
@@ -195,6 +200,7 @@ curl -X POST "$BASE_URL/api/analytics/install" \
 | `POST /api/dev/apps/{id}/icon`、`POST/DELETE .../screenshots` | 图标与截图管理 |
 | `POST /api/dev/releases/{id}/set-current` / `archive` | 切换当前版本 / 归档 |
 | `DELETE /api/dev/releases/{id}` | 删除历史版本（当前版本禁止） |
+| `POST /api/dev/achievements/seen` | `{ "ids": ["成就 ID"] }` 标记成就弹窗已展示，避免重复弹出 |
 
 上传示例：
 

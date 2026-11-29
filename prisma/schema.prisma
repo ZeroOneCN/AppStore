@@ -31,6 +31,7 @@ model Developer {
   updatedAt    DateTime @updatedAt
   apps         App[]
   announcementReads AnnouncementRead[]
+  achievements DeveloperAchievement[]
 
   @@index([status])
 }
@@ -146,6 +147,8 @@ model SiteSetting {
   baseUrl   String   @default("")
   /// 开发者注册模式：OFF 关闭 | OPEN 开放注册 | INVITE 邀请码注册
   registrationMode String @default("OFF")
+  /// 成就系统总开关，关闭后前台停止判定与展示
+  achievementEnabled Boolean @default(true)
   updatedAt DateTime @updatedAt
 }
 
@@ -235,5 +238,51 @@ model AnnouncementRead {
   @@unique([announcementId, developerId])
   @@index([developerId])
   @@index([readAt])
+}
+
+/// 成就定义，由管理员维护指标与阈值
+model Achievement {
+  id          String   @id @default(cuid())
+  /// 成就名称
+  name        String
+  /// 达成说明
+  description String   @default("")
+  /// 预设图标标识，前端映射为内置图标
+  icon        String   @default("trophy")
+  /// 指标：DOWNLOAD_TOTAL | INSTALL_TOTAL | APP_COUNT | PUBLISHED_APP_COUNT | SINGLE_APP_DOWNLOAD | SINGLE_APP_INSTALL
+  metric      String
+  /// 达成阈值，需为正整数
+  threshold   Int
+  enabled     Boolean  @default(true)
+  /// 展示排序，数值越小越靠前
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  unlocks DeveloperAchievement[]
+
+  @@index([enabled, sortOrder])
+}
+
+/// 开发者成就解锁记录
+model DeveloperAchievement {
+  id            String    @id @default(cuid())
+  achievementId String
+  developerId   String
+  /// 解锁时间
+  unlockedAt    DateTime  @default(now())
+  /// 已弹出通知时间，为空表示待通知
+  notifiedAt    DateTime?
+  /// 解锁时的指标实际值
+  progressValue Int       @default(0)
+  /// 解锁来源：SYSTEM 自动达成 | MANUAL 管理员发放
+  source        String    @default("SYSTEM")
+
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  developer   Developer   @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@unique([achievementId, developerId])
+  @@index([developerId, notifiedAt])
+  @@index([achievementId])
 }
 
