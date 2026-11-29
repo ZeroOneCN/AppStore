@@ -23,6 +23,13 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-11-29",
     entries: [
       {
+        tag: "修复",
+        title: "首页作品展示不全",
+        items: [
+          "首页「最近发布」此前只截取前 6 个作品，现改为展示全部已发布作品",
+        ],
+      },
+      {
         tag: "优化",
         title: "应用卡片四列与开发者更新日志",
         items: [

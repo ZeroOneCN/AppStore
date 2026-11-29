@@ -76,7 +76,8 @@ async function HomeContent() {
   await connection();
   const apps = await listPublicApps({ sort: "recent" });
 
-  const featured = apps.slice(0, 6);
+  // 首页展示全部已发布作品，不再截断为 6 个
+  const featured = apps;
   const androidCount = apps.filter((app) => app.type === "ANDROID").length;
   const webCount = apps.length - androidCount;
   const downloads = apps.reduce((sum, app) => sum + app.downloadCount, 0);
