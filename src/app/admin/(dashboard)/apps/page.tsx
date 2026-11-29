@@ -219,9 +219,10 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                {/* 标签固定单行高度，超长或过多时裁切，保证卡片之间高度一致 */}
+                <div className="flex h-[22px] flex-nowrap items-center gap-1.5 overflow-hidden">
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                       app.type === "ANDROID"
                         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
                         : "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
@@ -229,16 +230,16 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
                   >
                     {app.type === "ANDROID" ? "Android" : "网页"}
                   </span>
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                  <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                     {app.category}
                   </span>
                   {app.developer ? (
-                    <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                    <span className="max-w-[64px] shrink-0 truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                       {app.developer.displayName || app.developer.username}
                     </span>
                   ) : null}
                   {app.visibility === "PRIVATE" ? (
-                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
+                    <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
                       私有
                     </span>
                   ) : null}
