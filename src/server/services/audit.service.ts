@@ -43,8 +43,12 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "developer.create": "创建开发者",
   "developer.status": "调整开发者状态",
   "developer.reset-password": "重置开发者密码",
+  "announcement.create": "发布公告",
+  "announcement.update": "更新公告",
+  "announcement.delete": "删除公告",
   "dev.login": "开发者登录",
   "dev.password": "开发者修改密码",
+  "dev.profile": "开发者更新资料",
   "dev.app.create": "开发者创建应用",
   "dev.app.update": "开发者更新应用",
   "dev.release.upload": "开发者上传版本",
@@ -108,16 +112,23 @@ export async function logAudit(
  * 分页查询审计日志。
  * @param page 页码，从 1 开始
  * @param pageSize 每页条数
+ * @param actor 可选的操作者过滤值，用于开发者只查看自己的记录
  * @returns 分页结果（时间倒序）
  */
-export async function listAuditLogs(page = 1, pageSize = 20): Promise<AuditLogPage> {
+export async function listAuditLogs(
+  page = 1,
+  pageSize = 20,
+  actor?: string,
+): Promise<AuditLogPage> {
   const safePage = Math.max(1, Math.floor(page));
   const safeSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
-  const total = await prisma.auditLog.count();
+  const where = actor ? { actor } : undefined;
+  const total = await prisma.auditLog.count({ where });
   const totalPages = Math.max(1, Math.ceil(total / safeSize));
   const current = Math.min(safePage, totalPages);
 
   const rows = await prisma.auditLog.findMany({
+    where,
     orderBy: { createdAt: "desc" },
     skip: (current - 1) * safeSize,
     take: safeSize,

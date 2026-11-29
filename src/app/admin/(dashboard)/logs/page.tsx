@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ClearLogsButton } from "@/components/admin/clear-logs-button";
+import { AuditLogList } from "@/components/audit-log-list";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { formatDateTime } from "@/lib/format";
-import { AUDIT_ACTION_LABEL, listAuditLogs } from "@/server/services/audit.service";
+import { listAuditLogs } from "@/server/services/audit.service";
 import { requireAdminPage } from "@/server/http/guards";
 
 /** 日志页查询参数 */
@@ -51,98 +50,12 @@ async function LogsContent({ searchParams }: { searchParams: SearchParams }) {
           compact
         />
       ) : (
-        <>
-          {/* 手机端使用卡片列表，避免横向滚动表格 */}
-          <div className="space-y-2 md:hidden">
-            {logs.map((log) => (
-              <article key={log.id} className="surface p-3.5 text-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-brand">
-                    {AUDIT_ACTION_LABEL[log.action] ?? log.action}
-                  </span>
-                  <time className="shrink-0 text-[11px] text-neutral-500 dark:text-neutral-400">
-                    {formatDateTime(log.createdAt)}
-                  </time>
-                </div>
-                <p className="mt-2 truncate text-[13px]">{log.target || "—"}</p>
-                <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
-                  {log.actor} · {log.ip || "未知 IP"}
-                </p>
-                {log.detail ? (
-                  <p className="mt-1 text-xs leading-5 break-words text-neutral-500 dark:text-neutral-400">
-                    {log.detail}
-                  </p>
-                ) : null}
-              </article>
-            ))}
-          </div>
-
-          <div className="surface hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[820px] text-sm">
-              <thead className="text-xs text-neutral-500 dark:text-neutral-400">
-                <tr className="border-b border-black/[0.07] dark:border-white/10">
-                  <th className="px-4 py-3 text-left font-medium">时间</th>
-                  <th className="px-3 py-3 text-left font-medium">操作者</th>
-                  <th className="px-3 py-3 text-left font-medium">操作</th>
-                  <th className="px-3 py-3 text-left font-medium">对象</th>
-                  <th className="px-3 py-3 text-left font-medium">来源 IP</th>
-                  <th className="px-4 py-3 text-left font-medium">说明</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => (
-                  <tr
-                    key={log.id}
-                    className="border-b border-black/[0.05] last:border-0 dark:border-white/[0.08]"
-                  >
-                    <td className="px-4 py-3 text-xs whitespace-nowrap text-neutral-500 dark:text-neutral-400">
-                      {formatDateTime(log.createdAt)}
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">{log.actor}</td>
-                    <td className="px-3 py-3">
-                      <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-brand">
-                        {AUDIT_ACTION_LABEL[log.action] ?? log.action}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">{log.target || "—"}</td>
-                    <td className="max-w-[240px] px-3 py-3 font-mono text-[11px] break-all text-neutral-500 dark:text-neutral-400">
-                      {log.ip || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-neutral-500 dark:text-neutral-400">
-                      {log.detail || "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <nav className="mt-4 flex items-center justify-between gap-3 text-xs" aria-label="日志分页">
-            <span className="text-neutral-500 dark:text-neutral-400">
-              第 {page} / {totalPages} 页
-            </span>
-            <div className="flex items-center gap-2">
-              {page > 1 ? (
-                <Link href={`/admin/logs?page=${page - 1}`} className="btn-secondary min-h-9 px-4 py-2 text-xs">
-                  上一页
-                </Link>
-              ) : (
-                <span className="btn-secondary min-h-9 cursor-not-allowed px-4 py-2 text-xs opacity-50">
-                  上一页
-                </span>
-              )}
-              {page < totalPages ? (
-                <Link href={`/admin/logs?page=${page + 1}`} className="btn-secondary min-h-9 px-4 py-2 text-xs">
-                  下一页
-                </Link>
-              ) : (
-                <span className="btn-secondary min-h-9 cursor-not-allowed px-4 py-2 text-xs opacity-50">
-                  下一页
-                </span>
-              )}
-            </div>
-          </nav>
-        </>
+        <AuditLogList
+          items={logs}
+          page={page}
+          totalPages={totalPages}
+          basePath="/admin/logs"
+        />
       )}
     </div>
   );
