@@ -97,7 +97,7 @@ async function DeveloperAppsContent() {
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
           {apps.map((app) => (
             <DeveloperAppCard key={app.id} app={app} />
           ))}

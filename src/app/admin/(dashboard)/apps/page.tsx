@@ -193,7 +193,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
         />
       ) : (
         <>
-          <div className="grid auto-rows-fr gap-4 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+          <div className="grid auto-rows-fr gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
             {pageItems.map((app) => (
               <Link
                 key={app.id}
@@ -300,7 +300,7 @@ export default function AdminAppsPage({ searchParams }: { searchParams: AdminApp
             ))}
           </div>
           <div className="mt-6 h-16 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]" />
-          <div className="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+          <div className="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
             {Array.from({ length: 8 }).map((_, index) => (
               <div key={index} className="h-40 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
             ))}

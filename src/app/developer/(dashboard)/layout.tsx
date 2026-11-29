@@ -35,6 +35,12 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   },
   {
+    href: "/developer/changelog",
+    label: "更新日志",
+    group: "资源",
+    icon: "M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Zm3 5h6M9 12h6",
+  },
+  {
     href: "/developer/docs",
     label: "接入文档",
     group: "资源",
