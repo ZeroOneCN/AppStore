@@ -188,7 +188,7 @@ async function AdminAppContent({
       {/* 单层下划线标签，避免分段控件内再嵌一层高亮 */}
       <nav
         aria-label="应用管理分区"
-        className="flex gap-7 overflow-x-auto border-b border-black/[0.08] text-sm dark:border-white/10"
+        className="flex flex-wrap items-center gap-x-7 border-b border-black/[0.08] text-sm dark:border-white/10"
       >
         {TABS.map((item) => {
           const active = activeTab === item.key;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppFilterSelect } from "@/components/analytics/app-filter-select";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import type { AnalyticsBreakdown, AnalyticsOverview, AnalyticsPoint } from "@/server/services/analytics.service";
 
@@ -94,16 +95,19 @@ function TrendChart({ series }: { series: AnalyticsPoint[] }) {
  * @param props.title 标题
  * @param props.items 分布数据
  * @param props.emptyText 空状态文案
+ * @param props.scrollable 是否限制高度并在卡片内滚动
  * @returns 分布卡片
  */
 function BreakdownCard({
   title,
   items,
   emptyText,
+  scrollable = false,
 }: {
   title: string;
   items: AnalyticsBreakdown[];
   emptyText: string;
+  scrollable?: boolean;
 }) {
   const max = Math.max(1, ...items.map((item) => item.count));
   return (
@@ -112,7 +116,11 @@ function BreakdownCard({
       {items.length === 0 ? (
         <p className="mt-6 text-center text-xs text-neutral-400">{emptyText}</p>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul
+          className={`mt-4 space-y-3 ${
+            scrollable ? "max-h-64 overflow-y-auto pr-1" : ""
+          }`}
+        >
           {items.map((item) => (
             <li key={item.name}>
               <div className="flex items-center justify-between gap-3 text-xs">
@@ -199,7 +207,9 @@ function InstallSplit({ overview }: { overview: AnalyticsOverview }) {
  * @param props.data 概览数据
  * @param props.appHrefBase 应用详情链接前缀，如 /admin/apps
  * @param props.rangeBasePath 时间范围切换的基础路径
- * @param props.days 当前时间范围
+ * @param props.preset 当前预设天数，自定义区间为 null
+ * @param props.apps 可筛选的应用
+ * @param props.selectedAppId 当前筛选的应用 ID
  * @returns 仪表盘
  */
 export function AnalyticsDashboard({
@@ -207,11 +217,15 @@ export function AnalyticsDashboard({
   appHrefBase,
   rangeBasePath,
   preset,
+  apps,
+  selectedAppId,
 }: {
   data: AnalyticsOverview;
   appHrefBase: string;
   rangeBasePath: string;
   preset: number | null;
+  apps: { id: string; name: string }[];
+  selectedAppId: string | null;
 }) {
   const ranges = [
     { days: 7, label: "7 天" },
@@ -241,13 +255,17 @@ export function AnalyticsDashboard({
           ))}
         </div>
 
-        {/* 自定义日历：不使用浏览器原生日期控件 */}
-        <DateRangePicker
-          key={`${data.range.start}-${data.range.end}`}
-          start={data.range.start}
-          end={data.range.end}
-          basePath={rangeBasePath}
-        />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <AppFilterSelect apps={apps} value={selectedAppId ?? ""} />
+
+          {/* 自定义日历：不使用浏览器原生日期控件 */}
+          <DateRangePicker
+            key={`${data.range.start}-${data.range.end}`}
+            start={data.range.start}
+            end={data.range.end}
+            basePath={rangeBasePath}
+          />
+        </div>
       </div>
 
       <p className="text-xs text-neutral-400">
@@ -282,7 +300,7 @@ export function AnalyticsDashboard({
 
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         <BreakdownCard title="流量渠道" items={data.channels} emptyText="暂无访问记录" />
-        <BreakdownCard title="访问 IP" items={data.ips} emptyText="暂无 IP 记录" />
+        <BreakdownCard title="访问 IP" items={data.ips} emptyText="暂无 IP 记录" scrollable />
         <BreakdownCard title="安装设备" items={data.devices} emptyText="暂无安装上报" />
         <BreakdownCard title="系统版本" items={data.systems} emptyText="暂无安装上报" />
       </div>

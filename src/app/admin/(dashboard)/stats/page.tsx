@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { AnalyticsDashboard } from "@/components/analytics/analytics-dashboard";
-import { getAdminStats } from "@/server/services/app.service";
+import { getAdminStats, listAdminApps } from "@/server/services/app.service";
 import { getAnalyticsOverview } from "@/server/services/analytics.service";
 import { requireAdminPage } from "@/server/http/guards";
 
@@ -61,11 +61,15 @@ async function StatsContent({ searchParams }: { searchParams: SearchParams }) {
 
   const params = await searchParams;
   const range = readRange(params);
+  const apps = await listAdminApps();
+  const rawAppId = Array.isArray(params.app) ? params.app[0] : params.app;
+  const selectedAppId = apps.some((app) => app.id === rawAppId) ? (rawAppId ?? null) : null;
   const [analytics, stats] = await Promise.all([
     getAnalyticsOverview({
       days: range.days,
       start: range.start,
       end: range.end,
+      appId: selectedAppId,
     }),
     getAdminStats(),
   ]);
@@ -79,6 +83,8 @@ async function StatsContent({ searchParams }: { searchParams: SearchParams }) {
         appHrefBase="/admin/apps"
         rangeBasePath="/admin/stats"
         preset={range.preset}
+        apps={apps.map((app) => ({ id: app.id, name: app.name }))}
+        selectedAppId={selectedAppId}
       />
 
       <section className="mt-6">

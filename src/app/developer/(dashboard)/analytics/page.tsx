@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AnalyticsDashboard } from "@/components/analytics/analytics-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { getAnalyticsOverview } from "@/server/services/analytics.service";
+import { listDeveloperApps } from "@/server/services/developer.service";
 import { requireDeveloperPage } from "@/server/http/guards";
 
 /** 查询参数 */
@@ -43,11 +44,15 @@ async function DeveloperAnalyticsContent({ searchParams }: { searchParams: Searc
 
   const params = await searchParams;
   const range = readRange(params);
+  const apps = await listDeveloperApps(session.sub);
+  const rawAppId = Array.isArray(params.app) ? params.app[0] : params.app;
+  const selectedAppId = apps.some((app) => app.id === rawAppId) ? (rawAppId ?? null) : null;
   const data = await getAnalyticsOverview({
     days: range.days,
     start: range.start,
     end: range.end,
     developerId: session.sub,
+    appId: selectedAppId,
   });
 
   return (
@@ -58,6 +63,8 @@ async function DeveloperAnalyticsContent({ searchParams }: { searchParams: Searc
         appHrefBase="/developer/apps"
         rangeBasePath="/developer/analytics"
         preset={range.preset}
+        apps={apps.map((app) => ({ id: app.id, name: app.name }))}
+        selectedAppId={selectedAppId}
       />
     </div>
   );

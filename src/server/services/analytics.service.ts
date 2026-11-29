@@ -75,6 +75,8 @@ export interface AnalyticsRangeInput {
   /** 自定义结束日期 YYYY-MM-DD */
   end?: string;
   developerId?: string | null;
+  /** 指定应用，仅统计该应用的数据 */
+  appId?: string | null;
 }
 
 /** 记录事件时的公共上下文 */
@@ -564,7 +566,15 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       select: { id: true, name: true, slug: true },
     });
     if (apps.length === 0) return emptyOverview(range);
-    appFilter = { in: apps.map((app) => app.id) };
+    if (input.appId) {
+      // 开发者只能筛选自己名下的应用，非法值直接返回空数据
+      if (!apps.some((app) => app.id === input.appId)) return emptyOverview(range);
+      appFilter = { in: [input.appId] };
+    } else {
+      appFilter = { in: apps.map((app) => app.id) };
+    }
+  } else if (input.appId) {
+    appFilter = { in: [input.appId] };
   }
 
   const uvSet = new Set<string>();
@@ -679,7 +689,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
     .slice(0, 8);
 
   // 访问 IP 附带归属地，查询失败时仅展示 IP，不影响统计页加载
-  const ipItems = topBreakdown(ipMap, 8);
+  const ipItems = topBreakdown(ipMap, 20);
   const locations = await lookupIpLocations(ipItems.map((item) => item.name));
   for (const item of ipItems) {
     const location = locations.get(item.name);
