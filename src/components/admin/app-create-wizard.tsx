@@ -65,6 +65,7 @@ const STEP_LABELS: Array<{ step: WizardStep; title: string }> = [
  * @param props.tagOptions 已有标签候选
  * @param props.developerOptions 可指派开发者
  * @param props.showAdminFields 是否展示置顶与归属开发者字段
+ * @param props.sections 可选分区，用于动态展示类型
  * @returns 向导界面
  */
 export function AppCreateWizard({
@@ -74,6 +75,7 @@ export function AppCreateWizard({
   tagOptions = [],
   developerOptions = [],
   showAdminFields = true,
+  sections = [],
 }: {
   apiBase?: string;
   afterCreateBase?: string;
@@ -81,9 +83,10 @@ export function AppCreateWizard({
   tagOptions?: string[];
   developerOptions?: { id: string; username: string; displayName: string }[];
   showAdminFields?: boolean;
+  sections?: { key: string; name: string; mode: "RELEASE" | "WEB" }[];
 }) {
   const [step, setStep] = useState<WizardStep>(1);
-  const [type, setType] = useState<"ANDROID" | "WEB">("ANDROID");
+  const [type, setType] = useState(sections[0]?.key ?? "ANDROID");
   const [file, setFile] = useState<File | null>(null);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [uploading, setUploading] = useState(false);
@@ -163,6 +166,9 @@ export function AppCreateWizard({
     .split(/[,，]/)
     .map((tag) => tag.trim())
     .filter(Boolean);
+  /** 当前分区与分发方式 */
+  const activeSection = sections.find((section) => section.key === type) ?? sections[0];
+  const isRelease = (activeSection?.mode ?? "RELEASE") === "RELEASE";
 
   const stageBase = `${apiBase.replace(/\/apps$/, "")}/apk/stage`;
 
@@ -181,7 +187,7 @@ export function AppCreateWizard({
    * @param next 目标类型
    * @returns 无
    */
-  function updateType(next: "ANDROID" | "WEB"): void {
+  function updateType(next: string): void {
     if (next === type) return;
     setType(next);
     setStaged(null);
@@ -255,10 +261,10 @@ export function AppCreateWizard({
     if (!name.trim()) return failValidation("请填写应用名称", "create-name");
     if (!summary.trim()) return failValidation("请填写一句话简介", "create-summary");
     if (!category.trim()) return failValidation("请填写分类", "create-category");
-    if (type === "WEB" && !/^https?:\/\//i.test(webUrl.trim())) {
+    if (!isRelease && !/^https?:\/\//i.test(webUrl.trim())) {
       return failValidation("请填写以 http:// 或 https:// 开头的访问链接", "create-web-url");
     }
-    if (type === "ANDROID" && !staged) {
+    if (isRelease && !staged) {
       setStep(1);
       return notifyError("安装包尚未解析，请返回第一步重新上传");
     }
@@ -287,23 +293,23 @@ export function AppCreateWizard({
     };
 
     try {
-      const response =
-        type === "ANDROID"
-          ? await fetch(`${apiBase}/with-apk`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                ...basePayload,
-                token: staged?.token,
-                changelog,
-                iconId,
-              }),
-            })
-          : await fetch(apiBase, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...basePayload, webUrl: webUrl.trim(), packageName: null }),
-            });
+      const response = isRelease
+        ? await fetch(`${apiBase}/with-apk`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ...basePayload,
+              type,
+              token: staged?.token,
+              changelog,
+              iconId,
+            }),
+          })
+        : await fetch(apiBase, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...basePayload, webUrl: webUrl.trim(), packageName: null }),
+          });
 
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
@@ -325,7 +331,7 @@ export function AppCreateWizard({
         slug: created?.slug ? String(created.slug) : slug.trim() || generateSlug(name),
         versionName: created?.release?.versionName,
         versionCode: created?.release?.versionCode,
-        published: type === "ANDROID",
+        published: isRelease,
       });
     } catch {
       notifyError("网络异常，请检查连接后重试");
@@ -439,27 +445,24 @@ export function AppCreateWizard({
         <section className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
           <h2 className="mb-3 text-sm font-semibold">第 1 步 · 上传安装包并解析</h2>
 
-          <div className="mb-4 flex gap-2">
-            {[
-              { value: "ANDROID" as const, label: "Android 应用" },
-              { value: "WEB" as const, label: "网页作品" },
-            ].map((option) => (
+          <div className="mb-4 flex flex-wrap gap-2">
+            {sections.map((section) => (
               <button
-                key={option.value}
+                key={section.key}
                 type="button"
-                onClick={() => updateType(option.value)}
+                onClick={() => updateType(section.key)}
                 className={`rounded-xl border px-3.5 py-2 text-sm transition ${
-                  type === option.value
+                  type === section.key
                     ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300"
                     : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
                 }`}
               >
-                {option.label}
+                {section.name}
               </button>
             ))}
           </div>
 
-          {type === "ANDROID" ? (
+          {isRelease ? (
             <div className="space-y-3">
               <div>
                 <label htmlFor="create-apk" className={labelClass}>
@@ -666,7 +669,7 @@ export function AppCreateWizard({
               ) : null}
             </div>
 
-            {type === "WEB" ? (
+            {!isRelease ? (
               <div className="sm:col-span-2">
                 <label htmlFor="create-web-url" className={labelClass}>
                   访问链接
@@ -752,7 +755,7 @@ export function AppCreateWizard({
             ) : null}
           </div>
 
-          {type === "ANDROID" && staged && staged.icons.length > 0 ? (
+          {isRelease && staged && staged.icons.length > 0 ? (
             <div className="mt-4">
               <p className={labelClass}>
                 应用图标
@@ -803,7 +806,7 @@ export function AppCreateWizard({
           <dl className="space-y-2 rounded-xl bg-neutral-50 px-4 py-3 text-sm dark:bg-neutral-950">
             <div className="flex justify-between gap-3">
               <dt className="text-neutral-500 dark:text-neutral-400">类型</dt>
-              <dd>{type === "ANDROID" ? "Android 应用" : "网页作品"}</dd>
+              <dd>{activeSection?.name ?? type}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-neutral-500 dark:text-neutral-400">名称</dt>
@@ -813,7 +816,7 @@ export function AppCreateWizard({
               <dt className="text-neutral-500 dark:text-neutral-400">访问标识</dt>
               <dd className="font-mono text-xs">/{slug || generateSlug(name)}</dd>
             </div>
-            {type === "ANDROID" && staged ? (
+            {isRelease && staged ? (
               <>
                 <div className="flex justify-between gap-3">
                   <dt className="text-neutral-500 dark:text-neutral-400">版本</dt>
@@ -847,7 +850,7 @@ export function AppCreateWizard({
             >
               {submitting
                 ? "创建中…"
-                : type === "ANDROID"
+                : isRelease
                   ? "创建并发布"
                   : "创建应用"}
             </button>

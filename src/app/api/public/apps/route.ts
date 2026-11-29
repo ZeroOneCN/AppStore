@@ -7,7 +7,7 @@ const querySchema = z.object({
   q: z.string().trim().max(50).optional(),
   category: z.string().trim().max(50).optional(),
   tag: z.string().trim().max(50).optional(),
-  type: z.enum(["ANDROID", "WEB"]).optional(),
+  type: z.string().trim().min(2).max(24).optional(),
   sort: z.enum(["recent", "name", "downloads"]).optional(),
 });
 

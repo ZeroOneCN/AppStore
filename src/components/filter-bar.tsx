@@ -10,24 +10,27 @@ const SORT_OPTIONS = [
   { value: "downloads", label: "下载最多" },
 ] as const;
 
-/** 类型筛选选项 */
-const TYPE_OPTIONS = [
-  { value: "", label: "全部" },
-  { value: "ANDROID", label: "Android" },
-  { value: "WEB", label: "网页" },
-] as const;
-
 /**
  * 应用墙筛选栏：关键词搜索（防抖）、类型、分类、标签与排序。
  * @param props.categories 可选分类
  * @param props.tags 可选标签
+ * @param props.sections 可选分区（由后台分区管理维护）
  * @returns 筛选控件
  */
-export function FilterBar({ categories, tags }: { categories: string[]; tags: string[] }) {
+export function FilterBar({
+  categories,
+  tags,
+  sections,
+}: {
+  categories: string[];
+  tags: string[];
+  sections: { key: string; name: string }[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const typeOptions = [{ value: "", label: "全部" }, ...sections.map((section) => ({ value: section.key, label: section.name }))];
 
   const currentQuery = params.get("q") ?? "";
   const activeType = params.get("type") ?? "";
@@ -108,7 +111,7 @@ export function FilterBar({ categories, tags }: { categories: string[]; tags: st
 
         <div className="flex items-center gap-2">
           <div className="inline-flex rounded-xl bg-black/[0.05] p-0.5 dark:bg-white/[0.08]">
-            {TYPE_OPTIONS.map((option) => (
+            {typeOptions.map((option) => (
               <button
                 key={option.label}
                 type="button"

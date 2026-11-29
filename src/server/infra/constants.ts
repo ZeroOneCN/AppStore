@@ -1,6 +1,15 @@
-/** 应用类型：Android 应用 / 网页作品 */
-export const APP_TYPES = ["ANDROID", "WEB"] as const;
-export type AppType = (typeof APP_TYPES)[number];
+/** 分区运行模式：RELEASE 安装包应用 / WEB 网页作品 */
+export const SECTION_MODES = ["RELEASE", "WEB"] as const;
+export type SectionMode = (typeof SECTION_MODES)[number];
+
+/** 默认分区：数据库为空时自动初始化，测试库同样依赖该兜底 */
+export const DEFAULT_SECTIONS = [
+  { key: "ANDROID", name: "Android", mode: "RELEASE" as SectionMode, sortOrder: 0 },
+  { key: "WEB", name: "网页作品", mode: "WEB" as SectionMode, sortOrder: 1 },
+] as const;
+
+/** 应用类型标识，取值对应后台「分区管理」维护的分区 key */
+export type AppType = string;
 
 /** 可见性：公开 / 仅管理员与归属开发者可见 */
 export const VISIBILITIES = ["PUBLIC", "PRIVATE"] as const;

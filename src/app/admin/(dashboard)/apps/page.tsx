@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { formatDateTime } from "@/lib/format";
 import { listAdminApps } from "@/server/services/app.service";
+import { listSections } from "@/server/services/section.service";
 import { requireAdminPage } from "@/server/http/guards";
 
 /** 每页展示的应用数量 */
@@ -53,10 +54,11 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
   await connection();
   await requireAdminPage();
   const raw = await searchParams;
-  const apps = await listAdminApps();
+  const [apps, sections] = await Promise.all([listAdminApps(), listSections()]);
+  const sectionMap = new Map(sections.map((section) => [section.key, section]));
 
   const q = (raw.q ?? "").trim();
-  const type = raw.type === "ANDROID" || raw.type === "WEB" ? raw.type : "";
+  const type = raw.type && sectionMap.has(raw.type) ? raw.type : "";
   const visibility = raw.visibility === "PUBLIC" || raw.visibility === "PRIVATE" ? raw.visibility : "";
   const sort = raw.sort === "name" || raw.sort === "downloads" ? raw.sort : "recent";
   const activeParams: Record<string, string> = {};
@@ -89,8 +91,20 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
   const pageItems = sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const published = apps.filter((app) => app.currentVersion).length;
-  const androidCount = apps.filter((app) => app.type === "ANDROID").length;
-  const webCount = apps.length - androidCount;
+  const statItems: Array<{ label: string; value: number; hint: string }> = [
+    { label: "应用总数", value: apps.length, hint: "包含草稿与私有应用" },
+    { label: "已发布", value: published, hint: "至少有一个正式版本" },
+    ...sections.slice(0, 2).map((section) => ({
+      label: section.name,
+      value: apps.filter((app) => app.type === section.key).length,
+      hint: section.mode === "WEB" ? "跳转外部链接" : "通过安装包分发",
+    })),
+    {
+      label: "私有应用",
+      value: apps.filter((app) => app.visibility === "PRIVATE").length,
+      hint: "仅管理员与归属开发者可见",
+    },
+  ].slice(0, 4);
 
   return (
     <>
@@ -105,10 +119,9 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
       />
 
       <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="应用总数" value={apps.length} hint="包含草稿与私有应用" />
-        <StatCard label="已发布" value={published} hint="至少有一个正式版本" />
-        <StatCard label="Android" value={androidCount} hint="通过 APK 分发" />
-        <StatCard label="网页作品" value={webCount} hint="跳转外部链接" />
+        {statItems.map((item) => (
+          <StatCard key={item.label} label={item.label} value={item.value} hint={item.hint} />
+        ))}
       </dl>
 
       <form
@@ -131,8 +144,11 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
           aria-label="类型筛选"
         >
           <option value="">全部类型</option>
-          <option value="ANDROID">Android</option>
-          <option value="WEB">网页作品</option>
+          {sections.map((section) => (
+            <option key={section.key} value={section.key}>
+              {section.name}
+            </option>
+          ))}
         </select>
         <select
           name="visibility"
@@ -223,12 +239,12 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
                 <div className="flex h-[22px] flex-nowrap items-center gap-1.5 overflow-hidden">
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      app.type === "ANDROID"
-                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                        : "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
+                      sectionMap.get(app.type)?.mode === "WEB"
+                        ? "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
+                        : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
                     }`}
                   >
-                    {app.type === "ANDROID" ? "Android" : "网页"}
+                    {sectionMap.get(app.type)?.name ?? app.type}
                   </span>
                   <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                     {app.category}

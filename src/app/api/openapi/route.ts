@@ -42,7 +42,16 @@ export async function GET(request: Request): Promise<Response> {
             slug: { type: "string" },
             name: { type: "string" },
             summary: { type: "string" },
-            type: { type: "string", enum: ["ANDROID", "WEB"] },
+            type: { type: "string", description: "分区标识，取值由后台分区管理维护" },
+            section: {
+              type: "object",
+              description: "所属分区",
+              properties: {
+                key: { type: "string" },
+                name: { type: "string" },
+                mode: { type: "string", enum: ["RELEASE", "WEB"] },
+              },
+            },
             category: { type: "string" },
             tags: { type: "array", items: { type: "string" } },
             iconUrl: { type: ["string", "null"] },
@@ -99,7 +108,7 @@ export async function GET(request: Request): Promise<Response> {
             { name: "q", in: "query", schema: { type: "string" }, description: "关键词" },
             { name: "category", in: "query", schema: { type: "string" } },
             { name: "tag", in: "query", schema: { type: "string" } },
-            { name: "type", in: "query", schema: { type: "string", enum: ["ANDROID", "WEB"] } },
+            { name: "type", in: "query", schema: { type: "string" }, description: "分区标识" },
             {
               name: "sort",
               in: "query",

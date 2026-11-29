@@ -6,6 +6,7 @@ import { PageViewTracker } from "@/components/analytics/page-view-tracker";
 import { StatCard } from "@/components/stat-card";
 import { getRequestOrigin } from "@/server/http/base-url";
 import { listPublicApps } from "@/server/services/app.service";
+import { listEnabledSections } from "@/server/services/section.service";
 import { getSiteSettings } from "@/server/services/settings.service";
 
 /** 平台能力列表 */
@@ -78,9 +79,20 @@ async function HomeContent() {
 
   // 首页展示全部已发布作品，不再截断为 6 个
   const featured = apps;
-  const androidCount = apps.filter((app) => app.type === "ANDROID").length;
-  const webCount = apps.length - androidCount;
   const downloads = apps.reduce((sum, app) => sum + app.downloadCount, 0);
+  const sections = await listEnabledSections();
+  const sectionStats = sections.slice(0, 2).map((section) => ({
+    label: section.name,
+    value: apps.filter((app) => app.type === section.key).length,
+  }));
+  // 固定一行四个统计卡片：前两个为总览，其余优先展示分区数量
+  const statItems: Array<{ label: string; value: number; tone?: "brand" }> = [
+    { label: "应用", value: apps.length, tone: "brand" as const },
+    { label: "累计下载", value: downloads },
+    ...sectionStats,
+    { label: "已发布", value: apps.filter((app) => app.currentVersion).length },
+    { label: "私有", value: apps.filter((app) => app.visibility === "PRIVATE").length },
+  ].slice(0, 4);
   const { siteName } = await getSiteSettings();
   const origin = await getRequestOrigin();
   const checkEndpoint = `${origin}/api/update/check`;
@@ -163,18 +175,11 @@ async function HomeContent() {
             </div>
 
             <dl className="mt-8 grid max-w-xl grid-cols-4 gap-1.5 sm:gap-2">
-              <div className="min-w-0">
-                <StatCard label="应用" value={apps.length} tone="brand" />
-              </div>
-              <div className="min-w-0">
-                <StatCard label="累计下载" value={downloads} />
-              </div>
-              <div className="min-w-0">
-                <StatCard label="Android" value={androidCount} />
-              </div>
-              <div className="min-w-0">
-                <StatCard label="网页作品" value={webCount} />
-              </div>
+              {statItems.map((item) => (
+                <div key={item.label} className="min-w-0">
+                  <StatCard label={item.label} value={item.value} tone={item.tone} />
+                </div>
+              ))}
             </dl>
           </div>
 

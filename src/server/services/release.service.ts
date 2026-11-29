@@ -3,6 +3,7 @@ import { prisma } from "../db";
 import { AppError } from "../infra/errors";
 import { signDownloadPath } from "./signing.service";
 import { removeStoredFile } from "./storage.service";
+import { isReleaseSection, listReleaseSectionKeys } from "./section.service";
 
 /** 创建版本草稿的输入 */
 export interface CreateDraftInput {
@@ -68,7 +69,9 @@ export interface UpdateCheckResult {
 export async function createDraft(input: CreateDraftInput): Promise<Release> {
   const app = await prisma.app.findUnique({ where: { id: input.appId } });
   if (!app) throw new AppError("NOT_FOUND", "应用不存在");
-  if (app.type !== "ANDROID") throw new AppError("VALIDATION_FAILED", "网页作品不支持发布版本");
+  if (!(await isReleaseSection(app.type))) {
+    throw new AppError("VALIDATION_FAILED", "该分区不支持发布版本");
+  }
   if (app.packageName !== input.packageName) {
     throw new AppError(
       "PACKAGE_MISMATCH",
@@ -350,7 +353,7 @@ export async function evaluateUpdate(
 ): Promise<UpdateCheckResult> {
   const app = await prisma.app.findFirst({
     // 私有应用同样参与更新检查（不进入前台列表），便于上传者自行分发更新
-    where: { packageName, type: "ANDROID" },
+    where: { packageName, type: { in: await listReleaseSectionKeys() } },
   });
   if (!app) {
     return { hasUpdate: false, forceUpdate: false, reason: "NOT_FOUND", latest: null };

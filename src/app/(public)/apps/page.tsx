@@ -6,8 +6,8 @@ import { PageViewTracker } from "@/components/analytics/page-view-tracker";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { StatCard } from "@/components/stat-card";
-import { APP_TYPES, type AppType } from "@/server/infra/constants";
 import { listPublicApps, type AppListFilters } from "@/server/services/app.service";
+import { listEnabledSections } from "@/server/services/section.service";
 
 /** 应用广场查询参数 */
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -39,11 +39,13 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
 
   const typeValue = readParam(params, "type");
   const sortValue = readParam(params, "sort");
+  const sections = await listEnabledSections();
+  const sectionKeys = new Set(sections.map((section) => section.key));
   const filters: AppListFilters = {
     q: readParam(params, "q")?.slice(0, 50) || undefined,
     category: readParam(params, "category")?.slice(0, 50) || undefined,
     tag: readParam(params, "tag")?.slice(0, 50) || undefined,
-    type: APP_TYPES.includes(typeValue as AppType) ? (typeValue as AppType) : undefined,
+    type: typeValue && sectionKeys.has(typeValue) ? typeValue : undefined,
     sort: SORTS.includes(sortValue as NonNullable<AppListFilters["sort"]>)
       ? (sortValue as NonNullable<AppListFilters["sort"]>)
       : undefined,
@@ -59,8 +61,10 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
     a.localeCompare(b, "zh-CN"),
   );
 
-  const androidCount = allItems.filter((item) => item.type === "ANDROID").length;
-  const webCount = allItems.length - androidCount;
+  const sectionStats = sections.slice(0, 2).map((section) => ({
+    label: section.name,
+    value: allItems.filter((item) => item.type === section.key).length,
+  }));
   const downloads = allItems.reduce((sum, item) => sum + item.downloadCount, 0);
   const filtered = Boolean(filters.q || filters.type || filters.category || filters.tag);
 
@@ -82,13 +86,18 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
 
         <dl className="grid w-full grid-cols-3 gap-2.5 sm:w-auto sm:min-w-[340px]">
           <StatCard label="作品" value={allItems.length} />
-          <StatCard label="Android" value={androidCount} />
-          <StatCard label="网页" value={webCount} />
+          {sectionStats.map((item) => (
+            <StatCard key={item.label} label={item.label} value={item.value} />
+          ))}
         </dl>
       </header>
 
       <div className="mt-6">
-        <FilterBar categories={categories} tags={tags} />
+        <FilterBar
+          categories={categories}
+          tags={tags}
+          sections={sections.map((section) => ({ key: section.key, name: section.name }))}
+        />
       </div>
 
       <p className="mt-4 text-xs text-neutral-500 dark:text-neutral-400">

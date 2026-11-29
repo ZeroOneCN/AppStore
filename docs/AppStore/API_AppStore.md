@@ -27,7 +27,7 @@
 | `q` | 关键词，匹配名称与简介 |
 | `category` | 分类精确匹配 |
 | `tag` | 标签精确匹配 |
-| `type` | `ANDROID` / `WEB` |
+| `type` | 分区标识，默认 `ANDROID` / `WEB`，由后台「分区管理」维护 |
 | `sort` | `recent`（默认，按新版本发布时间倒序，编辑资料不影响）/ `name` / `downloads`；置顶应用始终优先 |
 
 ```bash
@@ -46,6 +46,7 @@ curl "$BASE_URL/api/public/apps?type=ANDROID&sort=downloads"
       "name": "爱健身",
       "summary": "1324 个动作、离线可用、无需注册的徒手健身 App",
       "type": "ANDROID",
+      "section": { "key": "ANDROID", "name": "Android", "mode": "RELEASE" },
       "category": "健康",
       "tags": ["健身", "离线", "无需注册"],
       "iconUrl": "/api/assets/icons/xxx.png",
@@ -77,6 +78,20 @@ curl "$BASE_URL/api/public/apps?type=ANDROID&sort=downloads"
 ### 5. 下载 APK
 
 `GET /api/download/{id}?expires=...&signature=...` —— 返回 APK 流，支持 `Range` 断点续传（206）。签名过期返回 410。
+
+### 6. 分区列表
+
+`GET /api/public/sections` —— 返回已启用分区，供前端筛选与表单使用。`mode` 为 `RELEASE`（安装包应用）或 `WEB`（网页作品）。
+
+```json
+{
+  "total": 2,
+  "items": [
+    { "key": "ANDROID", "name": "Android", "mode": "RELEASE" },
+    { "key": "WEB", "name": "网页作品", "mode": "WEB" }
+  ]
+}
+```
 
 ## 二、应用内更新检查
 

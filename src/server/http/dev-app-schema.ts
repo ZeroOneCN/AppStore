@@ -11,7 +11,13 @@ const baseDevAppSchema = z.object({
   name: z.string().trim().min(1).max(60),
   summary: z.string().trim().min(1).max(120),
   description: z.string().max(5000).optional(),
-  type: z.enum(["ANDROID", "WEB"]),
+  /** 分区标识，取值由后台「分区管理」维护 */
+  type: z
+    .string()
+    .trim()
+    .min(2)
+    .max(24)
+    .regex(/^[A-Z][A-Z0-9_]{1,23}$/, "分区标识不合法"),
   category: z.string().trim().min(1).max(30),
   tags: z.array(z.string().trim().min(1).max(20)).max(10).optional(),
   /** 访问链接仅允许 http(s)，禁止 javascript: 等危险协议 */

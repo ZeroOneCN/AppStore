@@ -5,6 +5,7 @@ import { AppCreateWizard } from "@/components/admin/app-create-wizard";
 import { PageHeader } from "@/components/page-header";
 import { requireDeveloperPage } from "@/server/http/guards";
 import { listAdminFacets } from "@/server/services/app.service";
+import { listEnabledSections } from "@/server/services/section.service";
 
 /**
  * 开发者新建应用表单数据区，与管理员页面保持一致的布局与字段结构。
@@ -14,6 +15,7 @@ async function NewDeveloperAppContent() {
   await connection();
   await requireDeveloperPage("/developer/apps/new");
   const facets = await listAdminFacets();
+  const sections = await listEnabledSections();
 
   return (
     <div className="w-full">
@@ -33,6 +35,11 @@ async function NewDeveloperAppContent() {
         afterCreateBase="/developer/apps"
         categories={facets.categories}
         tagOptions={facets.tags}
+        sections={sections.map((section) => ({
+          key: section.key,
+          name: section.name,
+          mode: section.mode,
+        }))}
         showAdminFields={false}
       />
     </div>

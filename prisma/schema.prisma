@@ -35,14 +35,33 @@ model Developer {
   @@index([status])
 }
 
-/// 应用档案：Android 应用或网页作品
+/// 应用分区（平台），由管理员在后台维护，应用记录的 type 存分区 key
+model AppSection {
+  id        String   @id @default(cuid())
+  /// 唯一标识，如 ANDROID / WEB / IOS
+  key       String   @unique
+  /// 展示名称
+  name      String
+  /// RELEASE 安装包应用 | WEB 网页作品
+  mode      String   @default("RELEASE")
+  /// 停用后不可用于新建应用，已存在应用不受影响
+  enabled   Boolean  @default(true)
+  /// 展示与筛选排序，数值越小越靠前
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([enabled, sortOrder])
+}
+
+/// 应用档案：归属某个分区（安装包应用或网页作品）
 model App {
   id            String    @id @default(cuid())
   slug          String    @unique
   name          String
   summary       String
   description   String    @default("")
-  /// ANDROID | WEB
+  /// 分区标识，对应 AppSection.key，如 ANDROID / WEB
   type          String
   category      String
   /// JSON 字符串数组

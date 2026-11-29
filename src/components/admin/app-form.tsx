@@ -13,7 +13,7 @@ interface FormState {
   name: string;
   summary: string;
   description: string;
-  type: "ANDROID" | "WEB";
+  type: string;
   category: string;
   tags: string;
   webUrl: string;
@@ -33,6 +33,7 @@ interface FormState {
  * @param props.afterCreateBase 创建成功后跳转的应用详情路径前缀
  * @param props.showAdminFields 是否展示置顶与归属开发者等管理员字段（可见性对开发者开放）
  * @param props.developerOptions 可指派开发者与当前归属应用列表
+ * @param props.sections 可选分区，用于动态展示类型
  * @returns 表单界面
  */
 export function AppForm({
@@ -44,6 +45,7 @@ export function AppForm({
   afterCreateBase = "/admin/apps",
   showAdminFields = true,
   developerOptions = [],
+  sections = [],
 }: {
   mode: "create" | "edit";
   app?: AdminAppData;
@@ -53,6 +55,7 @@ export function AppForm({
   afterCreateBase?: string;
   showAdminFields?: boolean;
   developerOptions?: { id: string; username: string; displayName: string }[];
+  sections?: { key: string; name: string; mode: "RELEASE" | "WEB" }[];
 }) {
   const router = useRouter();
   const [form, setForm] = useState<FormState>({
@@ -60,7 +63,7 @@ export function AppForm({
     name: app?.name ?? "",
     summary: app?.summary ?? "",
     description: app?.description ?? "",
-    type: app?.type ?? "ANDROID",
+    type: app?.type ?? sections[0]?.key ?? "ANDROID",
     category: app?.category ?? "",
     tags: (app?.tags ?? []).join(", "),
     webUrl: app?.webUrl ?? "",
@@ -74,6 +77,9 @@ export function AppForm({
   const [notice, setNotice] = useState<string | null>(null);
   // 新建时访问标识默认跟随名称自动生成，手动修改后不再覆盖
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
+  /** 当前分区的分发方式，决定填写包名还是访问链接 */
+  const activeSection = sections.find((section) => section.key === form.type);
+  const isRelease = (activeSection?.mode ?? "RELEASE") === "RELEASE";
 
   /**
    * 更新单个表单字段。
@@ -145,8 +151,8 @@ export function AppForm({
         .split(/[,，]/)
         .map((tag) => tag.trim())
         .filter(Boolean),
-      webUrl: form.type === "WEB" ? form.webUrl.trim() || null : null,
-      packageName: form.type === "ANDROID" ? form.packageName.trim() || null : null,
+      webUrl: isRelease ? null : form.webUrl.trim() || null,
+      packageName: isRelease ? form.packageName.trim() || null : null,
     };
     if (showAdminFields) {
       payload.pinned = form.pinned;
@@ -352,30 +358,27 @@ export function AppForm({
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
         <h2 className="mb-4 flex items-center gap-1.5 text-sm font-semibold">
           类型与链接
-          <HelpTip text="Android 应用需要上传 APK 后才能下载；网页作品只保存访问链接与截图。" />
+          <HelpTip text="安装包应用需要上传安装包后才能下载；网页作品只保存访问链接与截图。" />
         </h2>
 
-        <div className="mb-4 flex gap-2">
-          {[
-            { value: "ANDROID" as const, label: "Android 应用" },
-            { value: "WEB" as const, label: "网页作品" },
-          ].map((option) => (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {sections.map((section) => (
             <button
-              key={option.value}
+              key={section.key}
               type="button"
-              onClick={() => update("type", option.value)}
+              onClick={() => update("type", section.key)}
               className={`rounded-xl border px-3.5 py-2 text-sm transition ${
-                form.type === option.value
+                form.type === section.key
                   ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300"
                   : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
               }`}
             >
-              {option.label}
+              {section.name}
             </button>
           ))}
         </div>
 
-        {form.type === "ANDROID" ? (
+        {isRelease ? (
           <div className="grid gap-4">
             <div>
               <label htmlFor="packageName" className={labelClass}>

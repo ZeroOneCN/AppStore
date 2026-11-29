@@ -143,7 +143,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
               {app.name}
             </h1>
             {app.pinned ? <span className="chip">置顶</span> : null}
-            <span className="chip">{app.type === "ANDROID" ? "Android" : "网页作品"}</span>
+            <span className="chip">{app.section.name}</span>
             {app.visibility === "PRIVATE" ? (
               <span className="chip">私有 · 仅上传者与管理员可见</span>
             ) : null}
@@ -204,7 +204,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
         </div>
 
         <div className="flex shrink-0 flex-col gap-2 sm:w-44">
-          {app.type === "ANDROID" ? (
+          {app.section.mode === "RELEASE" ? (
             release ? (
               <DownloadButton releaseId={release.id} className="w-full" />
             ) : (
@@ -217,7 +217,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
           ) : (
             <p className="text-center text-xs text-neutral-400">未配置访问链接</p>
           )}
-          {app.type === "ANDROID" && release ? (
+          {app.section.mode === "RELEASE" && release ? (
             <p className="text-center text-[11px] text-neutral-400">
               {formatBytes(release.fileSize)} · v{release.versionName}
             </p>
@@ -247,7 +247,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
             </Section>
           ) : null}
 
-          {app.type === "ANDROID" && app.releases.length > 0 ? (
+          {app.section.mode === "RELEASE" && app.releases.length > 0 ? (
             <Section title="历史版本" hint={`${app.releases.length} 个版本`}>
               <p className="text-[11px] text-neutral-400">点击任意版本查看更新日志、截图与包信息</p>
               <div className="mt-3">
@@ -271,7 +271,9 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
               {release?.publishedAt ? (
                 <InfoRow label="发布时间">{formatDateTime(release.publishedAt)}</InfoRow>
               ) : null}
-              {app.type === "WEB" ? <InfoRow label="类型">网页作品</InfoRow> : null}
+              {app.section.mode === "WEB" ? (
+                <InfoRow label="类型">{app.section.name}</InfoRow>
+              ) : null}
               <InfoRow label="开发者">
                 {app.developer
                   ? app.developer.displayName || app.developer.username

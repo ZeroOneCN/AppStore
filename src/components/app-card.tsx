@@ -45,12 +45,6 @@ export function AppIcon({
   );
 }
 
-/** 应用类型徽标文案 */
-const TYPE_LABEL: Record<AppCardDto["type"], string> = {
-  ANDROID: "Android",
-  WEB: "网页",
-};
-
 /**
  * 将版本发布时间格式化为月/日。
  * @param value ISO 时间字符串
@@ -127,12 +121,12 @@ export function AppCard({ app, showReleaseDate = false }: { app: AppCardDto; sho
       <div className="flex flex-wrap gap-1.5">
         <span
           className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            app.type === "ANDROID"
-              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-              : "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
+            app.section.mode === "WEB"
+              ? "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
+              : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
           }`}
         >
-          {TYPE_LABEL[app.type]}
+          {app.section.name}
         </span>
         <span className="rounded-full bg-black/[0.04] px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300">
           {app.category}
@@ -153,8 +147,8 @@ export function AppCard({ app, showReleaseDate = false }: { app: AppCardDto; sho
             ? `v${app.currentVersion.versionName}${
                 showReleaseDate ? ` · ${formatShortDate(app.currentVersion.publishedAt)} 发布` : ""
               }`
-            : app.type === "WEB"
-              ? "网页作品"
+            : app.section.mode === "WEB"
+              ? app.section.name
               : "尚未发布"}
         </span>
         <span className="shrink-0">{app.downloadCount} 次下载</span>

@@ -1,0 +1,282 @@
+import { prisma } from "../db";
+import { DEFAULT_SECTIONS, type SectionMode } from "../infra/constants";
+import { AppError } from "../infra/errors";
+
+/** 后台展示的分区信息 */
+export interface AppSectionDto {
+  id: string;
+  key: string;
+  name: string;
+  mode: SectionMode;
+  enabled: boolean;
+  sortOrder: number;
+  /** 归属该分区的应用数量，用于判断能否删除 */
+  appCount: number;
+}
+
+/** 轻量分区信息，用于应用卡片与表单 */
+export interface AppSectionInfo {
+  key: string;
+  name: string;
+  mode: SectionMode;
+}
+
+/** 分区标识格式：大写字母开头，2-24 位大写字母、数字或下划线 */
+const SECTION_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,23}$/;
+
+/** 默认分区是否已初始化，避免每次请求都查询数量 */
+let defaultsReady = false;
+
+/**
+ * 将数据库中的模式字符串收敛为合法值。
+ * @param value 数据库存储值
+ * @returns 分区模式
+ */
+function toMode(value: string): SectionMode {
+  return value === "WEB" ? "WEB" : "RELEASE";
+}
+
+/**
+ * 首个请求时写入默认分区（Android 与网页作品）。
+ * 说明：全新环境与测试库可能没有迁移种子数据，这里做幂等兜底。
+ * @returns 无
+ */
+async function ensureDefaultSections(): Promise<void> {
+  if (defaultsReady) return;
+  const count = await prisma.appSection.count();
+  if (count === 0) {
+    for (const section of DEFAULT_SECTIONS) {
+      await prisma.appSection.upsert({
+        where: { key: section.key },
+        update: {},
+        create: {
+          key: section.key,
+          name: section.name,
+          mode: section.mode,
+          sortOrder: section.sortOrder,
+        },
+      });
+    }
+  }
+  defaultsReady = true;
+}
+
+/**
+ * 查询全部分区（含停用），附带各分区应用数量。
+ * @returns 按排序值升序的分区列表
+ */
+export async function listSections(): Promise<AppSectionDto[]> {
+  await ensureDefaultSections();
+  const [rows, counts] = await Promise.all([
+    prisma.appSection.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
+    prisma.app.groupBy({ by: ["type"], _count: { _all: true } }),
+  ]);
+  const countMap = new Map(counts.map((item) => [item.type, item._count._all]));
+  return rows.map((row) => ({
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    mode: toMode(row.mode),
+    enabled: row.enabled,
+    sortOrder: row.sortOrder,
+    appCount: countMap.get(row.key) ?? 0,
+  }));
+}
+
+/**
+ * 查询已启用分区，供前台筛选与新建应用使用。
+ * @returns 已启用分区列表
+ */
+export async function listEnabledSections(): Promise<AppSectionDto[]> {
+  const sections = await listSections();
+  return sections.filter((section) => section.enabled);
+}
+
+/**
+ * 将分区列表转换为 key → 信息 的映射，便于渲染应用卡片。
+ * @param sections 分区列表
+ * @returns 分区信息映射
+ */
+export function toSectionMap(sections: AppSectionDto[]): Map<string, AppSectionInfo> {
+  return new Map(
+    sections.map((section) => [section.key, { key: section.key, name: section.name, mode: section.mode }]),
+  );
+}
+
+/**
+ * 查询全部分区的 key → 信息映射。
+ * @returns 分区信息映射
+ */
+export async function getSectionMap(): Promise<Map<string, AppSectionInfo>> {
+  return toSectionMap(await listSections());
+}
+
+/**
+ * 按 key 查询分区（不区分是否启用）。
+ * @param key 分区标识
+ * @returns 分区信息，不存在时为 null
+ */
+export async function getSectionByKey(
+  key: string,
+): Promise<{ id: string; key: string; name: string; mode: SectionMode; enabled: boolean } | null> {
+  await ensureDefaultSections();
+  const row = await prisma.appSection.findUnique({ where: { key } });
+  if (!row) return null;
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    mode: toMode(row.mode),
+    enabled: row.enabled,
+  };
+}
+
+/**
+ * 校验分区存在且已启用，用于新建应用。
+ * @param key 分区标识
+ * @returns 分区信息
+ * @throws AppError 分区不存在或已停用时抛出 VALIDATION_FAILED
+ */
+export async function requireEnabledSection(key: string): Promise<AppSectionInfo> {
+  const section = await getSectionByKey(key);
+  if (!section || !section.enabled) {
+    throw new AppError("VALIDATION_FAILED", "所选分区不存在或已停用");
+  }
+  return { key: section.key, name: section.name, mode: section.mode };
+}
+
+/**
+ * 判断分区是否采用安装包模式（RELEASE）。
+ * 未知分区按非网页处理，避免历史数据被误判。
+ * @param key 分区标识
+ * @returns 是否为安装包模式
+ */
+export async function isReleaseSection(key: string): Promise<boolean> {
+  const section = await getSectionByKey(key);
+  if (!section) return key !== "WEB";
+  return section.mode === "RELEASE";
+}
+
+/**
+ * 查询所有安装包分区的 key，用于按包名定位应用。
+ * @returns 安装包分区标识数组
+ */
+export async function listReleaseSectionKeys(): Promise<string[]> {
+  await ensureDefaultSections();
+  const rows = await prisma.appSection.findMany({
+    where: { mode: "RELEASE" },
+    select: { key: true },
+  });
+  return rows.map((row) => row.key);
+}
+
+/**
+ * 新建分区。
+ * @param input 分区标识、名称与模式
+ * @returns 新建的分区
+ * @throws AppError 标识格式错误或已存在时抛出 VALIDATION_FAILED
+ */
+export async function createSection(input: {
+  key: string;
+  name: string;
+  mode: SectionMode;
+}): Promise<AppSectionDto> {
+  await ensureDefaultSections();
+  const key = input.key.trim().toUpperCase();
+  const name = input.name.trim();
+  if (!SECTION_KEY_PATTERN.test(key)) {
+    throw new AppError("VALIDATION_FAILED", "分区标识需为 2-24 位大写字母、数字或下划线，且以字母开头");
+  }
+  if (!name) throw new AppError("VALIDATION_FAILED", "分区名称不能为空");
+
+  const exists = await prisma.appSection.findUnique({ where: { key }, select: { id: true } });
+  if (exists) throw new AppError("VALIDATION_FAILED", "该分区标识已存在");
+
+  const max = await prisma.appSection.aggregate({ _max: { sortOrder: true } });
+  const row = await prisma.appSection.create({
+    data: {
+      key,
+      name,
+      mode: input.mode,
+      sortOrder: (max._max.sortOrder ?? -1) + 1,
+    },
+  });
+
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    mode: toMode(row.mode),
+    enabled: row.enabled,
+    sortOrder: row.sortOrder,
+    appCount: 0,
+  };
+}
+
+/**
+ * 更新分区名称、模式、启用状态或排序。
+ * @param id 分区 ID
+ * @param input 待更新字段
+ * @returns 更新后的分区
+ * @throws AppError 分区不存在时抛出 NOT_FOUND
+ */
+export async function updateSection(
+  id: string,
+  input: {
+    name?: string;
+    mode?: SectionMode;
+    enabled?: boolean;
+    sortOrder?: number;
+  },
+): Promise<AppSectionDto> {
+  const current = await prisma.appSection.findUnique({ where: { id } });
+  if (!current) throw new AppError("NOT_FOUND", "分区不存在");
+
+  const name = input.name === undefined ? undefined : input.name.trim();
+  if (name !== undefined && !name) {
+    throw new AppError("VALIDATION_FAILED", "分区名称不能为空");
+  }
+
+  const row = await prisma.appSection.update({
+    where: { id },
+    data: {
+      name,
+      mode: input.mode,
+      enabled: input.enabled,
+      sortOrder: input.sortOrder,
+    },
+  });
+  const appCount = await prisma.app.count({ where: { type: row.key } });
+
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    mode: toMode(row.mode),
+    enabled: row.enabled,
+    sortOrder: row.sortOrder,
+    appCount,
+  };
+}
+
+/**
+ * 删除分区；分区下仍有应用时禁止删除。
+ * @param id 分区 ID
+ * @returns 被删除的分区记录
+ * @throws AppError 分区不存在或仍有应用时抛出
+ */
+export async function deleteSection(id: string): Promise<{ key: string; name: string }> {
+  const current = await prisma.appSection.findUnique({ where: { id } });
+  if (!current) throw new AppError("NOT_FOUND", "分区不存在");
+
+  const appCount = await prisma.app.count({ where: { type: current.key } });
+  if (appCount > 0) {
+    throw new AppError(
+      "VALIDATION_FAILED",
+      `该分区下仍有 ${appCount} 个应用，请先迁移或删除后再试`,
+    );
+  }
+
+  await prisma.appSection.delete({ where: { id } });
+  return { key: current.key, name: current.name };
+}

@@ -13,6 +13,7 @@ import {
   removeStagedUpload,
 } from "./apk-staging.service";
 import { updateAppIcon } from "./app.service";
+import { isReleaseSection } from "./section.service";
 import {
   assertVersionAvailable,
   createDraft,
@@ -83,8 +84,8 @@ export async function uploadApkRelease(input: UploadReleaseInput): Promise<Uploa
     iconId,
   } = input;
 
-  if (app.type !== "ANDROID") {
-    throw new AppError("VALIDATION_FAILED", "网页作品不支持上传安装包");
+  if (!(await isReleaseSection(app.type))) {
+    throw new AppError("VALIDATION_FAILED", "该分区不支持上传安装包");
   }
 
   const staged = stagedToken ? await loadStagedUpload(stagedToken) : null;

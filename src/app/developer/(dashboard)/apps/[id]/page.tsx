@@ -13,6 +13,7 @@ import { isAppError } from "@/server/infra/errors";
 import { getAppById, parseJsonArray } from "@/server/services/app.service";
 import { assertDeveloperApp } from "@/server/services/developer.service";
 import { listAllReleases } from "@/server/services/release.service";
+import { listSections } from "@/server/services/section.service";
 
 /** 动态路由参数 */
 type RouteParams = Promise<{ id: string }>;
@@ -67,7 +68,8 @@ async function DeveloperAppContent({
     throw error;
   }
 
-  const releases = await listAllReleases(id);
+  const [releases, sections] = await Promise.all([listAllReleases(id), listSections()]);
+  const section = sections.find((item) => item.key === record.type);
 
   const app: AdminAppData = {
     id: record.id,
@@ -75,7 +77,9 @@ async function DeveloperAppContent({
     name: record.name,
     summary: record.summary,
     description: record.description,
-    type: record.type === "WEB" ? "WEB" : "ANDROID",
+    type: record.type,
+    sectionName: section?.name ?? record.type,
+    sectionMode: section?.mode ?? "RELEASE",
     category: record.category,
     tags: parseJsonArray(record.tags),
     webUrl: record.webUrl,
@@ -198,7 +202,7 @@ async function DeveloperAppContent({
         <section className="surface p-5">
           <ReleaseManager
             appId={app.id}
-            appType={app.type}
+            sectionMode={app.sectionMode}
             releases={releaseData}
             apiBase="/api/dev"
             appIconUrl={app.iconUrl}
@@ -214,6 +218,9 @@ async function DeveloperAppContent({
             <AppForm
               mode="edit"
               app={app}
+              sections={sections
+                .filter((item) => item.enabled || item.key === record.type)
+                .map((item) => ({ key: item.key, name: item.name, mode: item.mode }))}
               apiBase="/api/dev/apps"
               afterCreateBase="/developer/apps"
               showAdminFields={false}

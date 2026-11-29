@@ -34,12 +34,12 @@ function DeveloperAppCard({ app }: { app: AppCardDto }) {
       <div className="flex flex-wrap gap-1.5">
         <span
           className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            app.type === "ANDROID"
-              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-              : "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
+            app.section.mode === "WEB"
+              ? "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
+              : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
           }`}
         >
-          {app.type === "ANDROID" ? "Android" : "网页"}
+          {app.section.name}
         </span>
         <span className="rounded-full bg-black/[0.04] px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300">
           {app.category}

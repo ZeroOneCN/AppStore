@@ -37,7 +37,7 @@ const rowPrimaryButtonClass =
 /**
  * 版本管理：当前版本概览、三步发布向导、待发布草稿与版本历史。
  * @param props.appId 应用 ID
- * @param props.appType 应用类型
+ * @param props.sectionMode 所属分区的分发方式
  * @param props.releases 版本列表
  * @param props.apiBase 接口前缀，默认管理员接口
  * @param props.appIconUrl 当前应用图标，用于图标选择时保留原图
@@ -47,7 +47,7 @@ const rowPrimaryButtonClass =
  */
 export function ReleaseManager({
   appId,
-  appType,
+  sectionMode,
   releases,
   apiBase = "/api/admin",
   appIconUrl,
@@ -55,7 +55,7 @@ export function ReleaseManager({
   showDownload = false,
 }: {
   appId: string;
-  appType: "ANDROID" | "WEB";
+  sectionMode: "RELEASE" | "WEB";
   releases: AdminReleaseData[];
   apiBase?: string;
   appIconUrl?: string | null;
@@ -209,7 +209,7 @@ export function ReleaseManager({
         </div>
       )}
 
-      {appType === "ANDROID" ? (
+      {sectionMode === "RELEASE" ? (
         <PublishWizard
           appId={appId}
           apiBase={apiBase}

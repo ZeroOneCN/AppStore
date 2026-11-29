@@ -14,6 +14,7 @@ import { isAppError } from "@/server/infra/errors";
 import { getAppById, listAdminFacets, parseJsonArray } from "@/server/services/app.service";
 import { listAllReleases } from "@/server/services/release.service";
 import { listDevelopers } from "@/server/services/developer.service";
+import { listSections } from "@/server/services/section.service";
 import { requireAdminPage } from "@/server/http/guards";
 
 /** 动态路由参数 */
@@ -68,19 +69,23 @@ async function AdminAppContent({
     throw error;
   }
 
-  const [releases, facets, developers] = await Promise.all([
+  const [releases, facets, developers, sections] = await Promise.all([
     listAllReleases(id),
     listAdminFacets(),
     listDevelopers(),
+    listSections(),
   ]);
 
+  const section = sections.find((item) => item.key === record.type);
   const app: AdminAppData = {
     id: record.id,
     slug: record.slug,
     name: record.name,
     summary: record.summary,
     description: record.description,
-    type: record.type === "WEB" ? "WEB" : "ANDROID",
+    type: record.type,
+    sectionName: section?.name ?? record.type,
+    sectionMode: section?.mode ?? "RELEASE",
     category: record.category,
     tags: parseJsonArray(record.tags),
     webUrl: record.webUrl,
@@ -213,7 +218,7 @@ async function AdminAppContent({
         <section className="surface p-5">
           <ReleaseManager
             appId={app.id}
-            appType={app.type}
+            sectionMode={app.sectionMode}
             releases={releaseData}
             appIconUrl={app.iconUrl}
             appUrl={`/apps/${app.slug}`}
@@ -227,6 +232,9 @@ async function AdminAppContent({
             <AppForm
               mode="edit"
               app={app}
+              sections={sections
+                .filter((item) => item.enabled || item.key === record.type)
+                .map((item) => ({ key: item.key, name: item.name, mode: item.mode }))}
               categories={facets.categories}
               tagOptions={facets.tags}
               developerOptions={developers.map((developer) => ({

@@ -90,7 +90,11 @@ async function StatsContent({ searchParams }: { searchParams: SearchParams }) {
       <section className="mt-6">
         <h2 className="text-sm font-semibold">应用规模</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <MetricCard label="应用总数" value={stats.appTotal} hint={`Android ${stats.androidCount} · 网页 ${stats.webCount}`} />
+          <MetricCard
+            label="应用总数"
+            value={stats.appTotal}
+            hint={stats.sectionCounts.map((item) => `${item.name} ${item.count}`).join(" · ") || "按分区统计"}
+          />
           <MetricCard label="已发布应用" value={stats.publishedCount} hint="至少有一个正式版本" />
           <MetricCard label="版本总数" value={stats.releaseTotal} hint="包含草稿与已归档" />
           <MetricCard label="累计下载" value={stats.totalDownloads} hint="按成功响应计数" />

@@ -5,6 +5,7 @@ import { AppCreateWizard } from "@/components/admin/app-create-wizard";
 import { PageHeader } from "@/components/page-header";
 import { listAdminFacets } from "@/server/services/app.service";
 import { listDevelopers } from "@/server/services/developer.service";
+import { listEnabledSections } from "@/server/services/section.service";
 import { requireAdminPage } from "@/server/http/guards";
 
 /**
@@ -14,7 +15,11 @@ import { requireAdminPage } from "@/server/http/guards";
 async function NewAppContent() {
   await connection();
   await requireAdminPage();
-  const [facets, developers] = await Promise.all([listAdminFacets(), listDevelopers()]);
+  const [facets, developers, sections] = await Promise.all([
+    listAdminFacets(),
+    listDevelopers(),
+    listEnabledSections(),
+  ]);
 
   return (
     <div className="w-full">
@@ -31,6 +36,11 @@ async function NewAppContent() {
       <AppCreateWizard
         categories={facets.categories}
         tagOptions={facets.tags}
+        sections={sections.map((section) => ({
+          key: section.key,
+          name: section.name,
+          mode: section.mode,
+        }))}
         developerOptions={developers.map((developer) => ({
           id: developer.id,
           username: developer.username,

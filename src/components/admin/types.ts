@@ -5,7 +5,11 @@ export interface AdminAppData {
   name: string;
   summary: string;
   description: string;
-  type: "ANDROID" | "WEB";
+  type: string;
+  /** 所属分区展示名称 */
+  sectionName: string;
+  /** 所属分区分发方式 */
+  sectionMode: "RELEASE" | "WEB";
   category: string;
   tags: string[];
   webUrl: string | null;

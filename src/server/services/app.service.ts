@@ -1,11 +1,22 @@
 import type { App, Prisma, Release } from "@prisma/client";
 import { prisma } from "../db";
-import { MAX_RELEASES_IN_DETAIL, type AppType, type Visibility } from "../infra/constants";
+import {
+  MAX_RELEASES_IN_DETAIL,
+  type AppType,
+  type SectionMode,
+  type Visibility,
+} from "../infra/constants";
 import { AppError } from "../infra/errors";
 import { logger } from "../infra/logger";
 import { getRequestOrigin } from "../http/base-url";
 import { removeAppFiles } from "./storage.service";
 import { signDownloadPath } from "./signing.service";
+import {
+  getSectionByKey,
+  getSectionMap,
+  requireEnabledSection,
+  type AppSectionInfo,
+} from "./section.service";
 
 /** 列表查询参数 */
 export interface AppListFilters {
@@ -23,6 +34,8 @@ export interface AppCardDto {
   name: string;
   summary: string;
   type: AppType;
+  /** 所属分区，用于展示类型名称与运行模式 */
+  section: AppSectionInfo;
   category: string;
   tags: string[];
   iconUrl: string | null;
@@ -114,10 +127,11 @@ function assetUrl(storedPath: string | null | undefined): string | null {
 /**
  * 校验并规范化应用输入。
  * @param input 原始输入
+ * @param mode 所属分区的运行模式，决定必填的包名或访问链接
  * @returns 规范化后的字段
  * @throws AppError 字段不合法时抛出 VALIDATION_FAILED
  */
-function normalizeInput(input: AppInput): AppInput {
+function normalizeInput(input: AppInput, mode: SectionMode): AppInput {
   const slug = input.slug.trim().toLowerCase();
   if (!SLUG_PATTERN.test(slug)) {
     throw new AppError("VALIDATION_FAILED", "slug 仅允许 2-48 位小写字母、数字或连字符");
@@ -129,8 +143,8 @@ function normalizeInput(input: AppInput): AppInput {
   let packageName = input.packageName?.trim() || null;
   let webUrl = input.webUrl?.trim() || null;
 
-  if (input.type === "ANDROID") {
-    if (!packageName) throw new AppError("VALIDATION_FAILED", "Android 应用必须填写包名");
+  if (mode === "RELEASE") {
+    if (!packageName) throw new AppError("VALIDATION_FAILED", "安装包应用必须填写包名");
     webUrl = null;
   } else {
     if (!webUrl) throw new AppError("VALIDATION_FAILED", "网页作品必须填写访问链接");
@@ -158,6 +172,7 @@ function normalizeInput(input: AppInput): AppInput {
 /**
  * 将数据库记录转换为列表卡片。
  * @param app 应用记录（含当前版本与归属开发者）
+ * @param sections 分区映射，用于补充分区名称与模式
  * @returns 卡片 DTO
  */
 function toCard(
@@ -165,14 +180,21 @@ function toCard(
     releases: Release[];
     developer?: { id: string; username: string; displayName: string } | null;
   },
+  sections: Map<string, AppSectionInfo>,
 ): AppCardDto {
   const current = app.releases[0];
+  const section = sections.get(app.type) ?? {
+    key: app.type,
+    name: app.type,
+    mode: app.type === "WEB" ? ("WEB" as SectionMode) : ("RELEASE" as SectionMode),
+  };
   return {
     id: app.id,
     slug: app.slug,
     name: app.name,
     summary: app.summary,
     type: app.type as AppType,
+    section,
     category: app.category,
     tags: parseJsonArray(app.tags),
     iconUrl: assetUrl(app.iconPath),
@@ -247,7 +269,8 @@ export async function listPublicApps(filters: AppListFilters): Promise<AppCardDt
     });
   }
 
-  return apps.map(toCard);
+  const sections = await getSectionMap();
+  return apps.map((app) => toCard(app, sections));
 }
 
 /**
@@ -262,7 +285,8 @@ export async function listAdminApps(): Promise<AppCardDto[]> {
       developer: { select: { id: true, username: true, displayName: true } },
     },
   });
-  return apps.map(toCard);
+  const sections = await getSectionMap();
+  return apps.map((app) => toCard(app, sections));
 }
 
 /**
@@ -279,7 +303,8 @@ export async function listAppsByDeveloper(developerId: string): Promise<AppCardD
       developer: { select: { id: true, username: true, displayName: true } },
     },
   });
-  return apps.map(toCard);
+  const sections = await getSectionMap();
+  return apps.map((app) => toCard(app, sections));
 }
 
 /**
@@ -307,7 +332,8 @@ export async function getAppBySlug(slug: string, includePrivate = false): Promis
   }
 
   const currentRelease = await prisma.release.findFirst({ where: { appId: app.id, isCurrent: true } });
-  const card = toCard({ ...app, releases: currentRelease ? [currentRelease] : [] });
+  const sections = await getSectionMap();
+  const card = toCard({ ...app, releases: currentRelease ? [currentRelease] : [] }, sections);
 
   return {
     ...card,
@@ -393,7 +419,8 @@ async function assertDeveloperExists(developerId: string | null | undefined): Pr
  * @throws AppError 字段非法或包名重复时抛出
  */
 export async function createApp(input: AppInput): Promise<App> {
-  const data = normalizeInput(input);
+  const section = await requireEnabledSection(input.type);
+  const data = normalizeInput(input, section.mode);
   await assertDeveloperExists(data.developerId);
 
   if (data.packageName) {
@@ -435,20 +462,26 @@ export async function createApp(input: AppInput): Promise<App> {
  */
 export async function updateApp(id: string, input: Partial<AppInput>): Promise<App> {
   const current = await getAppById(id);
-  const merged = normalizeInput({
-    slug: input.slug ?? current.slug,
-    name: input.name ?? current.name,
-    summary: input.summary ?? current.summary,
-    description: input.description ?? current.description,
-    type: (input.type ?? current.type) as AppType,
-    category: input.category ?? current.category,
-    tags: input.tags ?? parseJsonArray(current.tags),
-    webUrl: input.webUrl === undefined ? current.webUrl : input.webUrl,
-    packageName: input.packageName === undefined ? current.packageName : input.packageName,
-    visibility: (input.visibility ?? current.visibility) as Visibility,
-    pinned: input.pinned ?? current.pinned,
-    developerId: input.developerId === undefined ? current.developerId : input.developerId,
-  });
+  const type = input.type ?? current.type;
+  const section = await getSectionByKey(type);
+  if (!section) throw new AppError("VALIDATION_FAILED", "所选分区不存在");
+  const merged = normalizeInput(
+    {
+      slug: input.slug ?? current.slug,
+      name: input.name ?? current.name,
+      summary: input.summary ?? current.summary,
+      description: input.description ?? current.description,
+      type,
+      category: input.category ?? current.category,
+      tags: input.tags ?? parseJsonArray(current.tags),
+      webUrl: input.webUrl === undefined ? current.webUrl : input.webUrl,
+      packageName: input.packageName === undefined ? current.packageName : input.packageName,
+      visibility: (input.visibility ?? current.visibility) as Visibility,
+      pinned: input.pinned ?? current.pinned,
+      developerId: input.developerId === undefined ? current.developerId : input.developerId,
+    },
+    section.mode,
+  );
   await assertDeveloperExists(merged.developerId);
 
   const conflict = await prisma.app.findFirst({
@@ -579,8 +612,8 @@ export async function listAdminFacets(): Promise<{ categories: string[]; tags: s
 /** 后台统计概览 */
 export interface AdminStats {
   appTotal: number;
-  androidCount: number;
-  webCount: number;
+  /** 各分区应用数量，用于概览提示 */
+  sectionCounts: { key: string; name: string; count: number }[];
   publishedCount: number;
   releaseTotal: number;
   totalDownloads: number;
@@ -604,11 +637,15 @@ export async function getAdminStats(): Promise<AdminStats> {
     },
   });
   const releaseTotal = await prisma.release.count();
+  const sections = [...(await getSectionMap()).values()];
 
   return {
     appTotal: apps.length,
-    androidCount: apps.filter((app) => app.type === "ANDROID").length,
-    webCount: apps.filter((app) => app.type !== "ANDROID").length,
+    sectionCounts: sections.map((section) => ({
+      key: section.key,
+      name: section.name,
+      count: apps.filter((app) => app.type === section.key).length,
+    })),
     publishedCount: apps.filter((app) => app.releases.length > 0).length,
     releaseTotal,
     totalDownloads: apps.reduce((sum, app) => sum + app.downloadCount, 0),

@@ -6,6 +6,7 @@ import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { createAppWithApk } from "@/server/services/create-with-apk.service";
 import { createDeveloperApp } from "@/server/services/developer.service";
+import { getSectionByKey } from "@/server/services/section.service";
 
 /** 步骤三：用暂存 APK 创建应用的参数 */
 const stagedCreateSchema = z.object({
@@ -14,6 +15,7 @@ const stagedCreateSchema = z.object({
   name: z.string().optional().default(""),
   summary: z.string().optional().default(""),
   description: z.string().optional().default(""),
+  type: z.string().trim().min(2).max(24).optional().default("ANDROID"),
   category: z.string().optional().default(""),
   tags: z.array(z.string()).optional().default([]),
   visibility: z.enum(["PUBLIC", "PRIVATE"]).optional().default("PUBLIC"),
@@ -41,6 +43,12 @@ export async function POST(request: Request): Promise<Response> {
     }
     const values = parsedBody.data;
 
+    const section = await getSectionByKey(values.type);
+    if (!section) throw new AppError("VALIDATION_FAILED", "所选分区不存在");
+    if (section.mode !== "RELEASE") {
+      throw new AppError("VALIDATION_FAILED", "该分区为网页作品，不支持上传安装包");
+    }
+
     const result = await createAppWithApk({
       actor: `dev:${session.username}`,
       token: values.token,
@@ -52,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
           name: values.name,
           summary: values.summary,
           description: values.description || undefined,
-          type: "ANDROID",
+          type: values.type,
           category: values.category,
           tags: values.tags,
           webUrl: null,

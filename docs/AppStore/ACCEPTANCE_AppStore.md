@@ -860,3 +860,17 @@ HTTP 冒烟实测明细（种子数据：`smoke-pack`，真实 APK 4026 版，�
 | 降级 | 通过 | 复用 `lookupIpLocations` 的 12 小时缓存与 2.5 秒超时，查询失败只显示 IP |
 | 清理 | 通过 | 验收用两条审计日志与 `public/_seed.html` 已删除 |
 | 质量 | 通过 | `typecheck`、`lint`、`build` 通过 |
+
+### 分区管理（B63）
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 数据模型 | 通过 | 新增 `AppSection` 表与迁移 `20261129120000_add_app_sections`，自动插入 ANDROID（RELEASE）与 WEB（WEB） |
+| 默认兜底 | 通过 | 测试库经 `db push` 无种子数据时，首个请求自动写入默认分区，`section.service.test.ts` 断言存在两个默认分区 |
+| 后台新增/编辑 | 通过 | `/admin/sections` 支持新增、改名、切换分发方式、启用停用、上下排序与删除；接口 `/api/admin/sections` 与 `/[id]` |
+| 删除保护 | 通过 | 分区下存在应用时返回 `VALIDATION_FAILED`，需先迁移或删除应用 |
+| 停用校验 | 通过 | 停用分区不能用于新建应用；已有应用编辑与展示不受影响 |
+| 动态展示 | 通过 | 应用卡片、后台/开发者列表、公共筛选、统计卡片、新建与编辑表单均读取分区名称与 `mode`，不再硬编码 Android/网页 |
+| 安装包逻辑 | 通过 | 仅 `mode=RELEASE` 的分区允许版本、上传安装包与更新检查；`WEB` 分区仍只保存访问链接 |
+| 单元测试 | 通过 | `section.service.test.ts` 4 例全绿；全部 14 个文件 / 78 个用例通过 |
+| 质量 | 通过 | `typecheck`、`lint`、`build` 均通过；公开接口 `/api/public/sections` 返回两个分区，应用列表附带 `section` 字段；`/api/admin/sections` 未登录返回 401 |
