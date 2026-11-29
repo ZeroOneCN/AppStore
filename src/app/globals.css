@@ -207,3 +207,29 @@ body {
     @apply text-[20px] font-semibold tracking-[-0.01em] sm:text-[22px];
   }
 }
+
+/* 后台公告跑马灯 */
+.announcement-marquee {
+  display: inline-flex;
+  width: max-content;
+  animation: announcement-marquee 26s linear infinite;
+}
+
+.announcement-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes announcement-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-marquee {
+    animation: none;
+  }
+}

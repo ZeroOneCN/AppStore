@@ -38,6 +38,12 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M5 20V10m5 10V4m5 16v-7m5 7V8",
   },
   {
+    href: "/admin/announcements",
+    label: "公告",
+    group: "系统",
+    icon: "M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
+  },
+  {
     href: "/admin/changelog",
     label: "更新日志",
     group: "系统",

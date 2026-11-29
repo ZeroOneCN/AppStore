@@ -3,7 +3,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ConsoleShell } from "@/components/console/console-shell";
 import type { ConsoleNavItem } from "@/components/console/console-nav";
+import { DeveloperAnnouncements } from "@/components/developer/developer-announcements";
+import type { DeveloperAnnouncementItem } from "@/lib/announcements";
 import { requireDeveloper } from "@/server/http/session";
+import { listAnnouncementsForDeveloper } from "@/server/services/announcement.service";
 
 /** 开发者导航配置 */
 const NAV_ITEMS: ConsoleNavItem[] = [
@@ -48,11 +51,19 @@ async function DeveloperShell({ children }: { children: React.ReactNode }) {
   await connection();
 
   let username = "";
+  let developerId = "";
   try {
-    username = (await requireDeveloper()).username;
+    const session = await requireDeveloper();
+    username = session.username;
+    developerId = session.sub;
   } catch {
     redirect("/login?next=%2Fdeveloper%2Fapps");
   }
+
+  // 公告加载失败不影响后台正常使用
+  const announcements: DeveloperAnnouncementItem[] = await listAnnouncementsForDeveloper(
+    developerId,
+  ).catch(() => []);
 
   return (
     <ConsoleShell
@@ -61,6 +72,7 @@ async function DeveloperShell({ children }: { children: React.ReactNode }) {
       username={username}
       roleLabel="开发者"
     >
+      <DeveloperAnnouncements items={announcements} />
       {children}
     </ConsoleShell>
   );

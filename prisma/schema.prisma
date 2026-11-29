@@ -30,6 +30,7 @@ model Developer {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   apps         App[]
+  announcementReads AnnouncementRead[]
 
   @@index([status])
 }
@@ -182,5 +183,36 @@ model AnalyticsEvent {
   @@index([appId, createdAt])
   @@index([visitorId, createdAt])
   @@index([createdAt])
+}
+
+/// 后台广播公告，由管理员发布给全体开发者
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  content   String   @default("")
+  /// 展示样式：MARQUEE 跑马灯 | CAROUSEL 轮播卡片 | CARD 普通横幅
+  style     String   @default("MARQUEE")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reads AnnouncementRead[]
+
+  @@index([active, createdAt])
+}
+
+/// 公告已读记录，按开发者去重
+model AnnouncementRead {
+  id             String   @id @default(cuid())
+  announcementId String
+  developerId    String
+  readAt         DateTime @default(now())
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  developer    Developer    @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, developerId])
+  @@index([developerId])
+  @@index([readAt])
 }
 
