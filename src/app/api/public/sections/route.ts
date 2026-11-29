@@ -14,7 +14,14 @@ export async function GET(): Promise<Response> {
       name: section.name,
       mode: section.mode,
     }));
-    return Response.json({ total: items.length, items }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(
+      { total: items.length, items },
+      {
+        headers: {
+          "Cache-Control": "public, max-age=30, stale-while-revalidate=60",
+        },
+      },
+    );
   } catch (error) {
     return toErrorResponse(error);
   }

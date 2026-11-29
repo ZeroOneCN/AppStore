@@ -6,7 +6,7 @@ import { PageViewTracker } from "@/components/analytics/page-view-tracker";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { StatCard } from "@/components/stat-card";
-import { listPublicApps, type AppListFilters } from "@/server/services/app.service";
+import { filterAppCards, listPublicApps, type AppListFilters } from "@/server/services/app.service";
 import { listEnabledSections } from "@/server/services/section.service";
 
 /** 应用广场查询参数 */
@@ -51,8 +51,9 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
       : undefined,
   };
 
-  // 同时取未筛选数据用于生成分类、标签与顶部统计
-  const [items, allItems] = await Promise.all([listPublicApps(filters), listPublicApps({})]);
+  // 只查询一次全量数据：筛选在内存中完成，分类、标签与顶部统计复用同一份结果
+  const allItems = await listPublicApps({});
+  const items = filterAppCards(allItems, filters);
 
   const categories = Array.from(new Set(allItems.map((item) => item.category))).sort((a, b) =>
     a.localeCompare(b, "zh-CN"),
@@ -61,10 +62,21 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
     a.localeCompare(b, "zh-CN"),
   );
 
-  const sectionStats = sections.slice(0, 2).map((section) => ({
+  // 分区超过两个时，第一个分区单独展示，其余聚合为「其他分区」，保持顶部三张卡片
+  const sectionCounts = sections.map((section) => ({
     label: section.name,
     value: allItems.filter((item) => item.type === section.key).length,
   }));
+  const sectionStats =
+    sectionCounts.length > 2
+      ? [
+          sectionCounts[0],
+          {
+            label: "其他分区",
+            value: sectionCounts.slice(1).reduce((sum, item) => sum + item.value, 0),
+          },
+        ]
+      : sectionCounts.slice(0, 2);
   const downloads = allItems.reduce((sum, item) => sum + item.downloadCount, 0);
   const filtered = Boolean(filters.q || filters.type || filters.category || filters.tag);
 

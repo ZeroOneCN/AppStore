@@ -81,10 +81,21 @@ async function HomeContent() {
   const featured = apps;
   const downloads = apps.reduce((sum, app) => sum + app.downloadCount, 0);
   const sections = await listEnabledSections();
-  const sectionStats = sections.slice(0, 2).map((section) => ({
+  const sectionCounts = sections.map((section) => ({
     label: section.name,
     value: apps.filter((app) => app.type === section.key).length,
   }));
+  // 分区超过两个时，第一个分区单独展示，其余聚合为「其他分区」，与其余统计一起固定为四张卡片
+  const sectionStats =
+    sectionCounts.length > 2
+      ? [
+          sectionCounts[0],
+          {
+            label: "其他分区",
+            value: sectionCounts.slice(1).reduce((sum, item) => sum + item.value, 0),
+          },
+        ]
+      : sectionCounts.slice(0, 2);
   // 固定一行四个统计卡片：前两个为总览，其余优先展示分区数量
   const statItems: Array<{ label: string; value: number; tone?: "brand" }> = [
     { label: "应用", value: apps.length, tone: "brand" as const },

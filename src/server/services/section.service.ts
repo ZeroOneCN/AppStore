@@ -33,6 +33,20 @@ const SECTION_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,23}$/;
 /** 默认分区是否已初始化，避免每次请求都查询数量 */
 let defaultsReady = false;
 
+/** 分区列表缓存有效期（毫秒），避免前台每次请求都执行两次查询 */
+const SECTION_CACHE_TTL = 30_000;
+
+/** 分区列表短缓存 */
+let sectionCache: { data: AppSectionDto[]; expiresAt: number } | null = null;
+
+/**
+ * 清空分区短缓存，分区或应用数量发生变化后调用。
+ * @returns 无
+ */
+export function invalidateSectionCache(): void {
+  sectionCache = null;
+}
+
 /**
  * 将数据库中的模式字符串收敛为合法值。
  * @param value 数据库存储值
@@ -81,16 +95,20 @@ async function ensureDefaultSections(): Promise<void> {
 
 /**
  * 查询全部分区（含停用），附带各分区应用数量。
+ * 结果缓存 30 秒；分区或应用发生变更时通过 invalidateSectionCache 主动失效。
  * @returns 按排序值升序的分区列表
  */
 export async function listSections(): Promise<AppSectionDto[]> {
+  if (sectionCache && sectionCache.expiresAt > Date.now()) {
+    return sectionCache.data;
+  }
   await ensureDefaultSections();
   const [rows, counts] = await Promise.all([
     prisma.appSection.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.app.groupBy({ by: ["type"], _count: { _all: true } }),
   ]);
   const countMap = new Map(counts.map((item) => [item.type, item._count._all]));
-  return rows.map((row) => ({
+  const data = rows.map((row) => ({
     id: row.id,
     key: row.key,
     name: row.name,
@@ -100,6 +118,8 @@ export async function listSections(): Promise<AppSectionDto[]> {
     sortOrder: row.sortOrder,
     appCount: countMap.get(row.key) ?? 0,
   }));
+  sectionCache = { data, expiresAt: Date.now() + SECTION_CACHE_TTL };
+  return data;
 }
 
 /**
@@ -253,6 +273,7 @@ export async function createSection(input: {
       sortOrder: (max._max.sortOrder ?? -1) + 1,
     },
   });
+  invalidateSectionCache();
 
   return {
     id: row.id,
@@ -319,6 +340,7 @@ export async function updateSection(
       sortOrder: input.sortOrder,
     },
   });
+  invalidateSectionCache();
 
   return {
     id: row.id,
@@ -354,6 +376,7 @@ export async function reorderSections(ids: string[]): Promise<AppSectionDto[]> {
       prisma.appSection.update({ where: { id }, data: { sortOrder: index } }),
     ),
   );
+  invalidateSectionCache();
   return listSections();
 }
 
@@ -376,5 +399,6 @@ export async function deleteSection(id: string): Promise<{ key: string; name: st
   }
 
   await prisma.appSection.delete({ where: { id } });
+  invalidateSectionCache();
   return { key: current.key, name: current.name };
 }

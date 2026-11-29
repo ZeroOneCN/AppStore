@@ -887,3 +887,18 @@ HTTP 冒烟实测明细（种子数据：`smoke-pack`，真实 APK 4026 版，�
 | 单元测试 | 通过 | 分区服务 7 例全绿；全部 14 个文件 / 81 个用例通过 |
 | 质量 | 通过 | `typecheck`、`lint`、`build` 通过，`/api/admin/sections/order` 路由已生成 |
 
+### 分区缓存与前台统计（B65）
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 服务端缓存 | 通过 | `listSections()` 结果缓存 30 秒；`createSection / updateSection / reorderSections / deleteSection` 与应用的创建、更新、删除均调用 `invalidateSectionCache()` 立即失效 |
+| 缓存验证 | 通过 | 临时插入第三个分区后，首页与 `/apps` 均在缓存过期后出现「其他分区」；删除后再次过期即恢复，确认 TTL 与失效生效 |
+| 查询合并 | 通过 | `/apps` 只调用一次 `listPublicApps({})`，再用 `filterAppCards` 内存筛选；新增用例断言内存筛选与数据库筛选结果一致 |
+| 统计展示 | 通过 | 分区 ≤2 时逐个展示；>2 时展示第一个分区 + 其余聚合为「其他分区」，首页保持 4 张卡、应用墙保持 3 张卡 |
+| 接口缓存 | 通过 | `GET /api/public/sections` 返回 `Cache-Control: public, max-age=30, stale-while-revalidate=60`，响应内容与分区配置一致 |
+| 表单提示 | 通过 | 分区管理新增表单在「分区标识」下提示「分区标识创建后不可修改」 |
+| 移动端 | 通过（限制说明） | 浏览器工具不支持调整视口，改用将 html/body 约束为 390px 后测量：内容区 `scrollWidth` 均 ≤390px，应用卡片单列，统计卡与筛选栏无裁切；真实设备宽度未复测 |
+| 单元测试 | 通过 | 全部 14 个文件 / 81 个用例通过（应用服务新增内存筛选用例） |
+| 质量 | 通过 | `typecheck`、`lint`、`test`、`build` 全部通过 |
+
+

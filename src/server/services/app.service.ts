@@ -14,6 +14,7 @@ import { signDownloadPath } from "./signing.service";
 import {
   getSectionByKey,
   getSectionMap,
+  invalidateSectionCache,
   requireEnabledSection,
   type AppSectionInfo,
 } from "./section.service";
@@ -274,6 +275,32 @@ export async function listPublicApps(filters: AppListFilters): Promise<AppCardDt
 }
 
 /**
+ * 在已查询的应用卡片上完成筛选与排序，避免前台为筛选重复查询数据库。
+ * 输入需为按「最近更新」排序的公开应用列表，筛选后顺序保持一致。
+ * @param cards 公开应用卡片（最近更新序）
+ * @param filters 关键词、分类、标签、类型与排序
+ * @returns 筛选排序后的卡片数组
+ */
+export function filterAppCards(cards: AppCardDto[], filters: AppListFilters): AppCardDto[] {
+  const q = filters.q?.trim().toLowerCase();
+  const filtered = cards.filter((app) => {
+    if (filters.type && app.type !== filters.type) return false;
+    if (filters.category && app.category !== filters.category) return false;
+    if (filters.tag && !app.tags.includes(filters.tag)) return false;
+    if (q && !`${app.name}\n${app.summary}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const sort = filters.sort ?? "recent";
+  if (sort === "recent") return filtered;
+  return filtered.sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    if (sort === "name") return a.name.localeCompare(b.name, "zh-CN");
+    return b.downloadCount - a.downloadCount;
+  });
+}
+
+/**
  * 查询后台全部应用（含草稿与私有）。
  * @returns 应用卡片数组
  */
@@ -435,7 +462,7 @@ export async function createApp(input: AppInput): Promise<App> {
 
   const slug = await resolveUniqueSlug(data.slug);
 
-  return prisma.app.create({
+  const app = await prisma.app.create({
     data: {
       slug,
       name: data.name,
@@ -451,6 +478,8 @@ export async function createApp(input: AppInput): Promise<App> {
       developerId: data.developerId ?? null,
     },
   });
+  invalidateSectionCache();
+  return app;
 }
 
 /**
@@ -497,7 +526,7 @@ export async function updateApp(id: string, input: Partial<AppInput>): Promise<A
     );
   }
 
-  return prisma.app.update({
+  const app = await prisma.app.update({
     where: { id },
     data: {
       slug: merged.slug,
@@ -514,6 +543,8 @@ export async function updateApp(id: string, input: Partial<AppInput>): Promise<A
       developerId: merged.developerId ?? null,
     },
   });
+  invalidateSectionCache();
+  return app;
 }
 
 /**
@@ -524,6 +555,7 @@ export async function updateApp(id: string, input: Partial<AppInput>): Promise<A
 export async function deleteApp(id: string): Promise<App> {
   const app = await getAppById(id);
   await prisma.app.delete({ where: { id } });
+  invalidateSectionCache();
 
   try {
     await removeAppFiles(app.id);

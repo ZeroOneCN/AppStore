@@ -236,6 +236,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
               className={inputClass}
               placeholder="例如 IOS"
             />
+            <p className="mt-1 text-[11px] text-neutral-400">分区标识创建后不可修改</p>
           </div>
           <div>
             <label htmlFor="section-name" className={labelClass}>

@@ -3,6 +3,7 @@ import { prisma } from "../../db";
 import {
   createApp,
   deleteApp,
+  filterAppCards,
   getAppBySlug,
   listAdminApps,
   listPublicApps,
@@ -114,6 +115,16 @@ describe("应用服务", () => {
     ]);
     expect((await listPublicApps({ tag: "数学" })).map((item) => item.slug)).toEqual(["calc"]);
     expect((await listPublicApps({ type: "WEB" })).map((item) => item.slug)).toEqual(["portfolio"]);
+
+    // 内存筛选需与数据库筛选结果一致，供应用广场只查询一次全量数据
+    const all = await listPublicApps({});
+    expect(filterAppCards(all, {})).toEqual(all);
+    expect(filterAppCards(all, { q: "记事" }).map((item) => item.slug)).toEqual(["notes"]);
+    expect(filterAppCards(all, { category: "网页" }).map((item) => item.slug)).toEqual([
+      "portfolio",
+    ]);
+    expect(filterAppCards(all, { tag: "数学" }).map((item) => item.slug)).toEqual(["calc"]);
+    expect(filterAppCards(all, { type: "WEB" }).map((item) => item.slug)).toEqual(["portfolio"]);
   });
 
   it("详情返回截图地址与当前版本信息", async () => {
