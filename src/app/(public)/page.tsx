@@ -262,7 +262,7 @@ async function HomeContent() {
             </Link>
           </div>
         ) : (
-          <div className="mt-5 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid auto-rows-fr gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
             {featured.map((app) => (
               <AppCard key={app.id} app={app} showReleaseDate />
             ))}
