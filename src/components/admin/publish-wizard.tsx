@@ -373,7 +373,7 @@ export function PublishWizard({
                 type="checkbox"
                 checked={overwrite}
                 onChange={(event) => setOverwrite(event.target.checked)}
-                className="mt-0.5 size-4 rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500"
+                className="mt-0.5 size-4 rounded border-neutral-300 text-indigo-600"
               />
               <span className="min-w-0 text-sm">
                 <span className="block font-medium text-amber-900 dark:text-amber-200">

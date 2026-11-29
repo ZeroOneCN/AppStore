@@ -99,7 +99,7 @@ export function FilterBar({ categories, tags }: { categories: string[]; tags: st
             value={query}
             onChange={(event) => handleQueryChange(event.target.value)}
             placeholder="搜索应用名称或简介"
-            className="w-full rounded-xl border border-transparent bg-black/[0.04] px-3.5 py-2.5 pr-9 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-brand/40 focus:bg-white focus:ring-4 focus:ring-brand/10 dark:bg-white/[0.06] dark:text-neutral-100 dark:focus:border-brand/50 dark:focus:bg-[#1c1c1e]"
+            className="w-full rounded-xl border border-transparent bg-black/[0.04] px-3.5 py-2.5 pr-9 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-brand/40 focus:bg-white dark:bg-white/[0.06] dark:text-neutral-100 dark:focus:border-brand/50 dark:focus:bg-[#1c1c1e]"
           />
           {isPending ? (
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-brand">…</span>
@@ -131,7 +131,7 @@ export function FilterBar({ categories, tags }: { categories: string[]; tags: st
             id="sort-select"
             value={activeSort}
             onChange={(event) => applyPatch({ sort: event.target.value === "recent" ? "" : event.target.value })}
-            className="rounded-xl border border-black/[0.06] bg-white/70 px-2.5 py-2 text-xs text-neutral-700 outline-none transition hover:bg-white focus:border-brand/40 focus:ring-4 focus:ring-brand/10 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200"
+            className="rounded-xl border border-black/[0.06] bg-white/70 px-2.5 py-2 text-xs text-neutral-700 outline-none transition hover:bg-white focus:border-brand/40 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>

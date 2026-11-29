@@ -821,3 +821,13 @@ HTTP 冒烟实测明细（种子数据：`smoke-pack`，真实 APK 4026 版，�
 | 标签栏滚动条 | 通过 | 管理员与开发者应用详情标签栏由 `overflow-x-auto` 改为自动换行；1440px 截图确认无横向滚动条 |
 | 清理 | 通过 | 验收用 `public/_seed.html` 已删除 |
 | 质量 | 通过 | `typecheck`、`lint`、`test`（74/74）、`build` 通过 |
+
+### 选项控件聚焦效果（B59）
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 全局规则 | 通过 | `input / select / textarea` 的 `focus` 与 `focus-visible` 统一 `outline: none`、`box-shadow: none`，仅保留品牌色边框变化 |
+| 输入框 | 通过 | `.input-apple` 移除 `focus:ring-4`，搜索框与筛选控件同步移除 ring |
+| 复选框 | 通过 | 发布向导、应用表单、新建向导中的复选框移除 `focus:ring-*`，点击不再出现外围光圈 |
+| 可访问性 | 通过 | 按钮与链接保留键盘 `:focus-visible` 外框，键盘导航仍可辨识 |
+| 质量 | 通过 | `typecheck`、`lint`、`test`（74/74）、`build` 通过 |

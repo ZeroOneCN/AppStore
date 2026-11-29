@@ -10,7 +10,7 @@ export function HelpTip({ text }: { text: string }) {
         tabIndex={0}
         role="img"
         aria-label={text}
-        className="grid h-4 w-4 cursor-help place-items-center rounded-full border border-neutral-300 text-[10px] leading-none text-neutral-500 outline-none focus:ring-2 focus:ring-indigo-200 dark:border-neutral-600 dark:text-neutral-400 dark:focus:ring-indigo-500/30"
+        className="grid h-4 w-4 cursor-help place-items-center rounded-full border border-neutral-300 text-[10px] leading-none text-neutral-500 outline-none dark:border-neutral-600 dark:text-neutral-400"
       >
         ?
       </span>

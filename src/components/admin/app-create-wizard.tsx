@@ -744,7 +744,7 @@ export function AppCreateWizard({
                     type="checkbox"
                     checked={pinned}
                     onChange={(event) => setPinned(event.target.checked)}
-                    className="h-4 w-4 rounded border-neutral-300 text-brand focus:ring-brand/30"
+                    className="h-4 w-4 rounded border-neutral-300 text-brand"
                   />
                   置顶展示
                 </label>

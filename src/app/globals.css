@@ -101,6 +101,17 @@ body {
   outline-offset: 2px;
 }
 
+/* 选项类控件（输入框、下拉框、复选框等）点击聚焦时不显示外框与外发光，仅用边框颜色提示 */
+input:focus,
+input:focus-visible,
+select:focus,
+select:focus-visible,
+textarea:focus,
+textarea:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
@@ -142,7 +153,7 @@ body {
 
   /* 输入框 */
   .input-apple {
-    @apply w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-brand/50 focus:ring-4 focus:ring-brand/10 dark:border-white/12 dark:bg-[#1c1c1e] dark:text-neutral-100 dark:focus:border-brand/60;
+    @apply w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-brand/50 dark:border-white/12 dark:bg-[#1c1c1e] dark:text-neutral-100 dark:focus:border-brand/60;
   }
 
   /* 全站统一页面容器：前台、后台使用同一最大宽度与内边距 */
