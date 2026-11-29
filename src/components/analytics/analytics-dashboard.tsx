@@ -116,7 +116,14 @@ function BreakdownCard({
           {items.map((item) => (
             <li key={item.name}>
               <div className="flex items-center justify-between gap-3 text-xs">
-                <span className="truncate text-neutral-600 dark:text-neutral-300">{item.name}</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-neutral-600 dark:text-neutral-300">{item.name}</span>
+                  {item.hint ? (
+                    <span className="mt-0.5 block truncate text-[11px] text-neutral-400">
+                      {item.hint}
+                    </span>
+                  ) : null}
+                </span>
                 <span className="shrink-0 tabular-nums text-neutral-400">{item.count}</span>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/10">
@@ -280,7 +287,7 @@ export function AnalyticsDashboard({
         <BreakdownCard title="系统版本" items={data.systems} emptyText="暂无安装上报" />
       </div>
       <p className="text-xs leading-6 text-neutral-400">
-        访问 IP 为访客网络出口地址，可能与真实设备不完全一致，仅用于排查异常流量。
+        访问 IP 为访客网络出口地址，归属地由 IP 库解析，可能与真实位置存在偏差，仅用于排查异常流量。
       </p>
 
       <section className="card-apple overflow-hidden">

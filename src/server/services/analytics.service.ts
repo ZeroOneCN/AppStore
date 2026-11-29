@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "../db";
 import { logger } from "../infra/logger";
+import { lookupIpLocations } from "./ip-location.service";
 
 /** 统计事件类型 */
 type AnalyticsEventType = "page_view" | "download" | "install";
@@ -24,6 +25,8 @@ export interface AnalyticsPoint {
 export interface AnalyticsBreakdown {
   name: string;
   count: number;
+  /** 补充说明，如 IP 归属地 */
+  hint?: string;
 }
 
 /** 应用维度排行 */
@@ -675,6 +678,14 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
     .sort((a, b) => b.pv + b.downloads + b.installs - (a.pv + a.downloads + a.installs))
     .slice(0, 8);
 
+  // 访问 IP 附带归属地，查询失败时仅展示 IP，不影响统计页加载
+  const ipItems = topBreakdown(ipMap, 8);
+  const locations = await lookupIpLocations(ipItems.map((item) => item.name));
+  for (const item of ipItems) {
+    const location = locations.get(item.name);
+    if (location) item.hint = location;
+  }
+
   return {
     days: range.days,
     range: { start: dayFormatter.format(range.start), end: dayFormatter.format(range.end) },
@@ -692,7 +703,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
     channels: topBreakdown(channelMap),
     devices: topBreakdown(deviceMap, 6),
     systems: topBreakdown(systemMap, 6),
-    ips: topBreakdown(ipMap, 8),
+    ips: ipItems,
     topApps,
     hasData: pv + downloads + installs > 0,
   };
