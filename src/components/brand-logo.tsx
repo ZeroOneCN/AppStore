@@ -14,7 +14,7 @@ export function BrandLogo({ size = 32, className = "" }: { size?: number; classN
       width={size}
       height={size}
       unoptimized
-      className={`shrink-0 rounded-[22%] shadow-[0_6px_16px_-8px_rgba(30,81,238,0.65)] ${className}`}
+      className={`shrink-0 rounded-[22%] ${className}`}
       style={{ width: size, height: size }}
     />
   );

@@ -21,7 +21,7 @@ export function PageHeader({
     <div className="page-header mb-6">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="mb-2 text-[11px] font-medium tracking-[0.18em] text-brand uppercase">{eyebrow}</p>
+          <p className="mb-2 text-[11px] font-medium tracking-[0.16em] text-brand uppercase">{eyebrow}</p>
         ) : null}
         <h1 className="page-title">{title}</h1>
         {description ? <p className="page-desc">{description}</p> : null}

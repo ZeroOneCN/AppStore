@@ -3,19 +3,32 @@
 /* 站点仅提供浅色模式；历史 dark 变体保留但不再启用 */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Apple 风格设计令牌：中性色沿用系统观感，品牌色统一为新 LOGO 的蓝色 */
+/*
+ * Apple 设计令牌（参照 getdesign.md/apple）：
+ * 单一 Action Blue 承载全部交互，表面在白 / 米白 / 近黑瓷砖之间交替，
+ * 禁用渐变与卡片投影，只用 1px 发丝线区分层级。
+ */
 :root {
-  --background: #f5f5f7;
+  --canvas: #ffffff;
+  --parchment: #f5f5f7;
+  --pearl: #fafafc;
+  --tile-1: #272729;
+  --tile-2: #2a2a2c;
+  --tile-3: #252527;
+
+  --background: var(--canvas);
   --foreground: #1d1d1f;
   --surface: #ffffff;
-  --surface-muted: #f0f0f2;
-  --hairline: rgba(0, 0, 0, 0.08);
+  --surface-muted: var(--parchment);
+  --hairline: #e0e0e0;
+  --divider-soft: #f0f0f0;
+  --ink-muted: #333333;
+  --ink-faint: #7a7a7a;
 
-  /* 统一圆角、阴影与品牌渐变，供组件类复用 */
-  --radius-card: 22px;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 44px -34px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 30px 70px -36px rgba(10, 22, 60, 0.45);
-  --gradient-brand: linear-gradient(135deg, #1e51ee 0%, #5b83ff 100%);
+  /* 圆角阶梯：0 → 8（工具）→ 11（珍珠）→ 18（卡片）→ 胶囊 */
+  --radius-card: 18px;
+  --radius-utility: 8px;
+  --radius-pearl: 11px;
 }
 
 .dark {
@@ -23,31 +36,42 @@
   --foreground: #f5f5f7;
   --surface: #1c1c1e;
   --surface-muted: #2c2c2e;
-  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline: rgba(255, 255, 255, 0.16);
+  --divider-soft: rgba(255, 255, 255, 0.1);
+  --ink-muted: #cccccc;
+  --ink-faint: #8e8e93;
 }
 
 @theme {
   /* 系统字体栈：优先 SF Pro / 苹方，与 iOS、macOS 保持一致 */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC",
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  /* 品牌色：取自新 LOGO */
-  --color-brand: #1e51ee;
-  --color-brand-deep: #1a44c9;
-  --color-brand-soft: #eef3ff;
+  /* 交互色：全站唯一品牌色，悬停态用更亮的 Focus Blue */
+  --color-brand: #0066cc;
+  --color-brand-deep: #0071e3;
+  --color-brand-soft: #eaf3fb;
 
-  /* 将历史 indigo 色阶整体映射到品牌蓝，保证全站只有一种主色 */
-  --color-indigo-50: #eef3ff;
-  --color-indigo-100: #dbe5ff;
-  --color-indigo-200: #bccdff;
-  --color-indigo-300: #93aaff;
-  --color-indigo-400: #6b88fa;
-  --color-indigo-500: #3f68f5;
-  --color-indigo-600: #1e51ee;
-  --color-indigo-700: #1a44c9;
-  --color-indigo-800: #173a9f;
-  --color-indigo-900: #152f7d;
+  /* 表面与文字 */
+  --color-canvas: #ffffff;
+  --color-parchment: #f5f5f7;
+  --color-pearl: #fafafc;
+  --color-tile: #272729;
+  --color-ink: #1d1d1f;
+  --color-ink-muted: #7a7a7a;
+
+  /* 将历史 indigo 色阶整体映射到 Action Blue，保证全站只有一种主色 */
+  --color-indigo-50: #eaf3fb;
+  --color-indigo-100: #d6e8f8;
+  --color-indigo-200: #aed2f2;
+  --color-indigo-300: #7fb6e8;
+  --color-indigo-400: #4f97dd;
+  --color-indigo-500: #1f7ad0;
+  --color-indigo-600: #0066cc;
+  --color-indigo-700: #0055ad;
+  --color-indigo-800: #00458c;
+  --color-indigo-900: #00386f;
 }
 
 @theme inline {
@@ -70,34 +94,23 @@ html {
 body {
   min-height: 100dvh;
   background-color: var(--background);
-  background-image: radial-gradient(
-    120% 60% at 50% -10%,
-    rgba(30, 81, 238, 0.1),
-    rgba(30, 81, 238, 0) 60%
-  );
-  background-repeat: no-repeat;
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-.dark body {
-  background-image: radial-gradient(
-    120% 60% at 50% -10%,
-    rgba(30, 81, 238, 0.24),
-    rgba(30, 81, 238, 0) 62%
-  );
-}
-
 /* 统一选中态与滚动条，贴近系统观感 */
 ::selection {
-  background: rgba(30, 81, 238, 0.22);
+  background: rgba(0, 102, 204, 0.18);
 }
 
 /* 键盘焦点可见环，保证可访问性 */
 :focus-visible {
-  outline: 2px solid rgba(30, 81, 238, 0.55);
+  outline: 2px solid #0071e3;
   outline-offset: 2px;
 }
 
@@ -114,7 +127,7 @@ textarea:focus-visible {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+  scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
 }
 
 .dark * {
@@ -122,43 +135,53 @@ textarea:focus-visible {
 }
 
 @layer components {
-  /* 毛玻璃导航栏 */
+  /* 顶部导航：米白 80% + 20px 模糊，仅用发丝线分隔 */
   .glass-bar {
-    @apply border-b border-black/5 bg-white/72 backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-black/60;
+    @apply border-b border-hairline bg-white/80 backdrop-blur-xl backdrop-saturate-150;
   }
 
-  /* 分组卡片 */
+  /* 分组卡片：18px 圆角 + 1px 发丝线，永不使用投影 */
   .card-apple {
-    @apply rounded-2xl border border-black/[0.06] bg-white/85 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-24px_rgba(0,0,0,0.35)] backdrop-blur-sm dark:border-white/10 dark:bg-[#1c1c1e]/85;
+    @apply rounded-[18px] border border-hairline bg-white;
   }
 
-  /* 主按钮 */
+  /* 主按钮：胶囊形，17px 常规字重，按下整体缩放 */
   .btn-primary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-medium text-white shadow-[0_8px_20px_-12px_rgba(30,81,238,0.9)] transition duration-200 hover:bg-brand-deep active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-6 text-[15px] leading-none font-normal text-white transition duration-200 hover:bg-brand-deep active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* 次要按钮：与主按钮同高、同圆角，保证并排时等分 */
+  /* 次要按钮：透明底 + 1px Action Blue 描边 */
   .btn-secondary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white/70 px-5 py-2.5 text-sm text-neutral-700 transition duration-200 hover:bg-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/12 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-brand bg-transparent px-6 text-[15px] leading-none font-normal text-brand transition duration-200 hover:bg-brand-soft active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* 深色瓷砖上的次要按钮：白色描边 */
+  .btn-on-dark {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/30 bg-transparent px-6 text-[15px] leading-none font-normal text-white transition duration-200 hover:border-white/60 hover:bg-white/10 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* 深色瓷砖上的主按钮：白底黑字 */
+  .btn-light {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] leading-none font-medium text-ink transition duration-200 hover:bg-parchment active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   /* 并排按钮容器：窄屏纵向、宽屏等分 */
   .btn-group {
-    @apply grid gap-2 sm:auto-cols-fr sm:grid-flow-col;
+    @apply grid gap-2.5 sm:auto-cols-fr sm:grid-flow-col;
   }
 
   .btn-group > * {
     @apply w-full;
   }
 
-  /* 输入框 */
+  /* 输入框：11px 圆角 + 发丝线，聚焦只换边框颜色 */
   .input-apple {
-    @apply w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-brand/50 dark:border-white/12 dark:bg-[#1c1c1e] dark:text-neutral-100 dark:focus:border-brand/60;
+    @apply w-full rounded-[11px] border border-hairline bg-white px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand;
   }
 
   /* 全站统一页面容器：前台、后台使用同一最大宽度与内边距 */
   .page-shell {
-    @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10;
+    @apply mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-10;
   }
 
   /* 内容较少的页面（登录、空态）垂直居中 */
@@ -166,10 +189,19 @@ textarea:focus-visible {
     @apply flex min-h-[calc(100svh-9rem)] flex-col items-center justify-center;
   }
 
-  /* 通用面板：前台与后台统一底色、描边与阴影 */
+  /* 通用面板：白底、发丝线、18px 圆角 */
   .surface {
-    @apply rounded-[22px] border border-black/[0.06] bg-white/80 backdrop-blur-sm dark:border-white/10 dark:bg-white/[0.04];
-    box-shadow: var(--shadow-card);
+    @apply rounded-[18px] border border-hairline bg-white;
+  }
+
+  /* 米白瓷砖：用于与白色画布交替的分区 */
+  .surface-parchment {
+    @apply rounded-[18px] border border-transparent bg-parchment;
+  }
+
+  /* 深色产品瓷砖：真实近黑，不用渐变 */
+  .tile-dark {
+    @apply rounded-[18px] bg-tile text-white;
   }
 
   /* 页面标题区：标题 + 说明 + 右侧操作 */
@@ -178,44 +210,58 @@ textarea:focus-visible {
   }
 
   .page-title {
-    @apply text-[28px] leading-tight font-semibold tracking-[-0.02em] sm:text-[32px];
+    @apply text-[30px] leading-[1.1] font-semibold tracking-[-0.022em];
   }
 
   .page-desc {
-    @apply mt-1.5 max-w-2xl text-sm leading-6 text-neutral-500 dark:text-neutral-400;
+    @apply mt-2 max-w-2xl text-[15px] leading-7 text-ink-muted;
   }
 
-  /* 小标签 */
+  /* 小标签：米白胶囊，仅作信息补充 */
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-black/[0.06] bg-black/[0.03] px-2.5 py-1 text-[11px] leading-none text-neutral-600 dark:border-white/10 dark:bg-white/[0.06] dark:text-neutral-300;
+    @apply inline-flex items-center gap-1 rounded-full bg-parchment px-2.5 py-1 text-[11px] leading-none text-ink-muted;
   }
 
   /* 深色代码块，文档与示例共用 */
   .code-block {
-    @apply overflow-x-auto rounded-2xl bg-[#0b0d12] px-4 py-3.5 font-mono text-[12.5px] leading-6 text-neutral-100 dark:bg-black/60;
+    @apply overflow-x-auto rounded-[18px] bg-black px-4 py-3.5 font-mono text-[12.5px] leading-6 text-neutral-100;
   }
 
   /* 空态容器：居中、虚线描边 */
   .empty-state {
-    @apply flex min-h-[280px] flex-col items-center justify-center rounded-[22px] border border-dashed border-black/10 bg-white/50 px-6 text-center dark:border-white/12 dark:bg-white/[0.03];
-  }
-
-  /* 品牌渐变文字 */
-  .gradient-text {
-    background: var(--gradient-brand);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* 首页光晕装饰，需配合 relative 容器 */
-  .hero-glow {
-    @apply pointer-events-none absolute rounded-full bg-brand/20 blur-[110px];
+    @apply flex min-h-[280px] flex-col items-center justify-center rounded-[18px] border border-dashed border-hairline bg-parchment px-6 text-center;
   }
 
   /* 小节标题 */
   .section-title {
-    @apply text-[20px] font-semibold tracking-[-0.01em] sm:text-[22px];
+    @apply text-[24px] leading-tight font-semibold tracking-[-0.018em];
+  }
+
+  /* 正文链接：Action Blue 内联文本 */
+  .text-link {
+    @apply font-normal text-brand transition hover:text-brand-deep hover:underline;
+  }
+}
+
+/* 大屏排版阶梯：标题 40/34、正文 17、按钮 17，与 Apple 令牌一致 */
+@media (min-width: 640px) {
+  .page-title {
+    font-size: 40px;
+  }
+
+  .page-desc {
+    font-size: 17px;
+  }
+
+  .section-title {
+    font-size: 34px;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-on-dark,
+  .btn-light {
+    font-size: 17px;
   }
 }
 
@@ -253,7 +299,7 @@ textarea:focus-visible {
 
 /* 自定义提示与确认弹窗动画 */
 .toast-enter {
-  animation: toast-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.08);
+  animation: toast-in 0.24s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .toast-progress {
@@ -266,13 +312,13 @@ textarea:focus-visible {
 }
 
 .confirm-panel {
-  animation: confirm-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.08);
+  animation: confirm-in 0.24s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-10px) scale(0.98);
+    transform: translateY(-8px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -301,7 +347,7 @@ textarea:focus-visible {
 @keyframes confirm-in {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
+    transform: translateY(12px) scale(0.98);
   }
   to {
     opacity: 1;

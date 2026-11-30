@@ -84,7 +84,7 @@ export function DownloadButton({
         aria-label={ariaLabel}
         className={`${
           variant === "ghost"
-            ? "inline-flex min-h-9 min-w-[92px] items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-white/80 px-3 py-1.5 text-xs font-medium text-neutral-700 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition duration-200 hover:border-brand/30 hover:bg-white hover:text-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            ? "inline-flex min-h-9 min-w-[92px] items-center justify-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-[12px] leading-none text-ink transition duration-200 hover:border-neutral-400 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50"
             : "btn-primary"
         } ${className}`}
       >

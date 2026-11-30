@@ -28,7 +28,7 @@ export function AppIcon({
         width={size}
         height={size}
         unoptimized
-        className="shrink-0 border border-black/[0.06] bg-white object-cover dark:border-white/10"
+        className="shrink-0 border border-hairline bg-white object-cover"
         style={{ width: size, height: size, borderRadius: radius }}
       />
     );
@@ -37,7 +37,7 @@ export function AppIcon({
   return (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center bg-gradient-to-br from-brand to-[#5b83ff] font-semibold text-white shadow-[0_8px_18px_-10px_rgba(30,81,238,0.9)]"
+      className="grid shrink-0 place-items-center bg-brand font-semibold text-white"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4), borderRadius: radius }}
     >
       {name.trim().charAt(0).toUpperCase() || "A"}
@@ -56,7 +56,7 @@ function formatShortDate(value: string): string {
 }
 
 /**
- * 应用卡片，用于应用墙网格。
+ * 应用卡片：Apple 商店网格卡（18px 圆角、发丝线、无投影）。
  * @param props.app 应用卡片数据
  * @param props.showReleaseDate 是否展示版本发布时间，首页用于说明排序依据
  * @returns 卡片链接
@@ -65,15 +65,15 @@ export function AppCard({ app, showReleaseDate = false }: { app: AppCardDto; sho
   return (
     <Link
       href={`/apps/${app.slug}`}
-      className="group flex h-full flex-col gap-3 rounded-[22px] border border-black/[0.06] bg-white/85 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_18px_40px_-28px_rgba(30,81,238,0.65)] dark:border-white/10 dark:bg-[#1c1c1e]/85 dark:hover:border-brand/40"
+      className="group flex h-full flex-col gap-3 rounded-[18px] border border-hairline bg-white p-5 transition duration-300 hover:border-neutral-400"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3.5">
         <AppIcon name={app.name} iconUrl={app.iconUrl} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-[15px] font-semibold tracking-tight">{app.name}</h3>
+            <h3 className="truncate text-[15px] font-semibold tracking-[-0.01em]">{app.name}</h3>
             {app.pinned ? (
-              <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+              <span className="shrink-0 rounded-full bg-parchment px-2 py-0.5 text-[10px] font-medium text-ink-muted">
                 置顶
               </span>
             ) : null}
@@ -84,11 +84,11 @@ export function AppCard({ app, showReleaseDate = false }: { app: AppCardDto; sho
               <>
                 <span
                   aria-hidden
-                  className="grid size-4 shrink-0 place-items-center rounded-full bg-neutral-100 text-[9px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
+                  className="grid size-4 shrink-0 place-items-center rounded-full bg-parchment text-[9px] font-semibold text-ink-muted"
                 >
                   {(app.developer.displayName || app.developer.username).trim().charAt(0).toUpperCase()}
                 </span>
-                <span className="truncate text-neutral-500 dark:text-neutral-400">
+                <span className="truncate text-ink-muted">
                   {app.developer.displayName || app.developer.username}
                 </span>
               </>
@@ -112,36 +112,30 @@ export function AppCard({ app, showReleaseDate = false }: { app: AppCardDto; sho
             )}
           </div>
           {/* 固定预留两行简介高度，保证不同卡片下方的标签与底栏对齐 */}
-          <p className="mt-1 line-clamp-2 min-h-[40px] text-[13px] leading-5 text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1.5 line-clamp-2 min-h-[38px] text-[12px] leading-[19px] text-ink-muted">
             {app.summary}
           </p>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            app.section.mode === "WEB"
-              ? "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
-              : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-          }`}
-        >
+        <span className="rounded-full bg-parchment px-2.5 py-1 text-[11px] leading-none text-ink">
           {app.section.name}
         </span>
-        <span className="rounded-full bg-black/[0.04] px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300">
+        <span className="rounded-full px-2.5 py-1 text-[11px] leading-none text-ink-muted">
           {app.category}
         </span>
         {app.tags.slice(0, 2).map((tag) => (
           <span
             key={tag}
-            className="rounded-full border border-black/[0.06] px-2 py-0.5 text-[11px] text-neutral-500 dark:border-white/10 dark:text-neutral-400"
+            className="rounded-full border border-hairline px-2.5 py-1 text-[11px] leading-none text-ink-muted"
           >
             {tag}
           </span>
         ))}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-black/[0.05] pt-3 text-[11px] text-neutral-500 dark:border-white/[0.08] dark:text-neutral-400">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-ink-muted">
         <span className="truncate tabular-nums">
           {app.currentVersion
             ? `v${app.currentVersion.versionName}${

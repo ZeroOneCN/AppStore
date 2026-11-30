@@ -23,46 +23,46 @@ const GROUPS = [
 ];
 
 /**
- * 前台页脚：品牌说明与链接分组。
+ * 前台页脚：Apple 式米白瓷砖收尾，12px 细字与发丝线分隔。
  * @returns 页脚结构
  */
 export async function SiteFooter() {
   const { siteName } = await getSiteSettings();
 
   return (
-    <footer className="mt-16 border-t border-black/[0.06] py-10 dark:border-white/10">
-      <div className="page-shell grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <BrandLogo size={28} />
-            <span className="text-sm font-semibold tracking-tight">{siteName}</span>
+    <footer className="mt-20 border-t border-hairline bg-parchment">
+      <div className="page-shell py-12">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+          <div>
+            <div className="flex items-center gap-2">
+              <BrandLogo size={24} />
+              <span className="text-[13px] font-semibold tracking-[-0.01em]">{siteName}</span>
+            </div>
+            <p className="mt-3 max-w-sm text-[12px] leading-6 text-ink-muted">
+              自建应用分发中心：托管 Android 安装包与网页作品，提供版本管理、签名下载与客户端更新检查能力。
+            </p>
           </div>
-          <p className="mt-3 max-w-sm text-xs leading-6 text-neutral-500 dark:text-neutral-400">
-            自建应用分发中心：托管 Android 安装包与网页作品，提供版本管理、签名下载与客户端更新检查能力。
-          </p>
+
+          {GROUPS.map((group) => (
+            <div key={group.title}>
+              <p className="text-[12px] font-semibold tracking-[0.01em] text-ink">{group.title}</p>
+              <ul className="mt-3 space-y-2.5 text-[12px] text-ink-muted">
+                {group.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="transition hover:text-ink">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
-        {GROUPS.map((group) => (
-          <div key={group.title}>
-            <p className="text-xs font-semibold tracking-wide text-neutral-900 dark:text-neutral-100">
-              {group.title}
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-neutral-500 dark:text-neutral-400">
-              {group.links.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="transition hover:text-brand">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      <div className="page-shell mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.05] pt-5 text-[11px] text-neutral-400 dark:border-white/[0.08]">
-        <span>© {siteName}</span>
-        <span>数据存储在自建服务器上</span>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-5 text-[11px] text-ink-muted">
+          <span>© {siteName}</span>
+          <span>数据存储在自建服务器上</span>
+        </div>
       </div>
     </footer>
   );

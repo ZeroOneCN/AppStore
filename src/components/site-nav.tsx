@@ -11,14 +11,14 @@ const NAV_ITEMS = [
 ];
 
 /**
- * 前台主导航，按当前路径高亮。
+ * 前台主导航，按当前路径高亮；Apple 全局导航使用 12px 细字与宽松行距。
  * @returns 导航链接
  */
 export function SiteNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex items-center gap-1 overflow-x-auto text-[13px]" aria-label="主导航">
+    <nav className="flex items-center gap-6 overflow-x-auto text-[12px] leading-none" aria-label="主导航">
       {NAV_ITEMS.map((item) => {
         const active = item.exact
           ? pathname === item.href
@@ -27,10 +27,9 @@ export function SiteNav() {
           <Link
             key={item.href}
             href={item.href}
-            className={`shrink-0 rounded-full px-3 py-1.5 whitespace-nowrap transition ${
-              active
-                ? "bg-brand/10 font-medium text-brand"
-                : "text-neutral-600 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:bg-white/10"
+            aria-current={active ? "page" : undefined}
+            className={`shrink-0 whitespace-nowrap transition ${
+              active ? "font-medium text-ink" : "text-ink/80 hover:text-ink"
             }`}
           >
             {item.label}
