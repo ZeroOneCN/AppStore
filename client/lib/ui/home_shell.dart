@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../data/update_repository.dart';
 import '../services/update_scanner.dart';
+import 'pages/category_page.dart';
 import 'pages/download_install_page.dart';
 import 'pages/home_page.dart';
-import 'pages/settings_page.dart';
+import 'pages/mine_page.dart';
+import 'pages/rank_page.dart';
 import 'pages/updates_page.dart';
 
-/// 主框架：底部导航承载应用墙、更新与设置，并在启动与回到前台时检测全部更新。
+/// 主框架：底部导航承载推荐、排行、分类、更新与我的，并在启动与回到前台时检测全部更新。
 class HomeShell extends StatefulWidget {
   /// 创建主框架。
   const HomeShell({super.key});
@@ -144,12 +146,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  /// 切换底部标签：0 推荐、1 排行、2 分类、3 更新、4 我的。
+  void _openTab(int index) => setState(() => _index = index);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [HomePage(), UpdatesPage(), SettingsPage()],
+        children: [
+          HomePage(onOpenTab: _openTab),
+          const RankPage(),
+          const CategoryPage(),
+          const UpdatesPage(),
+          MinePage(onOpenUpdates: () => _openTab(3)),
+        ],
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
@@ -165,13 +176,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           builder: (context, count, _) {
             return NavigationBar(
               selectedIndex: _index,
-              onDestinationSelected: (index) =>
-                  setState(() => _index = index),
+              onDestinationSelected: _openTab,
               destinations: [
                 const NavigationDestination(
-                  icon: Icon(Icons.apps_rounded),
-                  selectedIcon: Icon(Icons.apps_rounded),
-                  label: '应用',
+                  icon: Icon(Icons.explore_outlined),
+                  selectedIcon: Icon(Icons.explore_rounded),
+                  label: '推荐',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.leaderboard_outlined),
+                  selectedIcon: Icon(Icons.leaderboard_rounded),
+                  label: '排行',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.grid_view_outlined),
+                  selectedIcon: Icon(Icons.grid_view_rounded),
+                  label: '分类',
                 ),
                 NavigationDestination(
                   icon: _UpdateBadge(
@@ -185,9 +205,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   label: '更新',
                 ),
                 const NavigationDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings_rounded),
-                  label: '设置',
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: '我的',
                 ),
               ],
             );

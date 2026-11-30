@@ -1,40 +1,42 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
-import '../widgets/app_card.dart';
+import '../widgets/app_grid_item.dart';
+import '../widgets/app_tile.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/feature_carousel.dart';
+import '../widgets/section_header.dart';
+import '../widgets/sort_menu.dart';
 import '../widgets/state_views.dart';
-import 'app_detail_page.dart';
+import 'search_page.dart';
 
-/// 应用墙首页：搜索、类型/分类筛选、排序与单列应用列表。
+/// 推荐首页：搜索入口、分区切换、焦点轮播、精品推荐、热门榜单与最近更新。
 class HomePage extends StatefulWidget {
-  /// 创建首页。
-  const HomePage({super.key});
+  /// 创建推荐首页。
+  const HomePage({super.key, required this.onOpenTab});
+
+  /// 切换底部标签回调：0 推荐、1 排行、2 分类、3 更新、4 我的。
+  final ValueChanged<int> onOpenTab;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  final TextEditingController _searchController = TextEditingController();
-  Timer? _debounce;
-
-  List<AppSummary> _apps = const [];
-  List<String> _categories = const [];
-  List<AppSection> _sections = const [
+  /// 分区接口不可用时使用的兜底分区。
+  static const List<AppSection> _fallbackSections = [
     AppSection(key: 'ANDROID', name: 'Android', mode: 'RELEASE'),
     AppSection(key: 'WEB', name: '网页作品', mode: 'WEB'),
   ];
-  bool _sectionsLoaded = false;
+
+  List<AppSummary> _apps = const [];
+  List<AppSection> _sections = _fallbackSections;
   bool _loading = true;
   String? _error;
-  String _type = '';
-  String _category = '';
+  String? _sectionKey;
   String _sort = 'recent';
 
   @override
@@ -47,17 +49,15 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     AppConfig.instance.removeListener(_onConfigChanged);
-    _debounce?.cancel();
-    _searchController.dispose();
     super.dispose();
   }
 
-  /// 基地址变更后重新加载应用列表。
+  /// 基地址变更后重新拉取应用与分区。
   void _onConfigChanged() {
     if (mounted) _load();
   }
 
-  /// 拉取应用列表，首次加载时同时收集分类选项。
+  /// 拉取全部公开应用与分区；筛选与排序都在本地完成，切页不再请求。
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -65,44 +65,25 @@ class _HomePageState extends State<HomePage> {
     });
 
     try {
-      final apps = await AppRepository.instance.listApps(
-        q: _searchController.text,
-        type: _type.isEmpty ? null : _type,
-        category: _category.isEmpty ? null : _category,
-        sort: _sort,
-      );
+      final apps = await AppRepository.instance.listApps();
 
-      List<String>? categories;
-      if (_categories.isEmpty) {
-        final all = await AppRepository.instance.listApps();
-        categories =
-            all
-                .map((item) => item.category)
-                .where((item) => item.isNotEmpty)
-                .toSet()
-                .toList()
-              ..sort();
-      }
-
-      // 分区由后台动态维护，加载成功后替换默认的 Android / 网页作品
       List<AppSection>? sections;
-      if (!_sectionsLoaded) {
-        try {
-          final fetched = await AppRepository.instance.listSections();
-          if (fetched.isNotEmpty) sections = fetched;
-        } catch (_) {
-          // 分区接口失败时沿用默认分区，不影响应用列表展示
-        }
+      try {
+        final fetched = await AppRepository.instance.listSections();
+        if (fetched.isNotEmpty) sections = fetched;
+      } catch (_) {
+        // 分区接口失败时沿用兜底分区，不影响应用展示
       }
 
       if (!mounted) return;
       setState(() {
         _apps = apps;
+        if (sections != null) _sections = sections;
         _loading = false;
-        if (categories != null) _categories = categories;
-        if (sections != null) {
-          _sections = sections;
-          _sectionsLoaded = true;
+        // 分区被后台删除后回到推荐页，避免停留在空分区
+        if (_sectionKey != null &&
+            !_sections.any((item) => item.key == _sectionKey)) {
+          _sectionKey = null;
         }
       });
     } on ApiException catch (error) {
@@ -120,115 +101,185 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// 搜索输入防抖，350 毫秒后发起请求。
-  void _onSearchChanged(String value) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), _load);
+  /// 按当前排序方式返回新列表：最近更新、下载最多、名称排序。
+  List<AppSummary> _sorted(Iterable<AppSummary> source) {
+    final list = List<AppSummary>.from(source);
+    switch (_sort) {
+      case 'downloads':
+        list.sort((a, b) => b.downloadCount.compareTo(a.downloadCount));
+      case 'name':
+        list.sort((a, b) => a.name.compareTo(b.name));
+      default:
+        list.sort((a, b) => _publishedAt(b).compareTo(_publishedAt(a)));
+    }
+    return list;
+  }
+
+  /// 取版本发布时间，缺失时回退到应用更新时间。
+  String _publishedAt(AppSummary app) {
+    final published = app.currentVersion?.publishedAt;
+    if (published != null && published.isNotEmpty) return published;
+    return app.updatedAt ?? '';
+  }
+
+  /// 轮播数据：置顶应用优先，其余按下载量补齐，最多 4 张。
+  List<AppSummary> get _featured {
+    final pinned = _sorted(_apps.where((app) => app.pinned));
+    final rest = _sorted(_apps.where((app) => !app.pinned));
+    return [...pinned, ...rest].take(4).toList(growable: false);
+  }
+
+  /// 精品推荐：置顶优先，其余按下载量排序，最多 9 个。
+  List<AppSummary> get _curated {
+    final pinned = _sorted(_apps.where((app) => app.pinned));
+    final rest = List<AppSummary>.from(_apps.where((app) => !app.pinned))
+      ..sort((a, b) => b.downloadCount.compareTo(a.downloadCount));
+    return [...pinned, ...rest].take(9).toList(growable: false);
+  }
+
+  /// 热门榜单：按下载量取前 5 个应用。
+  List<AppSummary> get _hottest {
+    final list = List<AppSummary>.from(_apps)
+      ..sort((a, b) => b.downloadCount.compareTo(a.downloadCount));
+    return list.take(5).toList(growable: false);
+  }
+
+  /// 打开搜索页。
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const SearchPage()),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [BrandMark(size: 26), SizedBox(width: 10), Text('应用仓库')],
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _buildTopBar(),
+            _buildSectionTabs(),
+            if (_loading) const LinearProgressIndicator(minHeight: 2),
+            Expanded(child: _buildContent()),
+          ],
         ),
-        actions: [
-          PopupMenuButton<String>(
-            initialValue: _sort,
-            icon: const Icon(Icons.sort_rounded),
-            tooltip: '排序方式',
-            onSelected: (value) {
-              setState(() => _sort = value);
-              _load();
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'recent', child: Text('最近更新')),
-              PopupMenuItem(value: 'name', child: Text('按名称')),
-              PopupMenuItem(value: 'downloads', child: Text('下载最多')),
-            ],
+      ),
+    );
+  }
+
+  /// 顶部栏：品牌标志、搜索入口与刷新按钮。
+  Widget _buildTopBar() {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+      child: Row(
+        children: [
+          const BrandMark(size: 26),
+          const SizedBox(width: 8),
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: _openSearch,
+              child: Container(
+                height: 37,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '搜索应用、网页作品',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           IconButton(
             onPressed: _load,
             icon: const Icon(Icons.refresh_rounded),
             tooltip: '刷新',
+            visualDensity: VisualDensity.compact,
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: '搜索应用名称或简介',
-                prefixIcon: Icon(Icons.search_rounded, size: 20),
-              ),
-            ),
-          ),
-          _ChipRow(
-            children: [
-              _FilterChip(
-                label: '全部',
-                selected: _type.isEmpty,
-                onSelected: () {
-                  setState(() => _type = '');
-                  _load();
-                },
-              ),
-              ..._sections.map(
-                (section) => _FilterChip(
-                  label: section.name,
-                  selected: _type == section.key,
-                  onSelected: () {
-                    setState(
-                      () => _type = _type == section.key ? '' : section.key,
-                    );
-                    _load();
-                  },
-                ),
-              ),
-            ],
-          ),
-          if (_categories.isNotEmpty)
-            _ChipRow(
-              children: [
-                _FilterChip(
-                  label: '全部分类',
-                  selected: _category.isEmpty,
-                  onSelected: () {
-                    setState(() => _category = '');
-                    _load();
-                  },
-                ),
-                ..._categories.map(
-                  (category) => _FilterChip(
-                    label: category,
-                    selected: _category == category,
-                    onSelected: () {
-                      setState(
-                        () => _category = _category == category ? '' : category,
-                      );
-                      _load();
-                    },
-                  ),
-                ),
-              ],
-            ),
-          if (_loading) const LinearProgressIndicator(minHeight: 2),
-          Expanded(child: _buildContent(theme)),
         ],
       ),
     );
   }
 
-  /// 根据加载状态、错误与数据量构建主体区域。
-  Widget _buildContent(ThemeData theme) {
+  /// 分区标签：推荐 + 后台维护的分区。
+  Widget _buildSectionTabs() {
+    final scheme = Theme.of(context).colorScheme;
+    final items = <({String? key, String label})>[
+      (key: null, label: '推荐'),
+      for (final section in _sections) (key: section.key, label: section.name),
+    ];
+
+    return SizedBox(
+      height: 42,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: items.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 18),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final selected = _sectionKey == item.key;
+          return InkWell(
+            onTap: () => setState(() => _sectionKey = item.key),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  item.label,
+                  style: TextStyle(
+                    fontSize: selected ? 15.5 : 14,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: selected ? 16 : 0,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// 按加载状态与当前分区构建主体。
+  Widget _buildContent() {
     if (_loading && _apps.isEmpty) {
       return const LoadingView(message: '正在加载应用…');
     }
@@ -243,12 +294,10 @@ class _HomePageState extends State<HomePage> {
             physics: const AlwaysScrollableScrollPhysics(),
             child: SizedBox(
               height: constraints.maxHeight,
-              child: EmptyView(
-                title: '没有找到应用',
-                subtitle: _searchController.text.isEmpty
-                    ? '等待管理员发布应用'
-                    : '试试更换关键词或筛选条件',
-                icon: Icons.search_off_rounded,
+              child: const EmptyView(
+                title: '还没有上架的应用',
+                subtitle: '等待管理员在后台发布作品',
+                icon: Icons.apps_rounded,
               ),
             ),
           ),
@@ -258,82 +307,262 @@ class _HomePageState extends State<HomePage> {
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: _apps.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final app = _apps[index];
-          return AppWallCard(
-            app: app,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      AppDetailPage(slug: app.slug, initialName: app.name),
-                ),
-              );
-            },
-          );
-        },
+      child: _sectionKey == null ? _buildRecommend() : _buildSectionList(),
+    );
+  }
+
+  /// 推荐主页：轮播、快捷入口、精品推荐、热门榜单与最近更新。
+  Widget _buildRecommend() {
+    final featured = _featured;
+    final curated = _curated;
+    final hottest = _hottest;
+    final latest = _sorted(_apps);
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      children: [
+        if (featured.isNotEmpty) ...[
+          FeatureCarousel(apps: featured),
+          const SizedBox(height: 16),
+        ],
+        _buildQuickEntries(),
+        const SizedBox(height: 20),
+        SectionHeader(
+          title: '精品推荐',
+          subtitle: '共 ${curated.length} 款精选作品',
+        ),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          mainAxisSpacing: 2,
+          crossAxisSpacing: 2,
+          childAspectRatio: 0.78,
+          children: [
+            for (final app in curated) AppGridItem(app: app),
+          ],
+        ),
+        if (hottest.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          SectionHeader(
+            title: '热门榜单',
+            subtitle: '按累计下载量排序',
+            trailing: TextButton(
+              onPressed: () => widget.onOpenTab(1),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 28),
+                textStyle: const TextStyle(fontSize: 12),
+              ),
+              child: const Text('完整榜单'),
+            ),
+          ),
+          for (var i = 0; i < hottest.length; i++) ...[
+            AppTile(app: hottest[i], rank: i + 1),
+            if (i != hottest.length - 1) const SizedBox(height: 8),
+          ],
+        ],
+        const SizedBox(height: 20),
+        SectionHeader(
+          title: '最近更新',
+          subtitle: '共 ${latest.length} 款 · 按发布时间排序',
+        ),
+        for (var i = 0; i < latest.length; i++) ...[
+          AppTile(app: latest[i]),
+          if (i != latest.length - 1) const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 18),
+        Center(
+          child: Text(
+            '已展示全部 ${_apps.length} 款作品',
+            style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 金刚区：排行榜、分类、更新与网页作品的快捷入口。
+  Widget _buildQuickEntries() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final webSections = _sections.where((item) => item.isWeb).toList();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.4),
+        ),
       ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _QuickEntry(
+              icon: Icons.leaderboard_rounded,
+              label: '排行榜',
+              onTap: () => widget.onOpenTab(1),
+            ),
+          ),
+          Expanded(
+            child: _QuickEntry(
+              icon: Icons.grid_view_rounded,
+              label: '分类',
+              onTap: () => widget.onOpenTab(2),
+            ),
+          ),
+          Expanded(
+            child: _QuickEntry(
+              icon: Icons.system_update_alt_rounded,
+              label: '更新',
+              onTap: () => widget.onOpenTab(3),
+            ),
+          ),
+          Expanded(
+            child: _QuickEntry(
+              icon: webSections.isEmpty
+                  ? Icons.person_rounded
+                  : Icons.public_rounded,
+              label: webSections.isEmpty ? '我的' : webSections.first.name,
+              onTap: () {
+                if (webSections.isEmpty) {
+                  widget.onOpenTab(4);
+                  return;
+                }
+                setState(() => _sectionKey = webSections.first.key);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 分区列表：分区内应用按当前排序展示。
+  Widget _buildSectionList() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final apps = _sorted(
+      _apps.where((app) => app.section.key == _sectionKey),
+    );
+    var name = '全部应用';
+    for (final item in _sections) {
+      if (item.key == _sectionKey) {
+        name = item.name;
+        break;
+      }
+    }
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+      children: [
+        Row(
+          children: [
+            Text(
+              name,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '共 ${apps.length} 款',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.outline,
+              ),
+            ),
+            const Spacer(),
+            SortMenu(
+              value: _sort,
+              onChanged: (value) => setState(() => _sort = value),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (apps.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 60),
+            child: EmptyView(
+              title: '该分区暂无应用',
+              subtitle: '试试切换到其他分区',
+              icon: Icons.inbox_outlined,
+            ),
+          )
+        else
+          for (var i = 0; i < apps.length; i++) ...[
+            AppTile(app: apps[i]),
+            if (i != apps.length - 1) const SizedBox(height: 8),
+          ],
+        if (apps.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Center(
+            child: Text(
+              '已展示 ${apps.length} 款作品',
+              style: TextStyle(fontSize: 11, color: scheme.outline),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
 
-/// 横向滚动的筛选行。
-class _ChipRow extends StatelessWidget {
-  const _ChipRow({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 38,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: children.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) => Center(child: children[index]),
-      ),
-    );
-  }
-}
-
-/// 紧凑的筛选标签。
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
+/// 金刚区单项：圆角浅色图标 + 文案。
+class _QuickEntry extends StatelessWidget {
+  const _QuickEntry({
+    required this.icon,
     required this.label,
-    required this.selected,
-    required this.onSelected,
+    required this.onTap,
   });
 
+  final IconData icon;
   final String label;
-  final bool selected;
-  final VoidCallback onSelected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onSelected(),
-      showCheckmark: false,
-      selectedColor: scheme.primary,
-      backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-      side: BorderSide.none,
-      shape: const StadiumBorder(),
-      labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: selected ? Colors.white : scheme.onSurfaceVariant,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, size: 21, color: scheme.primary),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontSize: 11.5,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 }

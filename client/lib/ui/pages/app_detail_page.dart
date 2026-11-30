@@ -7,6 +7,7 @@ import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../services/install_service.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
 import 'download_install_page.dart';
 
@@ -306,7 +307,6 @@ class _AppDetailPageState extends State<AppDetailPage> {
     if (detail == null) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final app = detail.app;
     final release = detail.currentRelease;
 
     return RefreshIndicator(
@@ -315,191 +315,240 @@ class _AppDetailPageState extends State<AppDetailPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
         children: [
-          // 头部信息居中展示，贴近 iOS 应用详情页
-          Column(
-            children: [
-              AppIcon(name: app.name, iconUrl: app.iconUrl, size: 84),
-              const SizedBox(height: 14),
-              Text(
-                app.name,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.person_outline_rounded,
-                    size: 15,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      app.developer?.label ?? '平台官方',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  _Badge(
-                    text: app.section.name,
-                    color: app.isWeb
-                        ? const Color(0xFF0284C7)
-                        : const Color(0xFF059669),
-                  ),
-                  _Badge(text: app.category, color: theme.colorScheme.primary),
-                  if (app.pinned)
-                    _Badge(text: '置顶', color: const Color(0xFFD97706)),
-                  ...app.tags.map(
-                    (tag) => _Badge(
-                      text: tag,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                app.summary,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '更新于 ${formatDateTime(app.currentVersion?.publishedAt ?? app.updatedAt)} · ${app.downloadCount} 次下载',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+          _buildHeader(detail, release),
+          const SizedBox(height: 16),
           _buildActionCard(detail, release),
           if (detail.description.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            _Section(
-              title: '应用介绍',
-              child: Text(
-                detail.description,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
-              ),
+            const SizedBox(height: 22),
+            const SectionHeader(title: '应用介绍'),
+            Text(
+              detail.description,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
             ),
           ],
           if (detail.screenshots.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            _Section(
-              title: '截图',
-              child: SizedBox(
-                height: 240,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: detail.screenshots.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final url = AppConfig.instance
-                        .resolve(detail.screenshots[index])
-                        .toString();
-                    return GestureDetector(
-                      onTap: () => _showScreenshot(detail.screenshots, index),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Image.network(
-                          url,
+            const SizedBox(height: 22),
+            const SectionHeader(title: '截图'),
+            SizedBox(
+              height: 240,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: detail.screenshots.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final url = AppConfig.instance
+                      .resolve(detail.screenshots[index])
+                      .toString();
+                  return GestureDetector(
+                    onTap: () => _showScreenshot(detail.screenshots, index),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.network(
+                        url,
+                        width: 132,
+                        height: 240,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
                           width: 132,
-                          height: 240,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                width: 132,
-                                alignment: Alignment.center,
-                                color:
-                                    theme.colorScheme.surfaceContainerHighest,
-                                child: const Icon(Icons.broken_image_outlined),
-                              ),
+                          alignment: Alignment.center,
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          child: const Icon(Icons.broken_image_outlined),
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
           if (release != null && release.changelog.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            _Section(
-              title: '更新日志 · v${release.versionName}',
-              child: Text(
-                release.changelog,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
-              ),
+            const SizedBox(height: 22),
+            SectionHeader(title: '更新日志 · v${release.versionName}'),
+            Text(
+              release.changelog,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
             ),
           ],
           if (_releases.length > 1) ...[
-            const SizedBox(height: 20),
-            _Section(
+            const SizedBox(height: 22),
+            SectionHeader(
               title: '历史版本',
-              child: Column(
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '点击任意版本查看更新日志、截图与包信息',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.outline,
+              subtitle: '共 ${_releases.length} 个版本',
+            ),
+            Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '点击任意版本查看更新日志、截图与包信息',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final item in _releases)
+                  InkWell(
+                    onTap: () => _showVersionDetail(detail, item),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'v${item.versionName}（${item.versionCode}）',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                          Text(
+                            formatDateTime(item.publishedAt),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.outline,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: theme.colorScheme.outline,
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  for (final item in _releases)
-                    InkWell(
-                      onTap: () => _showVersionDetail(detail, item),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'v${item.versionName}（${item.versionCode}）',
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ),
-                            Text(
-                              formatDateTime(item.publishedAt),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: theme.colorScheme.outline,
-                            ),
-                          ],
-                        ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 应用头部：图标、名称、开发者、版本信息、标签与简介，采用商店式左对齐布局。
+  ///
+  /// [detail] 为应用详情，[release] 为当前可下载版本，用于展示版本与包大小。
+  Widget _buildHeader(AppDetail detail, ReleaseInfo? release) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final app = detail.app;
+    final sizeText = (release != null && release.fileSize > 0)
+        ? formatBytes(release.fileSize)
+        : null;
+    final meta = <String>[
+      if (release != null) 'v${release.versionName}',
+      ?sizeText,
+      '${formatCount(app.downloadCount)}次下载',
+    ];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppIcon(name: app.name, iconUrl: app.iconUrl, size: 72),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      app.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.person_outline_rounded,
+                          size: 14,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
+                            app.developer?.label ?? '平台官方',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      meta.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10.5,
+                        color: scheme.outline,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '更新于 ${formatDateTime(app.currentVersion?.publishedAt ?? app.updatedAt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10.5,
+                        color: scheme.outline,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (app.category.isNotEmpty || app.pinned || app.tags.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _Badge(
+                  text: app.section.name,
+                  color: app.isWeb
+                      ? const Color(0xFF0284C7)
+                      : const Color(0xFF059669),
+                ),
+                if (app.category.isNotEmpty)
+                  _Badge(text: app.category, color: scheme.primary),
+                if (app.pinned)
+                  _Badge(text: '置顶', color: const Color(0xFFD97706)),
+                ...app.tags.map(
+                  (tag) => _Badge(text: tag, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ],
+          if (app.summary.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              app.summary,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.5,
               ),
             ),
           ],
@@ -552,21 +601,6 @@ class _AppDetailPageState extends State<AppDetailPage> {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '当前版本 v${release.versionName}',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${formatBytes(release.fileSize)}'
-                        '${release.minSdk != null ? ' · 最低 Android API ${release.minSdk}' : ''}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.outline,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
@@ -577,46 +611,31 @@ class _AppDetailPageState extends State<AppDetailPage> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'SHA-256',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.outline,
-                        ),
-                      ),
-                      SelectableText(
-                        release.sha256,
+                        release.minSdk != null
+                            ? '最低 Android API ${release.minSdk} · 安装前会校验 SHA-256'
+                            : '安装前会校验 SHA-256，下载支持断点续传',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          fontFamily: 'monospace',
                           color: theme.colorScheme.outline,
                         ),
                       ),
+                      if (release.sha256.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'SHA-256',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.outline,
+                          ),
+                        ),
+                        SelectableText(
+                          release.sha256,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontFamily: 'monospace',
+                            color: theme.colorScheme.outline,
+                          ),
+                        ),
+                      ],
                     ],
                   )),
-    );
-  }
-}
-
-/// 带标题的内容区块。
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        child,
-      ],
     );
   }
 }
