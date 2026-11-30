@@ -185,6 +185,8 @@ model AnalyticsEvent {
   appId       String?
   /// 关联版本；页面浏览为空
   releaseId   String?
+  /// 本次下载实际传输的字节数，用于流量统计
+  bytes       Int      @default(0)
   /// 页面路径或来源页面
   path        String   @default("")
   /// 渠道标识，取自 ?from= 或 UTM 参数

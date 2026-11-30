@@ -26,6 +26,17 @@ String formatDateTime(String? iso) {
   return '${local.year}/${two(local.month)}/${two(local.day)} ${two(local.hour)}:${two(local.minute)}';
 }
 
+/// 将下载量等计数格式化为易读文本：一万以上折算为「万」。
+///
+/// 例如 `980` 返回 `980`，`12345` 返回 `1.2 万`，非法负数按 0 处理。
+String formatCount(int value) {
+  if (value <= 0) return '0';
+  if (value < 10000) return '$value';
+  final wan = value / 10000;
+  final digits = wan >= 100 ? 0 : 1;
+  return '${wan.toStringAsFixed(digits)} 万';
+}
+
 /// 将下载进度换算为百分比文本。
 String formatPercent(int received, int total) {
   if (total <= 0) return '—';
