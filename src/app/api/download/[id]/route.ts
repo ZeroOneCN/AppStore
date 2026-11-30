@@ -249,6 +249,8 @@ export async function GET(
         request,
         appId: release.appId,
         releaseId: release.id,
+        // 完整下载按安装包实际大小计入流量，断点续传补传不重复计数
+        bytes: size,
         referer: request.headers.get("referer"),
       });
     }

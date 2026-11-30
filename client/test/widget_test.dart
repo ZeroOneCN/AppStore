@@ -19,6 +19,17 @@ void main() {
     });
   });
 
+  group('formatCount', () {
+    test('一万以上折算为万并保留一位小数', () {
+      expect(formatCount(0), '0');
+      expect(formatCount(-5), '0');
+      expect(formatCount(980), '980');
+      expect(formatCount(10000), '1.0 万');
+      expect(formatCount(12345), '1.2 万');
+      expect(formatCount(1234567), '123 万');
+    });
+  });
+
   group('formatPercent', () {
     test('按总量换算百分比', () {
       expect(formatPercent(0, 0), '—');
