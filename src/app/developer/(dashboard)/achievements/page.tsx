@@ -34,11 +34,11 @@ export default function DeveloperAchievementsPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-black/[0.06] dark:bg-white/10" />
-          <div className="h-24 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-10 w-40 rounded-xl bg-parchment" />
+          <div className="h-24 rounded-[18px] bg-parchment" />
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-40 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+              <div key={index} className="h-40 rounded-[18px] bg-parchment" />
             ))}
           </div>
         </div>

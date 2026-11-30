@@ -64,7 +64,7 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettingsValues })
     <form onSubmit={handleSubmit} className="surface w-full space-y-4 p-6">
       <div>
         <h2 className="text-sm font-semibold">站点设置</h2>
-        <p className="mt-1 text-xs text-neutral-500">这些配置保存在数据库中，修改后立即生效，无需重启服务</p>
+        <p className="mt-1 text-xs text-ink-muted">这些配置保存在数据库中，修改后立即生效，无需重启服务</p>
       </div>
 
       <div>
@@ -108,7 +108,7 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettingsValues })
           placeholder="https://apps.example.com（可留空，优先自动识别）"
           className="input-apple"
         />
-        <p className="mt-1.5 text-xs leading-6 text-neutral-400">
+        <p className="mt-1.5 text-xs leading-6 text-ink-muted">
           页面地址优先根据访问域名自动识别；仅在无请求上下文（如脚本、定时任务）时使用该地址。
         </p>
       </div>

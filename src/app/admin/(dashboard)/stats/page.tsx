@@ -18,10 +18,10 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
  */
 function MetricCard({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
-    <div className="card-apple px-4 py-4">
-      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{label}</p>
+    <div className="surface px-4 py-4">
+      <p className="text-[11px] text-ink-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value.toLocaleString("zh-CN")}</p>
-      <p className="mt-1 text-[11px] text-neutral-400">{hint}</p>
+      <p className="mt-1 text-[11px] text-ink-muted">{hint}</p>
     </div>
   );
 }
@@ -114,13 +114,13 @@ export default function AdminStatsPage({ searchParams }: { searchParams: SearchP
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-black/[0.06] dark:bg-white/10" />
+          <div className="h-10 w-40 rounded-xl bg-parchment" />
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[104px] rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+              <div key={index} className="h-[104px] rounded-[18px] bg-parchment" />
             ))}
           </div>
-          <div className="h-64 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-64 rounded-[18px] bg-parchment" />
         </div>
       }
     >

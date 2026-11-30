@@ -29,7 +29,7 @@ export function AchievementWall({
     return (
       <div className="surface px-5 py-12 text-center">
         <p className="text-sm font-medium">成就系统暂未开启</p>
-        <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1.5 text-xs text-ink-muted">
           管理员开启后，这里会展示可解锁的成就与进度。
         </p>
       </div>
@@ -40,7 +40,7 @@ export function AchievementWall({
     return (
       <div className="surface px-5 py-12 text-center">
         <p className="text-sm font-medium">暂无成就</p>
-        <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1.5 text-xs text-ink-muted">
           管理员配置成就后会显示在这里。
         </p>
       </div>
@@ -54,11 +54,11 @@ export function AchievementWall({
       <div className="surface flex flex-wrap items-center justify-between gap-3 p-5">
         <div>
           <p className="text-sm font-semibold">已解锁 {unlockedCount} / {items.length}</p>
-          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 text-xs text-ink-muted">
             达成条件后会在登录或刷新后台时自动提示。
           </p>
         </div>
-        <div className="h-2 w-full max-w-[220px] overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+        <div className="h-2 w-full max-w-[220px] overflow-hidden rounded-full bg-parchment">
           <div
             className="h-full rounded-full bg-brand transition-all"
             style={{ width: `${Math.round((unlockedCount / items.length) * 100)}%` }}
@@ -78,10 +78,10 @@ export function AchievementWall({
             >
               <div className="flex items-start gap-3">
                 <span
-                  className={`grid size-11 shrink-0 place-items-center rounded-xl ${
+                  className={`grid size-11 shrink-0 place-items-center rounded-[12px] ${
                     item.unlocked
                       ? "bg-brand text-white"
-                      : "bg-black/[0.05] text-neutral-400 dark:bg-white/10 dark:text-neutral-500"
+                      : "bg-parchment text-ink-muted"
                   }`}
                 >
                   <AchievementIcon icon={item.icon} className="size-5" />
@@ -90,25 +90,25 @@ export function AchievementWall({
                   <p className="flex items-center gap-2 text-sm font-semibold">
                     <span className="truncate">{item.name}</span>
                     {item.unlocked ? (
-                      <span className="shrink-0 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand">
                         已解锁
                       </span>
                     ) : null}
                   </p>
-                  <p className="mt-1 line-clamp-2 min-h-[32px] text-xs leading-4 text-neutral-500 dark:text-neutral-400">
+                  <p className="mt-1 line-clamp-2 min-h-[32px] text-xs leading-4 text-ink-muted">
                     {item.description || `${item.metricLabel}达到 ${item.threshold}`}
                   </p>
                 </div>
               </div>
 
               <div className="mt-4">
-                <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+                <div className="flex items-center justify-between text-[11px] text-ink-muted">
                   <span>{item.metricLabel}</span>
                   <span className="tabular-nums">
                     {item.progressValue} / {item.threshold}
                   </span>
                 </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-parchment">
                   <div
                     className={`h-full rounded-full transition-all ${
                       item.unlocked ? "bg-brand" : "bg-brand/50"
@@ -116,7 +116,7 @@ export function AchievementWall({
                     style={{ width: `${percent}%` }}
                   />
                 </div>
-                <p className="mt-2 text-[11px] text-neutral-400">
+                <p className="mt-2 text-[11px] text-ink-muted">
                   {item.unlocked && item.unlockedAt
                     ? `解锁于 ${formatDate(item.unlockedAt)}`
                     : percent >= 100

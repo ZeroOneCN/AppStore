@@ -36,10 +36,10 @@ function readDays(params: Record<string, string | string[] | undefined>): number
  */
 function MetricCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="card-apple px-4 py-4">
-      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{label}</p>
+    <div className="surface px-4 py-4">
+      <p className="text-[11px] text-ink-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
-      <p className="mt-1 text-[11px] text-neutral-400">{hint}</p>
+      <p className="mt-1 text-[11px] text-ink-muted">{hint}</p>
     </div>
   );
 }
@@ -59,11 +59,11 @@ function TrafficChart({ stats }: { stats: TrafficStats }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold">每日流量</h2>
-          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="mt-0.5 text-xs text-ink-muted">
             峰值 {formatBytes(maxBytes)} · 共 {stats.daily.length} 天
           </p>
         </div>
-        <p className="text-[11px] text-neutral-400">按北京时间自然日汇总</p>
+        <p className="text-[11px] text-ink-muted">按北京时间自然日汇总</p>
       </div>
 
       <div className="mt-4 flex h-44 items-end gap-[2px]">
@@ -80,7 +80,7 @@ function TrafficChart({ stats }: { stats: TrafficStats }) {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex justify-between text-[10px] text-neutral-400">
+      <div className="mt-2 flex justify-between text-[10px] text-ink-muted">
         <span>{first}</span>
         <span>{last}</span>
       </div>
@@ -95,30 +95,30 @@ function TrafficChart({ stats }: { stats: TrafficStats }) {
  */
 function TrafficRanking({ stats }: { stats: TrafficStats }) {
   return (
-    <section className="surface overflow-hidden">
-      <div className="border-b border-black/[0.06] px-5 py-4 dark:border-white/10">
+    <section className="table-shell overflow-hidden">
+      <div className="border-b border-hairline px-5 py-4">
         <h2 className="text-sm font-semibold">应用流量排行</h2>
-        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="mt-0.5 text-xs text-ink-muted">
           按区间内下载流量排序，最多展示 10 个应用
         </p>
       </div>
 
       {stats.apps.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="px-5 py-10 text-center text-sm text-ink-muted">
           该区间内还没有下载流量。
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="text-[11px] text-neutral-400">
-              <tr className="border-b border-black/[0.05] dark:border-white/[0.08]">
+            <thead className="bg-parchment/80 text-[11px] text-ink-muted">
+              <tr className="border-b border-hairline">
                 <th className="px-5 py-2.5 font-medium">应用</th>
                 <th className="px-4 py-2.5 text-right font-medium">下载次数</th>
                 <th className="px-4 py-2.5 text-right font-medium">流量</th>
                 <th className="px-5 py-2.5 font-medium">占比</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.08]">
+            <tbody className="divide-y divide-hairline">
               {stats.apps.map((item) => (
                 <tr key={item.appId}>
                   <td className="max-w-[220px] truncate px-5 py-3">{item.name}</td>
@@ -128,13 +128,13 @@ function TrafficRanking({ stats }: { stats: TrafficStats }) {
                   <td className="px-4 py-3 text-right tabular-nums">{formatBytes(item.bytes)}</td>
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+                      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-parchment">
                         <div
                           className="h-full rounded-full bg-brand"
                           style={{ width: `${Math.round(item.share * 100)}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-neutral-400 tabular-nums">
+                      <span className="text-[11px] text-ink-muted tabular-nums">
                         {(item.share * 100).toFixed(1)}%
                       </span>
                     </div>
@@ -173,10 +173,10 @@ async function TrafficContent({ searchParams }: { searchParams: SearchParams }) 
           <Link
             key={option.days}
             href={`/admin/traffic?days=${option.days}`}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
               option.days === days
                 ? "bg-brand text-white"
-                : "bg-black/[0.04] text-neutral-600 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-300 dark:hover:bg-white/[0.1]"
+                : "bg-parchment text-ink-muted hover:bg-[#e7e7e9] hover:text-ink"
             }`}
           >
             {option.label}
@@ -238,7 +238,7 @@ async function TrafficContent({ searchParams }: { searchParams: SearchParams }) 
         <TrafficRanking stats={stats} />
       </div>
 
-      <p className="mt-4 text-[11px] leading-5 text-neutral-400">
+      <p className="mt-4 text-[11px] leading-5 text-ink-muted">
         流量按安装包实际体积 × 完整下载次数统计；仅从头开始的下载计入，断点续传的补传不重复计数。历史下载数据已按对应版本体积回填。
       </p>
     </div>
@@ -255,13 +255,13 @@ export default function AdminTrafficPage({ searchParams }: { searchParams: Searc
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-black/[0.06] dark:bg-white/10" />
+          <div className="h-10 w-40 rounded-xl bg-parchment" />
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[104px] rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+              <div key={index} className="h-[104px] rounded-[18px] bg-parchment" />
             ))}
           </div>
-          <div className="h-64 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-64 rounded-[18px] bg-parchment" />
         </div>
       }
     >

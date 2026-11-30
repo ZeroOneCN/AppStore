@@ -50,9 +50,9 @@ export default function AdminAchievementsPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-black/[0.06] dark:bg-white/10" />
-          <div className="h-24 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
-          <div className="h-64 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-10 w-40 rounded-xl bg-parchment" />
+          <div className="h-24 rounded-[18px] bg-parchment" />
+          <div className="h-64 rounded-[18px] bg-parchment" />
         </div>
       }
     >

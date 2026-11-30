@@ -15,7 +15,7 @@ import {
 } from "@/lib/achievements";
 import { useConfirm, useToast } from "@/components/ui/feedback";
 import { AchievementIcon } from "@/components/achievement-icon";
-import { errorMessageOf, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from "./ui";
+import { errorMessageOf, inputClass, labelClass } from "./ui";
 
 /** 发放开发者候选 */
 export interface AchievementDeveloperOption {
@@ -379,12 +379,12 @@ export function AchievementManager({
       <section className="surface flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">成就系统</h2>
-          <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 text-xs leading-5 text-ink-muted">
             关闭后开发者端隐藏成就入口、停止达成判定，已解锁记录保留，重新开启后继续生效。
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+          <span className="text-xs text-ink-muted">
             {enabled ? "已开启" : "已关闭"}
           </span>
           <button
@@ -394,11 +394,11 @@ export function AchievementManager({
             disabled={switching}
             onClick={() => void handleSwitch(!enabled)}
             className={`relative h-6 w-11 rounded-full transition disabled:opacity-60 ${
-              enabled ? "bg-brand" : "bg-neutral-300 dark:bg-neutral-600"
+              enabled ? "bg-brand" : "bg-hairline"
             }`}
           >
             <span
-              className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+              className={`absolute top-0.5 size-5 rounded-full bg-white transition-all ${
                 enabled ? "left-[22px]" : "left-0.5"
               }`}
             />
@@ -408,18 +408,18 @@ export function AchievementManager({
 
       <form onSubmit={handleCreate} className="surface p-5">
         <h2 className="mb-1 text-sm font-semibold">新增成就</h2>
-        <p className="mb-4 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+        <p className="mb-4 text-xs leading-5 text-ink-muted">
           选择指标并填写阈值，开发者达到阈值后会在登录或刷新后台时收到解锁提示。
         </p>
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-neutral-400">快速模板</span>
+          <span className="text-[11px] text-ink-muted">快速模板</span>
           {ACHIEVEMENT_TEMPLATES.map((template) => (
             <button
               key={template.id}
               type="button"
               onClick={() => applyTemplate(template)}
               title={`${ACHIEVEMENT_METRIC_INFO[template.metric].label}达到 ${template.threshold}`}
-              className="rounded-full border border-black/[0.08] px-2.5 py-1 text-[11px] text-neutral-600 transition hover:border-brand/40 hover:text-brand dark:border-white/15 dark:text-neutral-300"
+              className="rounded-full border border-hairline px-2.5 py-1 text-[11px] text-ink-muted transition hover:border-brand/40 hover:text-brand"
             >
               {template.name}
             </button>
@@ -461,7 +461,7 @@ export function AchievementManager({
               id="achievement-icon"
               value={icon}
               onChange={(event) => setIcon(event.target.value)}
-              className={inputClass}
+              className="select-apple"
             >
               {ACHIEVEMENT_ICONS.map((item) => (
                 <option key={item} value={item}>
@@ -478,7 +478,7 @@ export function AchievementManager({
               id="achievement-metric"
               value={metric}
               onChange={(event) => setMetric(event.target.value as AchievementMetric)}
-              className={inputClass}
+              className="select-apple"
             >
               {ACHIEVEMENT_METRICS.map((item) => (
                 <option key={item} value={item}>
@@ -503,7 +503,7 @@ export function AchievementManager({
             />
           </div>
           <div className="flex items-end">
-            <button type="submit" disabled={creating} className={`${primaryButtonClass} w-full`}>
+            <button type="submit" disabled={creating} className="btn-primary w-full">
               {creating ? "创建中…" : "新增成就"}
             </button>
           </div>
@@ -511,29 +511,29 @@ export function AchievementManager({
       </form>
 
       <section className="surface overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-black/[0.06] px-5 py-4 dark:border-white/10">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold">成就列表</h2>
-            <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="mt-0.5 text-xs text-ink-muted">
               停用后不在开发者端展示，解锁记录保留；修改阈值只影响后续判定。
             </p>
           </div>
-          <span className="shrink-0 text-xs text-neutral-400">共 {items.length} 个</span>
+          <span className="shrink-0 text-xs text-ink-muted">共 {items.length} 个</span>
         </div>
 
         {items.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="px-5 py-10 text-center text-sm text-ink-muted">
             还没有成就，请先新增一个。
           </p>
         ) : (
-          <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.08]">
+          <ul className="divide-y divide-hairline">
             {items.map((item) => {
               const editing = editId === item.id;
               const busy = busyId === item.id;
               return (
                 <li key={item.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand">
                       <AchievementIcon icon={item.icon} className="size-5" />
                     </span>
 
@@ -556,7 +556,7 @@ export function AchievementManager({
                         <select
                           value={editIcon}
                           onChange={(event) => setEditIcon(event.target.value)}
-                          className="input-apple h-9"
+                          className="select-apple h-9"
                           aria-label="图标"
                         >
                           {ACHIEVEMENT_ICONS.map((option) => (
@@ -568,7 +568,7 @@ export function AchievementManager({
                         <select
                           value={editMetric}
                           onChange={(event) => setEditMetric(event.target.value as AchievementMetric)}
-                          className="input-apple h-9"
+                          className="select-apple h-9"
                           aria-label="指标"
                         >
                           {ACHIEVEMENT_METRICS.map((option) => (
@@ -592,12 +592,12 @@ export function AchievementManager({
                         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                           <span className="truncate">{item.name}</span>
                           {!item.enabled ? (
-                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+                            <span className="rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
                               已停用
                             </span>
                           ) : null}
                         </p>
-                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                        <p className="mt-0.5 text-xs text-ink-muted">
                           {ACHIEVEMENT_METRIC_INFO[item.metric].label} ≥ {item.threshold} · 已解锁{" "}
                           {item.unlockCount} 人
                           {item.description ? ` · ${item.description}` : ""}
@@ -612,14 +612,14 @@ export function AchievementManager({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleSaveEdit(item)}
-                            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:opacity-60"
+                            className="btn-primary btn-xs"
                           >
                             保存
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditId(null)}
-                            className="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs transition hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                            className="btn-quiet btn-xs"
                           >
                             取消
                           </button>
@@ -629,7 +629,7 @@ export function AchievementManager({
                           <button
                             type="button"
                             onClick={() => void openDetail(item)}
-                            className={secondaryButtonClass + " px-3 py-1.5 text-xs"}
+                            className="btn-quiet btn-xs"
                           >
                             明细 {item.unlockCount}
                           </button>
@@ -637,7 +637,7 @@ export function AchievementManager({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleToggle(item)}
-                            className={secondaryButtonClass + " px-3 py-1.5 text-xs"}
+                            className="btn-quiet btn-xs"
                           >
                             {item.enabled ? "停用" : "启用"}
                           </button>
@@ -651,7 +651,7 @@ export function AchievementManager({
                               setEditMetric(item.metric);
                               setEditThreshold(String(item.threshold));
                             }}
-                            className={secondaryButtonClass + " px-3 py-1.5 text-xs"}
+                            className="btn-ghost btn-xs"
                           >
                             编辑
                           </button>
@@ -659,7 +659,7 @@ export function AchievementManager({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleDelete(item)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                            className="btn-danger btn-xs"
                           >
                             删除
                           </button>
@@ -689,19 +689,19 @@ export function AchievementManager({
           onClick={() => setDetail(null)}
         >
           <div
-            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-2xl sm:rounded-[24px] dark:bg-[#1c1c1e]"
+            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white p-5 sm:rounded-[24px]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] text-neutral-400">已解锁 {detail.unlockedCount} 人</p>
+                <p className="text-[11px] text-ink-muted">已解锁 {detail.unlockedCount} 人</p>
                 <h2 className="mt-1 text-[17px] font-semibold">{detail.name}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setDetail(null)}
                 aria-label="关闭"
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-black/[0.05] text-neutral-500 transition hover:bg-black/[0.08] dark:bg-white/10 dark:text-neutral-300"
+                className="btn-icon size-8"
               >
                 <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                   <path d="m6 6 12 12M18 6 6 18" />
@@ -709,16 +709,16 @@ export function AchievementManager({
               </button>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl bg-black/[0.025] p-3 dark:bg-white/[0.04]">
+            <div className="panel-muted mt-4 flex flex-wrap items-end gap-2">
               <div className="min-w-0 flex-1">
-                <label htmlFor="achievement-grant" className="mb-1 block text-[11px] text-neutral-500 dark:text-neutral-400">
+                <label htmlFor="achievement-grant" className="mb-1 block text-[11px] text-ink-muted">
                   手动发放
                 </label>
                 <select
                   id="achievement-grant"
                   value={grantDeveloperId}
                   onChange={(event) => setGrantDeveloperId(event.target.value)}
-                  className="input-apple h-9 w-full"
+                  className="select-apple h-9 w-full"
                 >
                   <option value="">选择开发者</option>
                   {activeDevelopers.map((developer) => (
@@ -732,30 +732,30 @@ export function AchievementManager({
                 type="button"
                 disabled={granting}
                 onClick={() => void handleGrant()}
-                className={primaryButtonClass + " h-9 px-4 text-xs"}
+                className="btn-primary btn-xs"
               >
                 {granting ? "发放中…" : "发放"}
               </button>
             </div>
 
             {detail.developers.length === 0 ? (
-              <p className="mt-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="mt-6 text-center text-sm text-ink-muted">
                 还没有开发者解锁该成就。
               </p>
             ) : (
-              <ul className="mt-4 divide-y divide-black/[0.05] dark:divide-white/[0.08]">
+              <ul className="mt-4 divide-y divide-hairline">
                 {detail.developers.map((developer) => (
                   <li key={developer.id} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-[13px] font-medium">
                         {developer.displayName || developer.username}
                         {developer.manual ? (
-                          <span className="ml-2 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
+                          <span className="ml-2 rounded-full bg-[#fff9ec] px-1.5 py-0.5 text-[10px] text-[#8a6100]">
                             手动
                           </span>
                         ) : null}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+                      <p className="mt-0.5 text-[11px] text-ink-muted">
                         @{developer.username} · {formatDateTime(developer.unlockedAt)}
                       </p>
                     </div>
@@ -763,7 +763,7 @@ export function AchievementManager({
                       type="button"
                       disabled={revokingId === developer.id}
                       onClick={() => void handleRevoke(developer.id)}
-                      className="shrink-0 rounded-lg border border-rose-200 px-2.5 py-1 text-[11px] text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                      className="btn-danger btn-xs shrink-0"
                     >
                       收回
                     </button>
@@ -772,7 +772,7 @@ export function AchievementManager({
               </ul>
             )}
 
-            <p className="mt-4 border-t border-black/[0.06] pt-3 text-[11px] leading-5 text-neutral-400 dark:border-white/10">
+            <p className="mt-4 border-t border-hairline pt-3 text-[11px] leading-5 text-ink-muted">
               收回仅删除解锁记录；若该开发者指标仍然达标，下次进入后台时会再次自动解锁。
             </p>
           </div>

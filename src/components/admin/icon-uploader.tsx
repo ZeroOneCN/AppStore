@@ -75,10 +75,10 @@ export function IconUploader({
             width={64}
             height={64}
             unoptimized
-            className="h-16 w-16 rounded-xl border border-neutral-200 bg-white object-cover dark:border-neutral-700"
+            className="h-16 w-16 rounded-[12px] border border-hairline bg-white object-cover"
           />
         ) : (
-          <span className="grid h-16 w-16 place-items-center rounded-xl bg-neutral-100 text-xs text-neutral-400 dark:bg-neutral-800">
+          <span className="grid h-16 w-16 place-items-center rounded-[12px] bg-parchment text-xs text-ink-muted">
             无图标
           </span>
         )}
@@ -86,7 +86,7 @@ export function IconUploader({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="icon-file"
-            className={`${secondaryButtonClass} cursor-pointer ${uploading ? "pointer-events-none opacity-60" : ""}`}
+            className={`${secondaryButtonClass} btn-sm cursor-pointer ${uploading ? "pointer-events-none opacity-60" : ""}`}
           >
             {uploading ? "上传中…" : iconUrl ? "更换图标" : "上传图标"}
           </label>
@@ -101,13 +101,13 @@ export function IconUploader({
               if (file) void handleFile(file);
             }}
           />
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+          <span className="text-xs text-ink-muted">
             PNG / JPG / WEBP，不超过 2MB，自动转为 512×512
           </span>
         </div>
       </div>
       {error ? (
-        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+        <p role="alert" className="text-xs text-[#c0392b]">
           {error}
         </p>
       ) : null}

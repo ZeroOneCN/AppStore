@@ -185,30 +185,30 @@ export function DateRangePicker({
         onClick={() => openPanel("start")}
         aria-label="选择开始日期"
         aria-expanded={active === "start"}
-        className={`flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition ${
+        className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] transition ${
           active === "start"
-            ? "border-brand/50 bg-white text-neutral-900 ring-4 ring-brand/10"
-            : "border-black/10 bg-white text-neutral-700 hover:border-brand/30"
+            ? "border-brand bg-white text-ink ring-4 ring-brand/10"
+            : "border-hairline bg-white text-ink hover:border-brand/40"
         }`}
       >
-        <svg viewBox="0 0 24 24" className="h-4 w-4 text-neutral-400" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M4 6h16v14H4V6Zm4-3v3m8-3v3M4 11h16" />
         </svg>
         {draftStart || "开始日期"}
       </button>
-      <span className="text-sm text-neutral-400">至</span>
+      <span className="text-[13px] text-ink-muted">至</span>
       <button
         type="button"
         onClick={() => openPanel("end")}
         aria-label="选择结束日期"
         aria-expanded={active === "end"}
-        className={`flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition ${
+        className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] transition ${
           active === "end"
-            ? "border-brand/50 bg-white text-neutral-900 ring-4 ring-brand/10"
-            : "border-black/10 bg-white text-neutral-700 hover:border-brand/30"
+            ? "border-brand bg-white text-ink ring-4 ring-brand/10"
+            : "border-hairline bg-white text-ink hover:border-brand/40"
         }`}
       >
-        <svg viewBox="0 0 24 24" className="h-4 w-4 text-neutral-400" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M4 6h16v14H4V6Zm4-3v3m8-3v3M4 11h16" />
         </svg>
         {draftEnd || "结束日期"}
@@ -217,21 +217,21 @@ export function DateRangePicker({
         type="button"
         onClick={applyRange}
         disabled={!selectedStart || !selectedEnd}
-        className="h-10 rounded-xl bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-primary btn-sm"
       >
         查询
       </button>
       <button
         type="button"
         onClick={clearRange}
-        className="text-sm text-neutral-400 transition hover:text-neutral-700"
+        className="text-[13px] text-ink-muted transition hover:text-ink"
       >
         清除
       </button>
 
       {active ? (
         <div
-          className="absolute right-0 top-full z-40 mt-2 w-[19rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-black/[0.07] bg-white p-4 shadow-[0_30px_70px_-34px_rgba(10,22,60,0.5)]"
+          className="menu-panel absolute right-0 top-full z-40 mt-2 w-[19rem] max-w-[calc(100vw-2rem)] p-4"
           role="dialog"
           aria-label="选择统计日期范围"
         >
@@ -240,7 +240,7 @@ export function DateRangePicker({
               type="button"
               onClick={() => shiftMonth(-1)}
               aria-label="上个月"
-              className="grid h-8 w-8 place-items-center rounded-lg text-neutral-500 transition hover:bg-black/[0.05] hover:text-neutral-900"
+              className="btn-icon size-8"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="m15 6-6 6 6 6" />
@@ -253,7 +253,7 @@ export function DateRangePicker({
               type="button"
               onClick={() => shiftMonth(1)}
               aria-label="下个月"
-              className="grid h-8 w-8 place-items-center rounded-lg text-neutral-500 transition hover:bg-black/[0.05] hover:text-neutral-900"
+              className="btn-icon size-8"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="m9 6 6 6-6 6" />
@@ -263,7 +263,7 @@ export function DateRangePicker({
 
           <div className="mt-2 grid grid-cols-7 gap-1 text-center">
             {WEEKDAYS.map((day) => (
-              <span key={day} className="py-1 text-xs text-neutral-400">
+              <span key={day} className="py-1 text-xs text-ink-muted">
                 {day}
               </span>
             ))}
@@ -284,14 +284,14 @@ export function DateRangePicker({
                   type="button"
                   disabled={disabled}
                   onClick={() => selectDate(date)}
-                  className={`grid h-9 place-items-center rounded-lg text-sm tabular-nums transition ${
+                  className={`grid h-9 place-items-center rounded-full text-sm tabular-nums transition ${
                     isStart || isEnd
                       ? "bg-brand font-medium text-white"
                       : inRange
-                        ? "bg-brand/10 text-brand-deep"
+                        ? "bg-brand-soft text-brand"
                         : disabled
-                          ? "cursor-not-allowed text-neutral-300"
-                          : "text-neutral-700 hover:bg-black/[0.05]"
+                          ? "cursor-not-allowed text-ink-muted/50"
+                          : "text-ink hover:bg-parchment"
                   } ${isToday && !isStart && !isEnd ? "ring-1 ring-brand/40" : ""}`}
                 >
                   {date.getDate()}
@@ -300,14 +300,14 @@ export function DateRangePicker({
             })}
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-black/[0.06] pt-3 text-xs text-neutral-500">
+          <div className="mt-3 flex items-center justify-between border-t border-hairline pt-3 text-xs text-ink-muted">
             <span>
               {active === "start" ? "请选择开始日期" : "请选择结束日期"}
             </span>
             <button
               type="button"
               onClick={() => setActive(null)}
-              className="text-sm font-medium text-brand transition hover:text-brand-deep"
+              className="btn-ghost btn-xs"
             >
               完成
             </button>

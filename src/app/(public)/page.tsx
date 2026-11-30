@@ -120,128 +120,138 @@ async function HomeContent() {
     <div className="flex flex-1 flex-col">
       <PageViewTracker path="/" />
 
-      {/* Hero：56px 展示字、胶囊按钮与右侧接入概览 */}
-      <section className="page-shell pt-14 pb-14 sm:pt-20 sm:pb-20">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="min-w-0">
-            <p className="text-[12px] font-medium tracking-[0.16em] text-brand uppercase">
-              应用分发中心 · 已收录 {apps.length} 个应用
-            </p>
-            <h1 className="mt-4 text-[40px] leading-[1.07] font-semibold tracking-[-0.028em] text-ink sm:text-[56px]">
-              把应用分发
-              <br />
-              做成自己的商店
-            </h1>
-            <p className="mt-5 max-w-xl text-[15px] leading-7 text-ink-muted sm:text-[17px] sm:leading-[1.47]">
-              {siteName} 托管 Android 安装包与网页作品，提供版本管理、历史回滚、签名下载与客户端更新检查。
-              数据存储在自建服务器上，无需依赖第三方应用市场。
-            </p>
-
-            <div className="btn-group mt-8 max-w-md">
-              {clientApp ? (
-                <>
-                  <Link href={`/apps/${clientApp.slug}`} className="btn-primary">
-                    下载 Android 客户端
-                  </Link>
-                  <Link href="/apps" className="btn-secondary">
-                    浏览全部应用
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link href="/apps" className="btn-primary">
-                    浏览应用
-                  </Link>
-                  <Link href="/docs" className="btn-secondary">
-                    查看接入文档
-                  </Link>
-                </>
-              )}
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-muted">
-              {clientApp?.currentVersion ? (
-                <span className="tabular-nums">
-                  客户端 v{clientApp.currentVersion.versionName}（{clientApp.currentVersion.versionCode}）
-                </span>
-              ) : null}
-              {clientApp ? (
-                <Link href="/docs" className="text-link">
-                  查看接入文档 →
-                </Link>
-              ) : null}
-            </div>
-
-            <dl className="mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-6 border-t border-hairline pt-6 sm:grid-cols-4">
-              {statItems.map((item) => (
-                <div key={item.label} className="min-w-0">
-                  <dt className="text-[11px] leading-none text-ink-muted">{item.label}</dt>
-                  <dd
-                    className={`mt-2 text-[26px] leading-none font-semibold tracking-[-0.022em] tabular-nums ${
-                      item.tone === "brand" ? "text-brand" : "text-ink"
-                    }`}
-                  >
-                    {item.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          {/* 接入概览：米白瓷砖，与白色画布形成层级 */}
-          <div className="min-w-0">
-            <div className="rounded-[18px] bg-parchment p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
-                  接入很轻，一次请求就够
-                </p>
-                <span className="rounded-full bg-white px-2.5 py-1 text-[11px] leading-none text-ink-muted">
-                  无需 SDK
-                </span>
-              </div>
-              <p className="mt-2 text-[13px] leading-6 text-ink-muted">
-                客户端启动时调用一次，直接拿到版本、更新日志与签名下载地址。
+      {/* Hero：深空极光底 + 56px 展示字，右侧为玻璃质感接入概览 */}
+      <section className="hero-aurora">
+        <div className="page-shell pt-14 pb-14 sm:pt-20 sm:pb-20">
+          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium tracking-[0.16em] text-[#8fb6ff] uppercase">
+                应用分发中心 · 已收录 {apps.length} 个应用
+              </p>
+              <h1 className="mt-4 text-[40px] leading-[1.07] font-semibold tracking-[-0.028em] text-white sm:text-[56px]">
+                把应用分发
+                <br />
+                <span className="aurora-text">做成自己的商店</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-[15px] leading-7 text-white/70 sm:text-[17px] sm:leading-[1.47]">
+                {siteName} 托管 Android 安装包与网页作品，提供版本管理、历史回滚、签名下载与客户端更新检查。
+                数据存储在自建服务器上，无需依赖第三方应用市场。
               </p>
 
-              <ol className="mt-6 space-y-0">
-                {ACCESS_STEPS.map((item, index) => (
-                  <li
-                    key={item.title}
-                    className="flex items-center gap-3 border-t border-hairline py-3 first:border-0 first:pt-0"
-                  >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[11px] font-semibold text-brand tabular-nums">
-                      {index + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium text-ink">{item.title}</p>
-                      <p className="truncate text-[12px] text-ink-muted">{item.description}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-
-              <div className="mt-5 flex flex-wrap gap-1.5">
-                {["断点续传", "SHA-256 校验", "强制更新"].map((label) => (
-                  <span
-                    key={label}
-                    className="rounded-full bg-white px-2.5 py-1 text-[11px] leading-none text-ink-muted"
-                  >
-                    {label}
-                  </span>
-                ))}
+              <div className="btn-group mt-8 max-w-md">
+                {clientApp ? (
+                  <>
+                    <Link href={`/apps/${clientApp.slug}`} className="btn-light">
+                      下载 Android 客户端
+                    </Link>
+                    <Link href="/apps" className="btn-on-dark">
+                      浏览全部应用
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/apps" className="btn-light">
+                      浏览应用
+                    </Link>
+                    <Link href="/docs" className="btn-on-dark">
+                      查看接入文档
+                    </Link>
+                  </>
+                )}
               </div>
 
-              <div className="mt-6 flex items-center justify-between gap-3 border-t border-hairline pt-4 text-[12px] text-ink-muted">
-                <span className="hidden sm:inline">下载链接 10 分钟有效</span>
-                <div className="flex items-center gap-4">
-                  {tryUrl ? (
-                    <a href={tryUrl} target="_blank" rel="noreferrer" className="text-link">
-                      在线试试 →
-                    </a>
-                  ) : null}
-                  <Link href="/docs" className="shrink-0 text-link">
-                    完整文档 →
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-white/55">
+                {clientApp?.currentVersion ? (
+                  <span className="tabular-nums">
+                    客户端 v{clientApp.currentVersion.versionName}（{clientApp.currentVersion.versionCode}）
+                  </span>
+                ) : null}
+                {clientApp ? (
+                  <Link href="/docs" className="font-normal text-[#8ef0ff] transition hover:text-white">
+                    查看接入文档 →
                   </Link>
+                ) : null}
+              </div>
+
+              <dl className="mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-6 sm:grid-cols-4">
+                {statItems.map((item) => (
+                  <div key={item.label} className="min-w-0">
+                    <dt className="text-[11px] leading-none text-white/50">{item.label}</dt>
+                    <dd
+                      className={`mt-2 text-[26px] leading-none font-semibold tracking-[-0.022em] tabular-nums ${
+                        item.tone === "brand" ? "text-[#8ef0ff]" : "text-white"
+                      }`}
+                    >
+                      {item.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            {/* 接入概览：深色玻璃面板，与极光底形成层级 */}
+            <div className="min-w-0">
+              <div className="aurora-panel p-6 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[17px] font-semibold tracking-[-0.01em] text-white">
+                    接入很轻，一次请求就够
+                  </p>
+                  <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] leading-none text-white/70">
+                    无需 SDK
+                  </span>
+                </div>
+                <p className="mt-2 text-[13px] leading-6 text-white/60">
+                  客户端启动时调用一次，直接拿到版本、更新日志与签名下载地址。
+                </p>
+
+                <ol className="mt-6 space-y-0">
+                  {ACCESS_STEPS.map((item, index) => (
+                    <li
+                      key={item.title}
+                      className="flex items-center gap-3 border-t border-white/10 py-3 first:border-0 first:pt-0"
+                    >
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] font-semibold text-[#8ef0ff] tabular-nums">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-medium text-white">{item.title}</p>
+                        <p className="truncate text-[12px] text-white/55">{item.description}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="mt-5 flex flex-wrap gap-1.5">
+                  {["断点续传", "SHA-256 校验", "强制更新"].map((label) => (
+                    <span
+                      key={label}
+                      className="rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-1 text-[11px] leading-none text-white/65"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[12px] text-white/55">
+                  <span className="hidden sm:inline">下载链接 10 分钟有效</span>
+                  <div className="flex items-center gap-4">
+                    {tryUrl ? (
+                      <a
+                        href={tryUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-normal text-[#8ef0ff] transition hover:text-white"
+                      >
+                        在线试试 →
+                      </a>
+                    ) : null}
+                    <Link
+                      href="/docs"
+                      className="shrink-0 font-normal text-[#8ef0ff] transition hover:text-white"
+                    >
+                      完整文档 →
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
@@ -249,8 +259,8 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* 最近发布：米白瓷砖通栏，白卡嵌入 */}
-      <section className="bg-parchment py-16 sm:py-20">
+      {/* 最近发布：淡蓝渐变通栏，白卡嵌入 */}
+      <section className="section-tint py-16 sm:py-20">
         <div className="page-shell">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -282,41 +292,43 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* 平台能力：白色画布上的米白瓷砖 */}
-      <section className="page-shell py-16 sm:py-20">
-        <div className="max-w-2xl">
-          <h2 className="section-title text-ink">为分发而生的基础设施</h2>
-          <p className="mt-3 text-[15px] leading-7 text-ink-muted sm:text-[17px]">
-            从上传解析到客户端更新，一条链路覆盖个人开发者与小团队最常见的分发需求。
-          </p>
-        </div>
+      {/* 平台能力：淡蓝极光底上的白色卡片 */}
+      <section className="section-tint py-16 sm:py-20">
+        <div className="page-shell">
+          <div className="max-w-2xl">
+            <h2 className="section-title text-ink">为分发而生的基础设施</h2>
+            <p className="mt-3 text-[15px] leading-7 text-ink-muted sm:text-[17px]">
+              从上传解析到客户端更新，一条链路覆盖个人开发者与小团队最常见的分发需求。
+            </p>
+          </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map((item) => (
-            <div key={item.title} className="rounded-[18px] bg-parchment p-6">
-              <span className="grid size-10 place-items-center rounded-[11px] bg-white text-brand">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.7}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d={item.path} />
-                </svg>
-              </span>
-              <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-ink">{item.title}</h3>
-              <p className="mt-2 text-[13px] leading-6 text-ink-muted">{item.description}</p>
-            </div>
-          ))}
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {CAPABILITIES.map((item) => (
+              <div key={item.title} className="rounded-[18px] border border-hairline bg-white p-6">
+                <span className="grid size-10 place-items-center rounded-[11px] bg-brand-soft text-brand">
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.7}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d={item.path} />
+                  </svg>
+                </span>
+                <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-ink">{item.title}</h3>
+                <p className="mt-2 text-[13px] leading-6 text-ink-muted">{item.description}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 三步接入：近黑瓷砖通栏 */}
-      <section className="bg-tile py-16 text-white sm:py-20">
+      {/* 三步接入：深空极光通栏 */}
+      <section className="aurora-cta py-16 sm:py-20">
         <div className="page-shell grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
             <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.02em] text-white sm:text-[40px]">
@@ -325,10 +337,7 @@ async function HomeContent() {
             <p className="mt-4 max-w-md text-[15px] leading-7 text-white/70 sm:text-[17px]">
               控制台完成发布，客户端只需一次 GET 请求即可获得更新信息。
             </p>
-            <Link
-              href="/docs"
-              className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full border border-white/30 px-6 text-[15px] leading-none text-white transition duration-200 hover:border-white/60 hover:bg-white/10 sm:text-[17px]"
-            >
+            <Link href="/docs" className="btn-on-dark mt-8">
               阅读完整接入文档
             </Link>
           </div>
@@ -378,8 +387,8 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* 底部行动区：纯黑瓷砖收尾 */}
-      <section className="bg-black py-20 text-center text-white">
+      {/* 底部行动区：深空极光收尾 */}
+      <section className="aurora-cta py-20 text-center">
         <div className="page-shell">
           <h2 className="mx-auto max-w-2xl text-[30px] leading-tight font-semibold tracking-[-0.022em] text-white sm:text-[44px]">
             开始管理自己的应用分发

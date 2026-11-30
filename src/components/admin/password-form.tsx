@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useToast } from "@/components/ui/feedback";
-import { errorMessageOf, inputClass, labelClass, primaryButtonClass } from "./ui";
+import { errorMessageOf, inputClass, labelClass } from "./ui";
 
 /**
  * 修改密码表单，成功后退出登录并要求重新登录。
@@ -122,10 +122,10 @@ export function PasswordForm({
         />
       </div>
 
-      <button type="submit" disabled={saving} className={primaryButtonClass}>
+      <button type="submit" disabled={saving} className="btn-primary">
         {saving ? "保存中…" : "修改密码"}
       </button>
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">{note}</p>
+      <p className="text-xs text-ink-muted">{note}</p>
     </form>
   );
 }

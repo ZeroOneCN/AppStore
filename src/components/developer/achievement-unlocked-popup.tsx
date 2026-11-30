@@ -40,7 +40,7 @@ export function AchievementUnlockedPopup({ items }: { items: PendingAchievementI
       onClick={() => void handleClose()}
     >
       <div
-        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white shadow-2xl sm:rounded-[24px] dark:bg-[#1c1c1e]"
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white sm:rounded-[24px]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="relative overflow-hidden bg-brand px-5 py-6 text-white">
@@ -53,15 +53,15 @@ export function AchievementUnlockedPopup({ items }: { items: PendingAchievementI
           </p>
         </div>
 
-        <ul className="divide-y divide-black/[0.05] px-5 dark:divide-white/[0.08]">
+        <ul className="divide-y divide-hairline px-5">
           {items.map((item) => (
             <li key={item.id} className="flex items-start gap-3 py-3.5">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+              <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand">
                 <AchievementIcon icon={item.icon} className="size-5" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-semibold">{item.name}</p>
-                <p className="mt-0.5 text-[11px] leading-5 text-neutral-500 dark:text-neutral-400">
+                <p className="mt-0.5 text-[11px] leading-5 text-ink-muted">
                   {item.description || `达成条件：${item.threshold}`}
                 </p>
               </div>
@@ -73,7 +73,7 @@ export function AchievementUnlockedPopup({ items }: { items: PendingAchievementI
           <button
             type="button"
             onClick={() => void handleClose()}
-            className="btn-primary h-10 w-full text-sm"
+            className="btn-primary btn-sm w-full"
           >
             太棒了
           </button>

@@ -63,7 +63,7 @@ export function DeveloperProfileForm({
     <form onSubmit={handleSubmit} className="surface w-full space-y-4 p-6">
       <div>
         <h2 className="text-sm font-semibold">账户资料</h2>
-        <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1 text-xs text-ink-muted">
           账户名称用于登录，修改后请使用新名称登录；先前的登录状态保持有效。
         </p>
       </div>

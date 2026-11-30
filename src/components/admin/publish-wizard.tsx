@@ -6,7 +6,7 @@ import { checkApkFile } from "@/lib/apk-file";
 import { formatBytes } from "@/lib/format";
 import { HelpTip } from "./help-tip";
 import type { AdminReleaseData } from "./types";
-import { errorMessageOf, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from "./ui";
+import { errorMessageOf, inputClass, labelClass } from "./ui";
 
 /** 步骤一返回的解析结果 */
 interface StagedParsed {
@@ -222,17 +222,17 @@ export function PublishWizard({
     return (
       <section
         role="status"
-        className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 dark:border-emerald-500/30 dark:bg-emerald-500/10"
+        className="surface p-5"
       >
         <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-base font-semibold text-white">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-base font-semibold text-white">
             ✓
           </span>
           <div className="min-w-0">
-            <p className="text-base font-semibold text-emerald-900 dark:text-emerald-200">
+            <p className="text-base font-semibold text-ink">
               {success.publish ? "发布成功" : "草稿已保存"}
             </p>
-            <p className="mt-1 text-sm leading-6 text-emerald-800 dark:text-emerald-300">
+            <p className="mt-1 text-sm leading-6 text-ink-muted">
               {success.publish
                 ? `v${success.versionName}（${success.versionCode}）已设为当前版本，前台下载与更新检查已同步。`
                 : `v${success.versionName}（${success.versionCode}）已保存为草稿，可在「待发布草稿」中点击“立即发布”。`}
@@ -242,11 +242,11 @@ export function PublishWizard({
 
         <div className="mt-4 flex flex-wrap gap-2">
           {appUrl ? (
-            <Link href={appUrl} target="_blank" rel="noreferrer" className={`${primaryButtonClass} px-4 py-2`}>
+            <Link href={appUrl} target="_blank" rel="noreferrer" className="btn-primary btn-sm">
               {success.publish ? "查看已发布的应用页面" : "查看应用页面"}
             </Link>
           ) : null}
-          <button type="button" onClick={reset} className={secondaryButtonClass}>
+          <button type="button" onClick={reset} className="btn-secondary btn-sm">
             继续发布新版本
           </button>
         </div>
@@ -255,10 +255,10 @@ export function PublishWizard({
   }
 
   return (
-    <section className="rounded-2xl border border-neutral-200 p-5 dark:border-neutral-800">
+    <section className="rounded-[18px] border border-hairline p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">发布新版本</h3>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-xs text-ink-muted">
           上传 → 填写 → 发布，三步完成
         </p>
       </div>
@@ -270,26 +270,26 @@ export function PublishWizard({
           return (
             <li
               key={item.step}
-              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 ${
+              className={`flex items-center gap-2.5 rounded-[14px] border px-3 py-2.5 ${
                 active
-                  ? "border-indigo-300 bg-indigo-50 dark:border-indigo-500/40 dark:bg-indigo-500/10"
-                  : "border-neutral-200 dark:border-neutral-800"
+                  ? "border-brand bg-brand-soft"
+                  : "border-hairline"
               }`}
             >
               <span
                 className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                   done
-                    ? "bg-indigo-600 text-white"
+                    ? "bg-brand text-white"
                     : active
-                      ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
-                      : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+                      ? "bg-brand-soft text-brand"
+                      : "bg-parchment text-ink-muted"
                 }`}
               >
                 {done ? "✓" : item.step}
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">{item.title}</span>
-                <span className="block truncate text-[11px] text-neutral-500 dark:text-neutral-400">
+                <span className="block truncate text-[11px] text-ink-muted">
                   {item.hint}
                 </span>
               </span>
@@ -299,7 +299,7 @@ export function PublishWizard({
       </ol>
 
       {error ? (
-        <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+        <p role="alert" className="mt-3 rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
           {error}
         </p>
       ) : null}
@@ -317,19 +317,19 @@ export function PublishWizard({
               type="file"
               accept=".apk,application/vnd.android.package-archive"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              className="block w-full cursor-pointer rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-white dark:border-neutral-700 dark:bg-neutral-950 dark:file:bg-indigo-500"
+              className="block w-full cursor-pointer rounded-[11px] border border-hairline bg-white px-3 py-2.5 text-[13px] text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-[12px] file:text-white"
             />
           </div>
 
           {uploading ? (
             <div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-parchment">
                 <div
-                  className="h-full rounded-full bg-indigo-600 transition-all"
+                  className="h-full rounded-full bg-brand transition-all"
                   style={{ width: `${Math.max(progress, 4)}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1.5 text-xs text-ink-muted">
                 {progress >= 100 ? "上传完成，正在解析版本信息…" : `正在上传… ${progress}%`}
               </p>
             </div>
@@ -339,7 +339,7 @@ export function PublishWizard({
             type="button"
             onClick={() => void handleStage()}
             disabled={uploading}
-            className={`${primaryButtonClass} px-6 py-2.5`}
+            className="btn-primary"
           >
             {uploading ? "上传并解析中…" : "上传并解析"}
           </button>
@@ -348,38 +348,38 @@ export function PublishWizard({
 
       {step === 2 && staged ? (
         <div className="mt-4 space-y-4">
-          <dl className="grid gap-2 rounded-xl bg-neutral-50 px-4 py-3 text-sm sm:grid-cols-2 dark:bg-neutral-900">
+          <dl className="panel-muted grid gap-2 text-sm sm:grid-cols-2">
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">版本</dt>
+              <dt className="text-ink-muted">版本</dt>
               <dd className="font-medium">v{staged.parsed.versionName}（{staged.parsed.versionCode}）</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">包名</dt>
+              <dt className="text-ink-muted">包名</dt>
               <dd className="truncate font-mono text-xs">{staged.parsed.packageName}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">大小</dt>
+              <dt className="text-ink-muted">大小</dt>
               <dd>{formatBytes(staged.parsed.fileSize)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">最低 API</dt>
+              <dt className="text-ink-muted">最低 API</dt>
               <dd>{staged.parsed.minSdk ?? "未声明"}</dd>
             </div>
           </dl>
 
           {conflict ? (
-            <label className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 dark:border-amber-500/40 dark:bg-amber-500/10">
+            <label className="flex items-start gap-2.5 rounded-[11px] border border-[#f0d9a8] bg-[#fff9ec] px-3 py-2.5">
               <input
                 type="checkbox"
                 checked={overwrite}
                 onChange={(event) => setOverwrite(event.target.checked)}
-                className="mt-0.5 size-4 rounded border-neutral-300 text-indigo-600"
+                className="mt-0.5 size-4 rounded border-hairline text-brand"
               />
-              <span className="min-w-0 text-sm">
-                <span className="block font-medium text-amber-900 dark:text-amber-200">
+              <span className="min-w-0 text-[13px]">
+                <span className="block font-medium text-[#8a6100]">
                   版本号 {staged.parsed.versionCode} 已存在
                 </span>
-                <span className="mt-0.5 block text-xs text-amber-800 dark:text-amber-300">
+                <span className="mt-0.5 block text-xs text-[#8a6100]/90">
                   勾选后覆盖同版本号：替换安装包与包信息，保留发布时间与下载统计。
                 </span>
               </span>
@@ -410,10 +410,10 @@ export function PublishWizard({
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {appIconUrl ? (
                 <label
-                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition ${
+                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border p-2 text-center transition ${
                     iconId === ""
-                      ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10"
-                      : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800"
+                      ? "border-brand bg-brand-soft"
+                      : "border-hairline hover:bg-parchment"
                   }`}
                 >
                   <input
@@ -424,17 +424,17 @@ export function PublishWizard({
                     className="sr-only"
                   />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={appIconUrl} alt="当前图标" className="size-12 rounded-xl object-cover" />
-                  <span className="line-clamp-2 text-[11px] text-neutral-600 dark:text-neutral-400">保留当前图标</span>
+                  <img src={appIconUrl} alt="当前图标" className="size-12 rounded-[12px] object-cover" />
+                  <span className="line-clamp-2 text-[11px] text-ink-muted">保留当前图标</span>
                 </label>
               ) : null}
               {staged.icons.map((icon) => (
                 <label
                   key={icon.id}
-                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition ${
+                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border p-2 text-center transition ${
                     iconId === icon.id
-                      ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10"
-                      : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800"
+                      ? "border-brand bg-brand-soft"
+                      : "border-hairline hover:bg-parchment"
                   }`}
                 >
                   <input
@@ -445,23 +445,23 @@ export function PublishWizard({
                     className="sr-only"
                   />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={icon.dataUrl} alt={icon.label} className="size-12 rounded-xl object-cover" />
-                  <span className="line-clamp-2 text-[11px] text-neutral-600 dark:text-neutral-400">{icon.label}</span>
+                  <img src={icon.dataUrl} alt={icon.label} className="size-12 rounded-[12px] object-cover" />
+                  <span className="line-clamp-2 text-[11px] text-ink-muted">{icon.label}</span>
                 </label>
               ))}
             </div>
             {staged.icons.length === 0 ? (
-              <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="mt-2 text-xs text-ink-muted">
                 未在该 APK 中解析到图标，可发布后在「图标与截图」中手动上传。
               </p>
             ) : null}
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setStep(3)} className={`${primaryButtonClass} px-6 py-2.5`}>
+            <button type="button" onClick={() => setStep(3)} className="btn-primary">
               下一步
             </button>
-            <button type="button" onClick={reset} className={secondaryButtonClass}>
+            <button type="button" onClick={reset} className="btn-secondary">
               重新上传
             </button>
           </div>
@@ -470,21 +470,21 @@ export function PublishWizard({
 
       {step === 3 && staged ? (
         <div className="mt-4 space-y-4">
-          <dl className="space-y-2 rounded-xl border border-neutral-200 px-4 py-3 text-sm dark:border-neutral-800">
+          <dl className="space-y-2 rounded-[14px] border border-hairline px-4 py-3 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">版本</dt>
+              <dt className="text-ink-muted">版本</dt>
               <dd className="font-medium">v{staged.parsed.versionName}（{staged.parsed.versionCode}）</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">文件</dt>
+              <dt className="text-ink-muted">文件</dt>
               <dd>{formatBytes(staged.parsed.fileSize)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">更新日志</dt>
+              <dt className="text-ink-muted">更新日志</dt>
               <dd className="min-w-0 truncate text-right">{changelog.trim() || "未填写"}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">图标</dt>
+              <dt className="text-ink-muted">图标</dt>
               <dd>
                 {iconId === ""
                   ? "保留当前图标"
@@ -492,7 +492,7 @@ export function PublishWizard({
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">同版本号</dt>
+              <dt className="text-ink-muted">同版本号</dt>
               <dd>{conflict ? (overwrite ? "覆盖" : "未勾选覆盖（将被拒绝）") : "无冲突"}</dd>
             </div>
           </dl>
@@ -502,7 +502,7 @@ export function PublishWizard({
               type="button"
               onClick={() => void handleCommit(true)}
               disabled={submitting !== null || (conflict && !overwrite)}
-              className={`${primaryButtonClass} px-6 py-2.5`}
+              className="btn-primary"
             >
               {submitting === "publish" ? "发布中…" : "发布上线"}
             </button>
@@ -510,11 +510,11 @@ export function PublishWizard({
               type="button"
               onClick={() => void handleCommit(false)}
               disabled={submitting !== null || (conflict && !overwrite)}
-              className={secondaryButtonClass}
+              className="btn-secondary"
             >
               {submitting === "draft" ? "保存中…" : "保存为草稿"}
             </button>
-            <button type="button" onClick={() => setStep(2)} className={secondaryButtonClass}>
+            <button type="button" onClick={() => setStep(2)} className="btn-secondary">
               上一步
             </button>
           </div>

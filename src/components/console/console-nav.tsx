@@ -28,6 +28,8 @@ function resolveActiveHref(pathname: string, items: ConsoleNavItem[]): string {
 
 /**
  * 后台导航，支持侧边栏纵向与移动端横向两种形态。
+ * 纵向每一项使用同一图标尺寸、同一行高与同一左内边距，
+ * 分组标题与菜单文字左对齐到 38px 文本列，保证整栏文字位置统一。
  * @param props.items 导航项
  * @param props.orientation 排列方向
  * @returns 导航结构
@@ -44,14 +46,15 @@ export function ConsoleNav({
 
   if (orientation === "horizontal") {
     return (
-      <nav className="grid grid-cols-4 gap-1" aria-label="后台导航">
+      <nav className="-mx-1 flex items-center gap-1 overflow-x-auto px-1" aria-label="后台导航">
         {items.map((item) => {
           const active = item.href === activeHref;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center justify-center rounded-[11px] px-1 py-2 text-center text-[13px] whitespace-nowrap transition ${
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[12px] leading-none whitespace-nowrap transition ${
                 active
                   ? "bg-brand-soft font-medium text-brand"
                   : "text-ink-muted hover:bg-parchment hover:text-ink"
@@ -71,21 +74,25 @@ export function ConsoleNav({
   }));
 
   return (
-    <nav className="space-y-1" aria-label="后台导航">
-      {grouped.map(({ item, showGroup }) => {
+    <nav className="space-y-0.5" aria-label="后台导航">
+      {grouped.map(({ item, showGroup }, index) => {
         const active = item.href === activeHref;
 
         return (
           <div key={item.href}>
             {showGroup ? (
-              <p className="px-3 pt-4 pb-1.5 text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase">
+              <p
+                className={`pr-3 pb-1.5 pl-[38px] text-[10px] leading-4 font-medium tracking-[0.14em] text-ink-muted uppercase ${
+                  index === 0 ? "" : "pt-3"
+                }`}
+              >
                 {item.group}
               </p>
             ) : null}
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex w-full items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-[13px] transition ${
+              className={`flex h-9 w-full items-center gap-2.5 rounded-[11px] px-3 text-[13px] leading-none transition ${
                 active
                   ? "bg-brand-soft font-medium text-brand"
                   : "text-ink-muted hover:bg-parchment hover:text-ink"
@@ -93,7 +100,7 @@ export function ConsoleNav({
             >
               <svg
                 viewBox="0 0 24 24"
-                className="h-4 w-4 shrink-0"
+                className="size-4 shrink-0"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={1.7}

@@ -28,7 +28,7 @@ async function SettingsContent() {
 
       <section className="surface mt-5 p-6">
         <h2 className="text-sm font-semibold">运行环境</h2>
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-ink-muted">
           敏感配置仍由服务器环境变量管理，不会写入数据库或在前台展示明文
         </p>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -40,8 +40,8 @@ async function SettingsContent() {
             { label: "下载签名密钥", value: "已配置（隐藏）" },
             { label: "站点兜底地址", value: env.BASE_URL },
           ].map((item) => (
-            <div key={item.label} className="rounded-xl bg-black/[0.03] px-3.5 py-3">
-              <dt className="text-xs text-neutral-400">{item.label}</dt>
+            <div key={item.label} className="panel-muted">
+              <dt className="text-xs text-ink-muted">{item.label}</dt>
               <dd className="mt-1 break-all font-medium">{item.value}</dd>
             </div>
           ))}
@@ -60,10 +60,10 @@ export default function AdminSettingsPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-black/[0.06]" />
+          <div className="h-10 w-40 rounded-xl bg-parchment" />
           <div className="grid gap-5 lg:grid-cols-2">
-            <div className="h-72 rounded-[22px] bg-black/[0.05]" />
-            <div className="h-72 rounded-[22px] bg-black/[0.05]" />
+            <div className="h-72 rounded-[18px] bg-parchment" />
+            <div className="h-72 rounded-[18px] bg-parchment" />
           </div>
         </div>
       }

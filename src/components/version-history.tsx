@@ -140,7 +140,7 @@ export function VersionHistory({
               </span>
               <svg
                 viewBox="0 0 24 24"
-                className="size-4 shrink-0 text-neutral-300 transition group-hover:text-brand"
+                className="size-4 shrink-0 text-ink-muted transition group-hover:text-brand"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={1.8}
@@ -198,7 +198,7 @@ export function VersionHistory({
                 type="button"
                 onClick={close}
                 autoFocus
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-parchment text-ink-muted transition hover:bg-[#ececee] hover:text-ink"
+                className="btn-icon size-8"
                 aria-label="关闭"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { HelpTip } from "./help-tip";
 import type { AdminAppData } from "./types";
 import { generateSlug } from "@/lib/slug";
-import { errorMessageOf, inputClass, labelClass, primaryButtonClass } from "./ui";
+import { errorMessageOf, inputClass, labelClass } from "./ui";
 
 /** 表单内部状态 */
 interface FormState {
@@ -205,7 +205,7 @@ export function AppForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+      <section className="surface p-5">
         <h2 className="mb-4 text-sm font-semibold">基本信息</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -232,7 +232,7 @@ export function AppForm({
               <button
                 type="button"
                 onClick={regenerateSlug}
-                className="shrink-0 text-xs font-medium text-brand transition hover:text-brand-deep"
+                className="btn-ghost btn-xs shrink-0"
               >
                 重新生成
               </button>
@@ -324,7 +324,7 @@ export function AppForm({
                       key={tag}
                       type="button"
                       onClick={() => appendTag(tag)}
-                      className="rounded-full border border-neutral-200 px-2 py-0.5 text-[11px] text-neutral-600 transition hover:border-brand/40 hover:text-brand dark:border-neutral-700 dark:text-neutral-300"
+                      className="rounded-full border border-hairline px-2 py-0.5 text-[11px] text-ink-muted transition hover:border-brand/40 hover:text-brand"
                     >
                       + {tag}
                     </button>
@@ -345,7 +345,7 @@ export function AppForm({
                 onChange={(event) =>
                   update("visibility", event.target.value as FormState["visibility"])
                 }
-                className={inputClass}
+                className="select-apple"
               >
                 <option value="PUBLIC">公开（展示在应用广场）</option>
                 <option value="PRIVATE">私有（仅自己与管理员可见）</option>
@@ -355,7 +355,7 @@ export function AppForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+      <section className="surface p-5">
         <h2 className="mb-4 flex items-center gap-1.5 text-sm font-semibold">
           类型与链接
           <HelpTip text="安装包应用需要上传安装包后才能下载；网页作品只保存访问链接与截图。" />
@@ -367,10 +367,10 @@ export function AppForm({
               key={section.key}
               type="button"
               onClick={() => update("type", section.key)}
-              className={`rounded-xl border px-3.5 py-2 text-sm transition ${
+              className={`inline-flex min-h-9 items-center justify-center rounded-full border px-4 text-[13px] leading-none transition ${
                 form.type === section.key
-                  ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300"
-                  : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                  ? "border-brand bg-brand-soft text-brand"
+                  : "border-hairline bg-white text-ink hover:bg-parchment"
               }`}
             >
               {section.name}
@@ -429,7 +429,7 @@ export function AppForm({
                 id="visibility"
                 value={form.visibility}
                 onChange={(event) => update("visibility", event.target.value as FormState["visibility"])}
-                className={inputClass}
+                className="select-apple"
               >
                 <option value="PUBLIC">公开</option>
                 <option value="PRIVATE">私有（仅管理员与开发者可见）</option>
@@ -445,7 +445,7 @@ export function AppForm({
                 id="developerId"
                 value={form.developerId}
                 onChange={(event) => update("developerId", event.target.value)}
-                className={inputClass}
+                className="select-apple"
               >
                 <option value="">未指派（管理员管理）</option>
                 {developerOptions.map((developer) => (
@@ -458,12 +458,12 @@ export function AppForm({
               </select>
             </div>
 
-            <label className="flex items-center gap-2.5 self-end rounded-xl border border-black/10 px-3.5 py-2.5 text-sm">
+            <label className="flex items-center gap-2.5 self-end rounded-[11px] border border-hairline px-3.5 py-2.5 text-sm">
               <input
                 type="checkbox"
                 checked={form.pinned}
                 onChange={(event) => update("pinned", event.target.checked)}
-                className="h-4 w-4 rounded border-neutral-300 text-brand"
+                className="h-4 w-4 rounded border-hairline text-brand"
               />
               置顶展示
               <HelpTip text="置顶应用会在应用墙与后台列表顶部优先展示。" />
@@ -473,22 +473,22 @@ export function AppForm({
       ) : null}
 
       {error ? (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+        <p role="alert" className="rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <p className="rounded-[11px] bg-brand-soft px-3 py-2 text-[13px] text-brand">
           {notice}
         </p>
       ) : null}
 
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={saving} className={primaryButtonClass}>
+        <button type="submit" disabled={saving} className="btn-primary">
           {saving ? "保存中…" : mode === "create" ? "创建应用" : "保存修改"}
         </button>
         {mode === "create" ? (
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">
+          <span className="text-xs text-ink-muted">
             创建后可在详情页通过三步向导上传并发布版本
           </span>
         ) : null}

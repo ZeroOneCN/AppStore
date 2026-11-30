@@ -36,7 +36,7 @@ async function RegisterContent() {
           </p>
         </div>
 
-        <div className="card-apple p-6 sm:p-8">
+        <div className="surface p-6 sm:p-8">
           {registrationMode === "OFF" ? (
             <div className="text-center">
               <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">暂未开放注册</h2>
@@ -84,9 +84,9 @@ async function RegisterContent() {
 function RegisterSkeleton() {
   return (
     <div className="w-full max-w-[440px] animate-pulse">
-      <div className="mx-auto h-16 w-16 rounded-[22%] bg-black/[0.05]" />
-      <div className="mx-auto mt-5 h-6 w-40 rounded bg-black/[0.05]" />
-      <div className="mt-8 h-96 rounded-[18px] bg-black/[0.04]" />
+      <div className="mx-auto h-16 w-16 rounded-[22%] bg-parchment" />
+      <div className="mx-auto mt-5 h-6 w-40 rounded bg-parchment" />
+      <div className="mt-8 h-96 rounded-[18px] bg-parchment" />
     </div>
   );
 }
@@ -97,7 +97,7 @@ function RegisterSkeleton() {
  */
 export default function RegisterPage() {
   return (
-    <main className="page-center page-shell overflow-hidden py-12 text-neutral-900 dark:text-neutral-50">
+    <main className="page-center page-shell overflow-hidden py-12 text-ink">
       <Suspense fallback={<RegisterSkeleton />}>
         <RegisterContent />
       </Suspense>

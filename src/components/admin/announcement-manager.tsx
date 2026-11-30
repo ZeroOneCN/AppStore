@@ -15,9 +15,9 @@ const STYLE_OPTIONS: AnnouncementStyle[] = ["MARQUEE", "CAROUSEL", "CARD"];
 
 /** 样式徽标配色 */
 const STYLE_CHIP: Record<AnnouncementStyle, string> = {
-  MARQUEE: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-  CAROUSEL: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
-  CARD: "bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300",
+  MARQUEE: "bg-[#fff9ec] text-[#8a6100]",
+  CAROUSEL: "bg-brand-soft text-brand",
+  CARD: "bg-parchment text-ink-muted",
 };
 
 /**
@@ -238,18 +238,18 @@ export function AnnouncementManager({
       <form onSubmit={handleSubmit} className="surface p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">{editingId ? "编辑公告" : "发布公告"}</h2>
-          <span className="text-[11px] text-neutral-400">
+          <span className="text-[11px] text-ink-muted">
             当前 {totalDevelopers} 位有效开发者
           </span>
         </div>
-        <p className="mt-1.5 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1.5 text-xs leading-5 text-ink-muted">
           公告会显示在开发者后台首页，可按跑马灯、轮播卡片或普通横幅展示；开发者查看后可标记已读。
         </p>
 
         <div className="mt-4 grid gap-3">
           <div>
-            <label htmlFor="announcement-title" className="mb-1.5 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
-              标题 <span className="text-rose-500">*</span>
+            <label htmlFor="announcement-title" className="mb-1.5 block text-xs font-medium text-ink-muted">
+              标题 <span className="text-[#c0392b]">*</span>
             </label>
             <input
               id="announcement-title"
@@ -262,7 +262,7 @@ export function AnnouncementManager({
             />
           </div>
           <div>
-            <label htmlFor="announcement-content" className="mb-1.5 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+            <label htmlFor="announcement-content" className="mb-1.5 block text-xs font-medium text-ink-muted">
               内容
             </label>
             <textarea
@@ -274,18 +274,18 @@ export function AnnouncementManager({
               placeholder="补充说明、生效时间或操作指引，可换行"
               className="input-apple w-full resize-y py-2.5"
             />
-            <p className="mt-1 text-right text-[11px] text-neutral-400">{content.length}/2000</p>
+            <p className="mt-1 text-right text-[11px] text-ink-muted">{content.length}/2000</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="announcement-style" className="mb-1.5 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+              <label htmlFor="announcement-style" className="mb-1.5 block text-xs font-medium text-ink-muted">
                 展示样式
               </label>
               <select
                 id="announcement-style"
                 value={style}
                 onChange={(event) => setStyle(event.target.value as AnnouncementStyle)}
-                className="input-apple h-10 w-full"
+                className="select-apple h-10 w-full"
               >
                 {STYLE_OPTIONS.map((option) => (
                   <option key={option} value={option}>
@@ -294,7 +294,7 @@ export function AnnouncementManager({
                 ))}
               </select>
             </div>
-            <label className="flex items-end gap-2 pb-2.5 text-xs text-neutral-600 dark:text-neutral-300">
+            <label className="flex items-end gap-2 pb-2.5 text-xs text-ink-muted">
               <input
                 type="checkbox"
                 checked={active}
@@ -307,11 +307,11 @@ export function AnnouncementManager({
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="submit" disabled={saving} className="btn-primary h-10 px-4">
+          <button type="submit" disabled={saving} className="btn-primary btn-sm">
             {saving ? "保存中…" : editingId ? "保存修改" : "发布公告"}
           </button>
           {editingId ? (
-            <button type="button" onClick={resetForm} className="btn-secondary h-10 px-4">
+            <button type="button" onClick={resetForm} className="btn-secondary btn-sm">
               取消编辑
             </button>
           ) : null}
@@ -321,11 +321,11 @@ export function AnnouncementManager({
       <section className="surface p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">公告列表</h2>
-          <span className="text-[11px] text-neutral-400">共 {items.length} 条</span>
+          <span className="text-[11px] text-ink-muted">共 {items.length} 条</span>
         </div>
 
         {items.length === 0 ? (
-          <p className="mt-6 rounded-xl bg-black/[0.02] px-4 py-8 text-center text-xs text-neutral-500 dark:bg-white/[0.04] dark:text-neutral-400">
+          <p className="panel-muted mt-6 px-4 py-8 text-center text-xs text-ink-muted">
             还没有公告，填写上方表单发布第一条。
           </p>
         ) : (
@@ -336,14 +336,14 @@ export function AnnouncementManager({
               return (
                 <article
                   key={item.id}
-                  className="rounded-2xl border border-black/[0.06] p-4 dark:border-white/10"
+                  className="rounded-[14px] border border-hairline p-4"
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                         item.active
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                          : "bg-neutral-100 text-neutral-500 dark:bg-white/10 dark:text-neutral-400"
+                          ? "bg-brand-soft text-brand"
+                          : "bg-parchment text-ink-muted"
                       }`}
                     >
                       {item.active ? "展示中" : "已停用"}
@@ -351,24 +351,24 @@ export function AnnouncementManager({
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${STYLE_CHIP[itemStyle]}`}>
                       {ANNOUNCEMENT_STYLE_LABEL[itemStyle]}
                     </span>
-                    <span className="ml-auto text-[11px] text-neutral-400">{formatTime(item.createdAt)}</span>
+                    <span className="ml-auto text-[11px] text-ink-muted">{formatTime(item.createdAt)}</span>
                   </div>
 
                   <h3 className="mt-2 text-sm font-semibold">{item.title}</h3>
                   {item.content ? (
-                    <p className="mt-1 line-clamp-2 text-xs leading-5 whitespace-pre-line text-neutral-500 dark:text-neutral-400">
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 whitespace-pre-line text-ink-muted">
                       {item.content}
                     </p>
                   ) : null}
 
                   <div className="mt-3">
-                    <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+                    <div className="flex items-center justify-between text-[11px] text-ink-muted">
                       <span>
                         已读 {item.readCount} / {totalDevelopers}
                       </span>
                       <span className="tabular-nums">{percent}%</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-parchment">
                       <div
                         className="h-full rounded-full bg-brand transition-all"
                         style={{ width: `${percent}%` }}
@@ -380,14 +380,14 @@ export function AnnouncementManager({
                     <button
                       type="button"
                       onClick={() => void toggleDetail(item)}
-                      className="btn-secondary h-8 px-3 text-xs"
+                      className="btn-quiet btn-xs"
                     >
                       {detailId === item.id ? "收起详情" : "已读详情"}
                     </button>
                     <button
                       type="button"
                       onClick={() => startEdit(item)}
-                      className="btn-secondary h-8 px-3 text-xs"
+                      className="btn-ghost btn-xs"
                     >
                       编辑
                     </button>
@@ -395,7 +395,7 @@ export function AnnouncementManager({
                       type="button"
                       onClick={() => void toggleActive(item)}
                       disabled={busyId === item.id}
-                      className="btn-secondary h-8 px-3 text-xs"
+                      className="btn-quiet btn-xs"
                     >
                       {item.active ? "停用" : "启用"}
                     </button>
@@ -403,19 +403,19 @@ export function AnnouncementManager({
                       type="button"
                       onClick={() => void handleDelete(item)}
                       disabled={busyId === item.id}
-                      className="btn-secondary h-8 px-3 text-xs text-rose-600 dark:text-rose-300"
+                      className="btn-danger btn-xs"
                     >
                       删除
                     </button>
                   </div>
 
                   {detailId === item.id ? (
-                    <div className="mt-3 rounded-xl bg-black/[0.02] p-3 dark:bg-white/[0.04]">
+                    <div className="panel-muted mt-3">
                       {detailLoading ? (
-                        <p className="py-3 text-center text-xs text-neutral-400">正在加载已读详情…</p>
+                        <p className="py-3 text-center text-xs text-ink-muted">正在加载已读详情…</p>
                       ) : detail ? (
                         <>
-                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400">
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink-muted">
                             <span>已读 {detail.readCount}</span>
                             <span>未读 {detail.unreadCount}</span>
                             <span>共 {detail.total} 人</span>
@@ -424,17 +424,17 @@ export function AnnouncementManager({
                             {detail.developers.map((developer) => (
                               <div
                                 key={developer.id}
-                                className="flex items-center justify-between gap-2 rounded-lg bg-white/70 px-2.5 py-1.5 text-[11px] dark:bg-white/[0.04]"
+                                className="flex items-center justify-between gap-2 rounded-[9px] bg-white px-2.5 py-1.5 text-[11px]"
                               >
                                 <span className="min-w-0 truncate">
                                   {developer.displayName || developer.username}
-                                  <span className="ml-1 text-neutral-400">@{developer.username}</span>
+                                  <span className="ml-1 text-ink-muted">@{developer.username}</span>
                                 </span>
                                 <span
                                   className={
                                     developer.readAt
-                                      ? "shrink-0 text-emerald-600 dark:text-emerald-300"
-                                      : "shrink-0 text-neutral-400"
+                                      ? "shrink-0 text-brand"
+                                      : "shrink-0 text-ink-muted"
                                   }
                                 >
                                   {developer.readAt ? formatTime(developer.readAt) : "未读"}
@@ -443,7 +443,7 @@ export function AnnouncementManager({
                             ))}
                           </div>
                           {detail.developers.length === 0 ? (
-                            <p className="py-2 text-center text-xs text-neutral-400">暂无有效开发者</p>
+                            <p className="py-2 text-center text-xs text-ink-muted">暂无有效开发者</p>
                           ) : null}
                         </>
                       ) : null}

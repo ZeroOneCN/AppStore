@@ -93,7 +93,7 @@ export function FilterBar({
     Boolean(currentQuery) || Boolean(activeType) || Boolean(activeCategory) || Boolean(activeTag);
 
   return (
-    <div className="card-apple p-4">
+    <div className="surface p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
           <span className="sr-only">搜索应用</span>
@@ -134,7 +134,7 @@ export function FilterBar({
             id="sort-select"
             value={activeSort}
             onChange={(event) => applyPatch({ sort: event.target.value === "recent" ? "" : event.target.value })}
-            className="rounded-full border border-hairline bg-white px-3 py-2 text-[12px] text-ink outline-none transition hover:border-neutral-400 focus:border-brand"
+            className="select-apple w-auto text-[12px]"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -187,7 +187,7 @@ export function FilterBar({
               setQuery("");
               applyPatch({ q: "", type: "", category: "", tag: "", sort: "" });
             }}
-            className="text-[12px] text-brand transition hover:text-brand-deep hover:underline"
+            className="btn-ghost btn-xs"
           >
             清空筛选
           </button>

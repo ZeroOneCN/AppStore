@@ -23,10 +23,10 @@ export default function AdminChangelogPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-black/[0.06] dark:bg-white/10" />
-          <div className="h-16 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-10 w-40 rounded-xl bg-parchment" />
+          <div className="h-16 rounded-[18px] bg-parchment" />
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-28 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+            <div key={index} className="h-28 rounded-[18px] bg-parchment" />
           ))}
         </div>
       }

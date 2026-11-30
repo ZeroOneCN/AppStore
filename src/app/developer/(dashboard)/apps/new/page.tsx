@@ -21,7 +21,7 @@ async function NewDeveloperAppContent() {
     <div className="w-full">
       <Link
         href="/developer/apps"
-        className="inline-flex items-center gap-1 text-sm text-neutral-500 transition hover:text-brand"
+        className="inline-flex items-center gap-1 text-sm text-ink-muted transition hover:text-brand"
       >
         ← 返回我的应用
       </Link>
@@ -57,9 +57,9 @@ export default function NewDeveloperAppPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-4 w-24 rounded bg-black/[0.06]" />
-          <div className="h-10 w-48 rounded-xl bg-black/[0.06]" />
-          <div className="h-64 rounded-[22px] bg-black/[0.05]" />
+          <div className="h-4 w-24 rounded bg-parchment" />
+          <div className="h-10 w-48 rounded-xl bg-parchment" />
+          <div className="h-64 rounded-[18px] bg-parchment" />
         </div>
       }
     >

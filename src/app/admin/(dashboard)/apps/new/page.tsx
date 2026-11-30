@@ -25,7 +25,7 @@ async function NewAppContent() {
     <div className="w-full">
       <Link
         href="/admin/apps"
-        className="inline-flex items-center gap-1 text-sm text-neutral-500 transition hover:text-brand dark:text-neutral-400"
+        className="inline-flex items-center gap-1 text-sm text-ink-muted transition hover:text-brand"
       >
         ← 返回应用列表
       </Link>
@@ -62,9 +62,9 @@ export default function AdminNewAppPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-4 w-24 rounded bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-10 w-48 rounded-xl bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-64 rounded-2xl bg-neutral-200 dark:bg-neutral-800" />
+          <div className="h-4 w-24 rounded bg-parchment" />
+          <div className="h-10 w-48 rounded-xl bg-parchment" />
+          <div className="h-64 rounded-[18px] bg-parchment" />
         </div>
       }
     >

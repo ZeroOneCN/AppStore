@@ -23,16 +23,16 @@ function MetricCard({
   tone?: "default" | "brand";
 }) {
   return (
-    <div className="card-apple px-4 py-4">
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">{label}</p>
+    <div className="surface px-4 py-4">
+      <p className="text-xs text-ink-muted">{label}</p>
       <p
         className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${
-          tone === "brand" ? "text-brand" : ""
+          tone === "brand" ? "text-brand" : "text-ink"
         }`}
       >
         {value.toLocaleString("zh-CN")}
       </p>
-      <p className="mt-1 text-xs text-neutral-400">{hint}</p>
+      <p className="mt-1 text-xs text-ink-muted">{hint}</p>
     </div>
   );
 }
@@ -70,13 +70,13 @@ function TrendChart({ series }: { series: AnalyticsPoint[] }) {
         {series.map((point, index) => (
           <span
             key={point.date}
-            className="min-w-0 flex-1 text-center text-[10px] text-neutral-400"
+            className="min-w-0 flex-1 text-center text-[10px] text-ink-muted"
           >
             {index % labelStep === 0 ? point.label : ""}
           </span>
         ))}
       </div>
-      <div className="mt-3 flex items-center gap-4 text-[11px] text-neutral-500 dark:text-neutral-400">
+      <div className="mt-3 flex items-center gap-4 text-[11px] text-ink-muted">
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-sm bg-brand/75" />
           PV
@@ -111,10 +111,10 @@ function BreakdownCard({
 }) {
   const max = Math.max(1, ...items.map((item) => item.count));
   return (
-    <section className="card-apple p-5">
+    <section className="surface p-5">
       <h2 className="text-sm font-semibold">{title}</h2>
       {items.length === 0 ? (
-        <p className="mt-6 text-center text-xs text-neutral-400">{emptyText}</p>
+        <p className="mt-6 text-center text-xs text-ink-muted">{emptyText}</p>
       ) : (
         <ul
           className={`mt-4 space-y-3 ${
@@ -125,16 +125,16 @@ function BreakdownCard({
             <li key={item.name}>
               <div className="flex items-center justify-between gap-3 text-xs">
                 <span className="min-w-0">
-                  <span className="block truncate text-neutral-600 dark:text-neutral-300">{item.name}</span>
+                  <span className="block truncate text-ink">{item.name}</span>
                   {item.hint ? (
-                    <span className="mt-0.5 block truncate text-[11px] text-neutral-400">
+                    <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
                       {item.hint}
                     </span>
                   ) : null}
                 </span>
-                <span className="shrink-0 tabular-nums text-neutral-400">{item.count}</span>
+                <span className="shrink-0 tabular-nums text-ink-muted">{item.count}</span>
               </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/10">
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-parchment">
                 <div
                   className="h-full rounded-full bg-brand/70"
                   style={{ width: `${Math.max(4, (item.count / max) * 100)}%` }}
@@ -159,10 +159,10 @@ function InstallSplit({ overview }: { overview: AnalyticsOverview }) {
   const installPercent = total === 0 ? 0 : Math.round((newInstalls / total) * 100);
 
   return (
-    <section className="card-apple flex flex-col p-5">
+    <section className="surface flex flex-col p-5">
       <h2 className="text-sm font-semibold">安装构成</h2>
       {total === 0 ? (
-        <p className="mt-6 text-center text-xs text-neutral-400">
+        <p className="mt-6 text-center text-xs text-ink-muted">
           暂无安装上报，接入上报接口后可在设备安装时累计
         </p>
       ) : (
@@ -170,30 +170,30 @@ function InstallSplit({ overview }: { overview: AnalyticsOverview }) {
           <div className="mt-4 flex items-baseline justify-between">
             <div>
               <p className="text-2xl font-semibold tabular-nums">{total}</p>
-              <p className="mt-1 text-[11px] text-neutral-400">安装上报总数</p>
+              <p className="mt-1 text-[11px] text-ink-muted">安装上报总数</p>
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              独立设备 <span className="font-medium text-neutral-700 dark:text-neutral-200">{uniqueDevices}</span>
+            <p className="text-xs text-ink-muted">
+              独立设备 <span className="font-medium text-ink">{uniqueDevices}</span>
             </p>
           </div>
-          <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/10">
+          <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-parchment">
             <div className="h-full bg-brand" style={{ width: `${installPercent}%` }} />
-            <div className="h-full bg-amber-400" style={{ width: `${100 - installPercent}%` }} />
+            <div className="h-full bg-[#e8b93f]" style={{ width: `${100 - installPercent}%` }} />
           </div>
           <div className="mt-3 space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-neutral-600 dark:text-neutral-300">
+              <span className="flex items-center gap-1.5 text-ink">
                 <span className="h-2 w-2 rounded-sm bg-brand" />
                 首次安装
               </span>
-              <span className="tabular-nums text-neutral-400">{newInstalls}</span>
+              <span className="tabular-nums text-ink-muted">{newInstalls}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-neutral-600 dark:text-neutral-300">
-                <span className="h-2 w-2 rounded-sm bg-amber-400" />
+              <span className="flex items-center gap-1.5 text-ink">
+                <span className="h-2 w-2 rounded-sm bg-[#e8b93f]" />
                 更新安装
               </span>
-              <span className="tabular-nums text-neutral-400">{updates}</span>
+              <span className="tabular-nums text-ink-muted">{updates}</span>
             </div>
           </div>
         </>
@@ -239,15 +239,15 @@ export function AnalyticsDashboard({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.06]">
+        <div className="segmented">
           {ranges.map((range) => (
             <Link
               key={range.days}
               href={`${rangeBasePath}?days=${range.days}`}
-              className={`rounded-lg px-3 py-1.5 text-xs transition ${
+              className={`segmented-item ${
                 preset === range.days
-                  ? "bg-white font-medium text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-white"
-                  : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
+                  ? "bg-brand text-white"
+                  : ""
               }`}
             >
               {range.label}
@@ -268,7 +268,7 @@ export function AnalyticsDashboard({
         </div>
       </div>
 
-      <p className="text-xs text-neutral-400">
+      <p className="text-xs text-ink-muted">
         {data.hasData
           ? `统计区间：${data.range.start} 至 ${data.range.end}，共 ${data.days} 天（${granularityLabel}汇总）`
           : "数据从页面访问与下载发生后开始累积"}
@@ -286,10 +286,10 @@ export function AnalyticsDashboard({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <section className="card-apple p-5">
+        <section className="surface p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold">访问与下载趋势</h2>
-            <span className="text-[11px] text-neutral-400">每日 PV / 下载</span>
+            <span className="text-[11px] text-ink-muted">每日 PV / 下载</span>
           </div>
           <div className="mt-4">
             <TrendChart series={data.series} />
@@ -304,48 +304,48 @@ export function AnalyticsDashboard({
         <BreakdownCard title="安装设备" items={data.devices} emptyText="暂无安装上报" />
         <BreakdownCard title="系统版本" items={data.systems} emptyText="暂无安装上报" />
       </div>
-      <p className="text-xs leading-6 text-neutral-400">
+      <p className="text-xs leading-6 text-ink-muted">
         访问 IP 为访客网络出口地址，归属地由 IP 库解析，可能与真实位置存在偏差，仅用于排查异常流量。
       </p>
 
-      <section className="card-apple overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3.5 dark:border-neutral-800">
+      <section className="surface overflow-hidden">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">
           <h2 className="text-sm font-semibold">应用表现排行</h2>
-          <span className="text-[11px] text-neutral-400">PV + 下载 + 安装</span>
+          <span className="text-[11px] text-ink-muted">PV + 下载 + 安装</span>
         </div>
         {data.topApps.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-neutral-400">
+          <p className="px-5 py-10 text-center text-sm text-ink-muted">
             还没有统计数据，分享应用页面或安装包后会在这里累计
           </p>
         ) : (
           <>
             {/* 手机端改用紧凑卡片行，避免横向滚动表格 */}
-            <div className="divide-y divide-neutral-100 md:hidden dark:divide-neutral-800">
+            <div className="divide-y divide-hairline md:hidden">
             {data.topApps.map((app) => (
               <Link
                 key={app.id}
                 href={`${appHrefBase}/${app.id}`}
-                className="flex items-center gap-3 px-4 py-3 transition hover:bg-black/[0.02] dark:hover:bg-white/[0.04]"
+                className="flex items-center gap-3 px-4 py-3 transition hover:bg-parchment"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{app.name}</p>
-                  <p className="truncate text-[11px] text-neutral-400">/{app.slug}</p>
+                  <p className="truncate text-[11px] text-ink-muted">/{app.slug}</p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3 text-[10px] text-neutral-400">
+                <div className="flex shrink-0 items-center gap-3 text-[10px] text-ink-muted">
                   <span className="text-center">
-                    <span className="block text-sm font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                    <span className="block text-sm font-medium tabular-nums text-ink">
                       {app.pv}
                     </span>
                     PV
                   </span>
                   <span className="text-center">
-                    <span className="block text-sm font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                    <span className="block text-sm font-medium tabular-nums text-ink">
                       {app.downloads}
                     </span>
                     下载
                   </span>
                   <span className="text-center">
-                    <span className="block text-sm font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                    <span className="block text-sm font-medium tabular-nums text-ink">
                       {app.installs}
                     </span>
                     安装
@@ -355,10 +355,10 @@ export function AnalyticsDashboard({
             ))}
           </div>
 
-          <div className="hidden overflow-x-auto md:block">
+          <div className="table-shell hidden overflow-x-auto md:block">
             <table className="w-full min-w-[520px] text-sm">
-              <thead className="text-xs text-neutral-500 dark:text-neutral-400">
-                <tr className="border-b border-neutral-100 dark:border-neutral-800">
+              <thead className="text-xs text-ink-muted">
+                <tr className="border-b border-hairline">
                   <th className="px-5 py-2 text-left font-medium">应用</th>
                   <th className="px-3 py-2 text-right font-medium">PV</th>
                   <th className="px-3 py-2 text-right font-medium">下载</th>
@@ -367,12 +367,12 @@ export function AnalyticsDashboard({
               </thead>
               <tbody>
                 {data.topApps.map((app) => (
-                  <tr key={app.id} className="border-b border-neutral-100 last:border-0 dark:border-neutral-800">
+                  <tr key={app.id} className="border-b border-hairline last:border-0">
                     <td className="px-5 py-2.5">
                       <Link href={`${appHrefBase}/${app.id}`} className="font-medium transition hover:text-brand">
                         {app.name}
                       </Link>
-                      <span className="ml-2 text-xs text-neutral-400">/{app.slug}</span>
+                      <span className="ml-2 text-xs text-ink-muted">/{app.slug}</span>
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{app.pv}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{app.downloads}</td>

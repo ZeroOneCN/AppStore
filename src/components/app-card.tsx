@@ -65,7 +65,7 @@ export function AppCard({ app, showReleaseDate = false }: { app: AppCardDto; sho
   return (
     <Link
       href={`/apps/${app.slug}`}
-      className="group flex h-full flex-col gap-3 rounded-[18px] border border-hairline bg-white p-5 transition duration-300 hover:border-neutral-400"
+      className="group flex h-full flex-col gap-3 rounded-[18px] border border-hairline bg-white p-5 transition duration-300 hover:border-brand/40"
     >
       <div className="flex items-start gap-3.5">
         <AppIcon name={app.name} iconUrl={app.iconUrl} />

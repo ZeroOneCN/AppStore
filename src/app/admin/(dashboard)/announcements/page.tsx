@@ -35,9 +35,9 @@ export default function AdminAnnouncementsPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-black/[0.06]" />
-          <div className="h-72 rounded-[22px] bg-black/[0.05]" />
-          <div className="h-64 rounded-[22px] bg-black/[0.05]" />
+          <div className="h-10 w-40 rounded-xl bg-parchment" />
+          <div className="h-72 rounded-[18px] bg-parchment" />
+          <div className="h-64 rounded-[18px] bg-parchment" />
         </div>
       }
     >

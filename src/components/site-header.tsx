@@ -21,7 +21,7 @@ export async function SiteHeader() {
   const consoleLabel = session ? "进入控制台" : "登录";
 
   return (
-    <header className="glass-bar sticky top-0 z-30">
+    <header className="glass-bar sticky top-0 z-50">
       <div className="page-shell">
         <div className="flex h-12 items-center justify-between gap-4 sm:h-14">
           <div className="flex min-w-0 items-center gap-7">
@@ -59,7 +59,7 @@ export async function SiteHeader() {
  */
 export function SiteHeaderSkeleton() {
   return (
-    <header className="glass-bar sticky top-0 z-30">
+    <header className="glass-bar sticky top-0 z-50">
       <div className="page-shell">
         <div className="flex h-12 items-center justify-between gap-4 sm:h-14">
           <div className="flex items-center gap-2">

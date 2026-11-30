@@ -7,9 +7,9 @@ import type { InviteCodeItem, InviteCodeStatus } from "@/server/services/invite-
 
 /** 状态展示配置 */
 const STATUS_STYLE: Record<InviteCodeStatus, { label: string; className: string }> = {
-  AVAILABLE: { label: "可用", className: "bg-emerald-50 text-emerald-700" },
-  USED: { label: "已使用", className: "bg-black/[0.06] text-neutral-500" },
-  EXPIRED: { label: "已过期", className: "bg-amber-50 text-amber-700" },
+  AVAILABLE: { label: "可用", className: "bg-brand-soft text-brand" },
+  USED: { label: "已使用", className: "bg-parchment text-ink-muted" },
+  EXPIRED: { label: "已过期", className: "bg-[#fff9ec] text-[#8a6100]" },
 };
 
 /**
@@ -140,11 +140,11 @@ export function InviteCodeManager({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold">邀请码</h2>
-          <p className="mt-1 text-[11px] text-neutral-500">
+          <p className="mt-1 text-[11px] text-ink-muted">
             仅「邀请码注册」模式生效，每个邀请码仅可使用一次
           </p>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-neutral-500">
+        <div className="flex items-center gap-2 text-[11px] text-ink-muted">
           <span className="chip">共 {stats.total}</span>
           <span className="chip">可用 {stats.available}</span>
         </div>
@@ -192,23 +192,23 @@ export function InviteCodeManager({
             onChange={(event) => setDays(event.target.value)}
             className="input-apple"
           />
-          <p className="mt-1 text-[10px] text-neutral-400">0 表示长期有效</p>
+          <p className="mt-1 text-[10px] text-ink-muted">0 表示长期有效</p>
         </div>
         <div className="flex items-end">
-          <button type="submit" disabled={creating} className="btn-primary min-h-10 w-full sm:w-auto">
+          <button type="submit" disabled={creating} className="btn-primary btn-sm w-full sm:w-auto">
             {creating ? "生成中…" : "生成邀请码"}
           </button>
         </div>
       </form>
 
       {created.length > 0 ? (
-        <div className="mt-3 rounded-xl bg-brand/[0.06] p-3.5">
+        <div className="mt-3 rounded-[14px] bg-brand-soft p-3.5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[12px] font-medium text-brand">本次生成的邀请码</p>
             <button
               type="button"
               onClick={() => copy(created.join("\n"))}
-              className="text-[12px] font-medium text-brand transition hover:text-brand-deep"
+              className="btn-ghost btn-xs"
             >
               复制全部
             </button>
@@ -219,7 +219,7 @@ export function InviteCodeManager({
                 key={code}
                 type="button"
                 onClick={() => copy(code)}
-                className="rounded-lg bg-white/80 px-2.5 py-1.5 text-left font-mono text-[12px] text-neutral-800 transition hover:bg-white"
+                className="rounded-[9px] bg-white px-2.5 py-1.5 text-left font-mono text-[12px] text-ink transition hover:bg-parchment"
               >
                 {code}
               </button>
@@ -228,9 +228,9 @@ export function InviteCodeManager({
         </div>
       ) : null}
 
-      <div className="mt-5 divide-y divide-black/[0.06]">
+      <div className="mt-5 divide-y divide-hairline">
         {items.length === 0 ? (
-          <p className="py-8 text-center text-sm text-neutral-400">还没有邀请码，先生成一批吧</p>
+          <p className="py-8 text-center text-sm text-ink-muted">还没有邀请码，先生成一批吧</p>
         ) : (
           items.map((item) => {
             const status = STATUS_STYLE[item.status];
@@ -241,9 +241,9 @@ export function InviteCodeManager({
                   {status.label}
                 </span>
                 {item.note ? (
-                  <span className="text-[11px] text-neutral-500">{item.note}</span>
+                  <span className="text-[11px] text-ink-muted">{item.note}</span>
                 ) : null}
-                <span className="ml-auto text-[11px] text-neutral-400">
+                <span className="ml-auto text-[11px] text-ink-muted">
                   {item.status === "USED"
                     ? `${item.usedBy ?? "—"} · ${formatDate(item.usedAt)}`
                     : item.status === "AVAILABLE"
@@ -254,7 +254,7 @@ export function InviteCodeManager({
                   <button
                     type="button"
                     onClick={() => copy(item.code)}
-                    className="rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1 text-[11px] text-neutral-600 transition hover:border-brand/30 hover:text-brand"
+                    className="btn-ghost btn-xs"
                   >
                     复制
                   </button>
@@ -262,7 +262,7 @@ export function InviteCodeManager({
                     type="button"
                     onClick={() => handleDelete(item)}
                     disabled={deletingId === item.id}
-                    className="rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1 text-[11px] text-neutral-600 transition hover:border-rose-300 hover:text-rose-600 disabled:opacity-50"
+                    className="btn-danger btn-xs"
                   >
                     {deletingId === item.id ? "删除中…" : "删除"}
                   </button>

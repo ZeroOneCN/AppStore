@@ -80,13 +80,13 @@ export default function DeveloperAnalyticsPage({ searchParams }: { searchParams:
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-black/[0.06] dark:bg-white/10" />
+          <div className="h-10 w-40 rounded-xl bg-parchment" />
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[104px] rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+              <div key={index} className="h-[104px] rounded-[18px] bg-parchment" />
             ))}
           </div>
-          <div className="h-64 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-64 rounded-[18px] bg-parchment" />
         </div>
       }
     >

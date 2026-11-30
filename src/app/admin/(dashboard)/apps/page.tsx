@@ -126,7 +126,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
 
       <form
         method="get"
-        className="card-apple mb-5 grid grid-cols-2 gap-2 p-3 sm:flex sm:flex-wrap sm:items-center"
+        className="surface mb-5 grid grid-cols-2 gap-2 p-3 sm:flex sm:flex-wrap sm:items-center"
         aria-label="应用筛选"
       >
         <input
@@ -140,7 +140,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
         <select
           name="type"
           defaultValue={type}
-          className="input-apple h-10 w-full min-w-0 sm:w-auto"
+          className="select-apple h-10 w-full min-w-0 sm:w-auto"
           aria-label="类型筛选"
         >
           <option value="">全部类型</option>
@@ -153,7 +153,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
         <select
           name="visibility"
           defaultValue={visibility}
-          className="input-apple h-10 w-full min-w-0 sm:w-auto"
+          className="select-apple h-10 w-full min-w-0 sm:w-auto"
           aria-label="可见性筛选"
         >
           <option value="">全部可见性</option>
@@ -163,25 +163,25 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
         <select
           name="sort"
           defaultValue={sort}
-          className="input-apple h-10 w-full min-w-0 sm:w-auto"
+          className="select-apple h-10 w-full min-w-0 sm:w-auto"
           aria-label="排序方式"
         >
           <option value="recent">最近更新</option>
           <option value="name">名称</option>
           <option value="downloads">下载次数</option>
         </select>
-        <button type="submit" className="btn-secondary h-10 w-full sm:w-auto">
+        <button type="submit" className="btn-secondary btn-sm w-full sm:w-auto">
           筛选
         </button>
         <Link
           href="/admin/apps"
-          className="col-span-2 px-2 text-center text-xs text-neutral-500 transition hover:text-brand sm:col-span-1 sm:text-left dark:text-neutral-400"
+          className="btn-ghost btn-xs col-span-2 sm:col-span-1"
         >
           重置
         </Link>
       </form>
 
-      <p className="mb-3 text-xs text-neutral-500 dark:text-neutral-400">
+      <p className="mb-3 text-xs text-ink-muted">
         共 {sorted.length} 个应用
         {sorted.length > PAGE_SIZE ? ` · 第 ${currentPage}/${totalPages} 页` : ""}
         {q || type || visibility ? "（已筛选）" : ""}
@@ -214,7 +214,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
               <Link
                 key={app.id}
                 href={`/admin/apps/${app.id}`}
-                className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] bg-white/85 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_18px_40px_-28px_rgba(30,81,238,0.65)] dark:border-white/10 dark:bg-[#1c1c1e]/85"
+                className="flex flex-col gap-3 rounded-[18px] border border-hairline bg-white p-4 transition duration-300 hover:-translate-y-0.5 hover:border-brand/40"
               >
                 <div className="flex items-start gap-3">
                   <AppIcon name={app.name} iconUrl={app.iconUrl} size={48} />
@@ -222,14 +222,14 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
                     <div className="flex items-center gap-2">
                       <h2 className="truncate text-sm font-semibold">{app.name}</h2>
                       {app.pinned ? (
-                        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                        <span className="shrink-0 rounded-full bg-[#fff9ec] px-2 py-0.5 text-[11px] text-[#8a6100]">
                           置顶
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-neutral-400">/{app.slug}</p>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">/{app.slug}</p>
                     {/* 固定预留两行简介高度，保证不同卡片下方的标签与底栏对齐 */}
-                    <p className="mt-1 line-clamp-2 min-h-[32px] text-xs text-neutral-500 dark:text-neutral-400">
+                    <p className="mt-1 line-clamp-2 min-h-[32px] text-xs text-ink-muted">
                       {app.summary}
                     </p>
                   </div>
@@ -240,28 +240,28 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                       sectionMap.get(app.type)?.mode === "WEB"
-                        ? "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
-                        : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        ? "bg-parchment text-ink"
+                        : "bg-brand-soft text-brand"
                     }`}
                   >
                     {sectionMap.get(app.type)?.name ?? app.type}
                   </span>
-                  <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                  <span className="shrink-0 rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
                     {app.category}
                   </span>
                   {app.developer ? (
-                    <span className="max-w-[64px] shrink-0 truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                    <span className="max-w-[64px] shrink-0 truncate rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
                       {app.developer.displayName || app.developer.username}
                     </span>
                   ) : null}
                   {app.visibility === "PRIVATE" ? (
-                    <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
+                    <span className="shrink-0 rounded-full bg-[#fdf2f1] px-2 py-0.5 text-[11px] font-medium text-[#c0392b]">
                       私有
                     </span>
                   ) : null}
                 </div>
 
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-neutral-100 pt-3 text-xs text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                <div className="mt-auto flex items-center justify-between gap-2 border-t border-hairline pt-3 text-xs text-ink-muted">
                   <span className="truncate">
                     {app.currentVersion ? `当前 v${app.currentVersion.versionName}` : "尚未发布"}
                   </span>
@@ -278,7 +278,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
                   上一页
                 </Link>
               ) : null}
-              <span className="px-2 text-xs text-neutral-500 dark:text-neutral-400">
+              <span className="px-2 text-xs text-ink-muted">
                 {currentPage} / {totalPages}
               </span>
               {currentPage < totalPages ? (
@@ -306,20 +306,20 @@ export default function AdminAppsPage({ searchParams }: { searchParams: AdminApp
         <div className="animate-pulse">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-2">
-              <div className="h-8 w-40 rounded-lg bg-black/[0.06] dark:bg-white/10" />
-              <div className="h-4 w-64 max-w-full rounded bg-black/[0.05] dark:bg-white/[0.07]" />
+              <div className="h-8 w-40 rounded-[11px] bg-parchment" />
+              <div className="h-4 w-64 max-w-full rounded bg-parchment" />
             </div>
-            <div className="h-10 w-24 rounded-xl bg-black/[0.06] dark:bg-white/10" />
+            <div className="h-10 w-24 rounded-xl bg-parchment" />
           </div>
           <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[92px] rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+              <div key={index} className="h-[92px] rounded-[18px] bg-parchment" />
             ))}
           </div>
-          <div className="mt-6 h-16 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]" />
+          <div className="mt-6 h-16 rounded-[18px] bg-parchment" />
           <div className="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
             {Array.from({ length: 8 }).map((_, index) => (
-              <div key={index} className="h-40 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+              <div key={index} className="h-40 rounded-[18px] bg-parchment" />
             ))}
           </div>
         </div>

@@ -21,7 +21,7 @@ export function EmptyState({
     <div className={`empty-state ${compact ? "min-h-[220px]" : ""}`}>
       <p className="text-base font-medium">{title}</p>
       {description ? (
-        <p className="mt-2 max-w-md text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+        <p className="mt-2 max-w-md text-sm leading-6 text-ink-muted">
           {description}
         </p>
       ) : null}

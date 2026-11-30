@@ -70,7 +70,7 @@ export function RegistrationModeForm({ mode }: { mode: RegistrationMode }) {
   return (
     <form onSubmit={handleSubmit} className="surface w-full p-6">
       <h2 className="text-sm font-semibold">注册模式</h2>
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-ink-muted">
         该配置保存在数据库中，后台设置优先，修改后立即生效，无需重启服务
       </p>
 
@@ -81,10 +81,10 @@ export function RegistrationModeForm({ mode }: { mode: RegistrationMode }) {
           return (
             <label
               key={option.value}
-              className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3.5 py-3 transition ${
+              className={`flex cursor-pointer items-start gap-2.5 rounded-[14px] border px-3.5 py-3 transition ${
                 active
-                  ? "border-brand/40 bg-brand/[0.06]"
-                  : "border-black/[0.07] bg-white/60 hover:border-brand/25"
+                  ? "border-brand bg-brand-soft"
+                  : "border-hairline bg-white hover:border-brand/25"
               }`}
             >
               <input
@@ -97,7 +97,7 @@ export function RegistrationModeForm({ mode }: { mode: RegistrationMode }) {
               />
               <span className="min-w-0">
                 <span className="block text-sm font-medium">{option.label}</span>
-                <span className="mt-0.5 block text-xs leading-6 text-neutral-500">
+                <span className="mt-0.5 block text-xs leading-6 text-ink-muted">
                   {option.description}
                 </span>
               </span>

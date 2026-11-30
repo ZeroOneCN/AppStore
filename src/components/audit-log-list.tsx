@@ -44,19 +44,19 @@ export function AuditLogList({
               <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-brand">
                 {AUDIT_ACTION_LABEL[log.action] ?? log.action}
               </span>
-              <time className="shrink-0 text-[11px] text-neutral-500 dark:text-neutral-400">
+              <time className="shrink-0 text-[11px] text-ink-muted">
                 {formatDateTime(log.createdAt)}
               </time>
             </div>
             <p className="mt-2 truncate">{log.target || "—"}</p>
-            <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+            <p className="mt-1 text-[11px] text-ink-muted">
               {actorText(log.actor)} · {log.ip || "未知 IP"}
             </p>
             {log.ipLocation ? (
-              <p className="text-[11px] text-neutral-400">{log.ipLocation}</p>
+              <p className="text-[11px] text-ink-muted">{log.ipLocation}</p>
             ) : null}
             {log.detail ? (
-              <p className="mt-1 leading-6 break-words text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1 leading-6 break-words text-ink-muted">
                 {log.detail}
               </p>
             ) : null}
@@ -64,10 +64,10 @@ export function AuditLogList({
         ))}
       </div>
 
-      <div className="surface hidden overflow-x-auto md:block">
+      <div className="table-shell hidden overflow-x-auto md:block">
         <table className="w-full min-w-[820px] text-sm">
-          <thead className="text-neutral-500 dark:text-neutral-400">
-            <tr className="border-b border-black/[0.07] dark:border-white/10">
+          <thead className="bg-parchment/80 text-ink-muted">
+            <tr className="border-b border-hairline">
               <th className="px-4 py-3 text-left font-medium">时间</th>
               <th className="px-3 py-3 text-left font-medium">操作者</th>
               <th className="px-3 py-3 text-left font-medium">操作</th>
@@ -80,9 +80,9 @@ export function AuditLogList({
             {items.map((log) => (
               <tr
                 key={log.id}
-                className="border-b border-black/[0.05] last:border-0 dark:border-white/[0.08]"
+                className="border-b border-hairline last:border-0"
               >
-                <td className="px-4 py-3 whitespace-nowrap text-neutral-500 dark:text-neutral-400">
+                <td className="px-4 py-3 whitespace-nowrap text-ink-muted">
                   {formatDateTime(log.createdAt)}
                 </td>
                 <td className="px-3 py-3 whitespace-nowrap">{actorText(log.actor)}</td>
@@ -93,16 +93,16 @@ export function AuditLogList({
                 </td>
                 <td className="px-3 py-3 whitespace-nowrap">{log.target || "—"}</td>
                 <td className="max-w-[240px] px-3 py-3 align-top">
-                  <span className="block font-mono text-[11px] break-all text-neutral-500 dark:text-neutral-400">
+                  <span className="block font-mono text-[11px] break-all text-ink-muted">
                     {log.ip || "—"}
                   </span>
                   {log.ipLocation ? (
-                    <span className="mt-0.5 block text-[11px] text-neutral-400">
+                    <span className="mt-0.5 block text-[11px] text-ink-muted">
                       {log.ipLocation}
                     </span>
                   ) : null}
                 </td>
-                <td className="px-4 py-3 text-neutral-500 dark:text-neutral-400">
+                <td className="px-4 py-3 text-ink-muted">
                   {log.detail || "—"}
                 </td>
               </tr>
@@ -112,25 +112,25 @@ export function AuditLogList({
       </div>
 
       <nav className="mt-4 flex items-center justify-between gap-3" aria-label="日志分页">
-        <span className="text-neutral-500 dark:text-neutral-400">
+        <span className="text-ink-muted">
           第 {page} / {totalPages} 页
         </span>
         <div className="flex items-center gap-2">
           {page > 1 ? (
-            <Link href={`${basePath}?page=${page - 1}`} className="btn-secondary min-h-9 px-4 py-2 text-sm">
+            <Link href={`${basePath}?page=${page - 1}`} className="btn-secondary btn-sm">
               上一页
             </Link>
           ) : (
-            <span className="btn-secondary min-h-9 cursor-not-allowed px-4 py-2 text-sm opacity-50">
+            <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">
               上一页
             </span>
           )}
           {page < totalPages ? (
-            <Link href={`${basePath}?page=${page + 1}`} className="btn-secondary min-h-9 px-4 py-2 text-sm">
+            <Link href={`${basePath}?page=${page + 1}`} className="btn-secondary btn-sm">
               下一页
             </Link>
           ) : (
-            <span className="btn-secondary min-h-9 cursor-not-allowed px-4 py-2 text-sm opacity-50">
+            <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">
               下一页
             </span>
           )}

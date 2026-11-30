@@ -86,7 +86,7 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
 
       <div>
         <label htmlFor="displayName" className="mb-1.5 block text-sm font-medium">
-          昵称 <span className="font-normal text-neutral-400">（可选）</span>
+          昵称 <span className="font-normal text-ink-muted">（可选）</span>
         </label>
         <input
           id="displayName"
@@ -152,14 +152,14 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
             placeholder="APP-XXXX-XXXX"
             className="input-apple font-mono tracking-wide"
           />
-          <p className="mt-1.5 text-[11px] text-neutral-400">邀请码由管理员在后台生成，单次使用</p>
+          <p className="mt-1.5 text-[11px] text-ink-muted">邀请码由管理员在后台生成，单次使用</p>
         </div>
       ) : null}
 
       {error ? (
         <p
           role="alert"
-          className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+          className="rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]"
         >
           {error}
         </p>
@@ -169,7 +169,7 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
         {loading ? "注册中…" : "创建开发者账号"}
       </button>
 
-      <p className="text-center text-xs text-neutral-500">
+      <p className="text-center text-xs text-ink-muted">
         已有账号？
         <Link href="/login" className="ml-1 font-medium text-brand transition hover:text-brand-deep">
           去登录

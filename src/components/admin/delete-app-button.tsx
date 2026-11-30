@@ -54,7 +54,7 @@ export function DeleteAppButton({ appId, appName }: { appId: string; appName: st
         type="button"
         onClick={() => void handleDelete()}
         disabled={deleting}
-        className="rounded-xl border border-rose-200 px-3.5 py-2 text-sm text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-500/10"
+        className="btn-danger btn-sm"
       >
         {deleting ? "删除中…" : "删除应用"}
       </button>

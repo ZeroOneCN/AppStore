@@ -34,11 +34,11 @@ export function AppFilterSelect({
 
   return (
     <label className="flex min-w-0 items-center gap-2">
-      <span className="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">应用</span>
+      <span className="shrink-0 text-xs text-ink-muted">应用</span>
       <select
         value={value}
         onChange={(event) => handleChange(event.target.value)}
-        className="input-apple h-10 min-w-0 flex-1 sm:w-44 sm:flex-none"
+        className="select-apple h-10 min-w-0 flex-1 sm:w-44 sm:flex-none"
         aria-label="按应用筛选统计"
       >
         <option value="">全部应用</option>

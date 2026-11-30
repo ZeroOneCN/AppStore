@@ -61,7 +61,7 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
             key={src}
             type="button"
             onClick={() => setCurrent(index)}
-            className="relative aspect-[9/16] overflow-hidden rounded-[11px] border border-hairline bg-parchment transition duration-300 hover:border-neutral-400"
+            className="relative aspect-[9/16] overflow-hidden rounded-[11px] border border-hairline bg-parchment transition duration-300 hover:border-brand/40"
             aria-label={`查看第 ${index + 1} 张截图`}
           >
             <Image

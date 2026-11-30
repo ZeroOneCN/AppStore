@@ -42,10 +42,10 @@ export default function DeveloperSettingsPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-8 w-40 rounded bg-black/[0.06] dark:bg-white/10" />
+          <div className="h-8 w-40 rounded-[11px] bg-parchment" />
           <div className="grid gap-5 lg:grid-cols-2">
-            <div className="h-72 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
-            <div className="h-72 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+            <div className="h-72 rounded-[18px] bg-parchment" />
+            <div className="h-72 rounded-[18px] bg-parchment" />
           </div>
         </div>
       }

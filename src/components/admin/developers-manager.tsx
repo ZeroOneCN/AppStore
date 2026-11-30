@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useConfirm, useToast } from "@/components/ui/feedback";
 import { formatDateTime } from "@/lib/format";
 import type { DeveloperListItem } from "@/server/services/developer.service";
-import { errorMessageOf, inputClass, labelClass, primaryButtonClass } from "./ui";
+import { errorMessageOf, inputClass, labelClass } from "./ui";
 
 /** 新建开发者表单状态 */
 interface CreateState {
@@ -139,9 +139,9 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
 
   return (
     <div className="space-y-6">
-      <section className="card-apple p-5">
+      <section className="surface p-5">
         <h2 className="text-sm font-semibold">新建开发者</h2>
-        <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1 text-xs text-ink-muted">
           开发者账号不开放注册，由管理员在此创建；初始密码至少 8 位，创建后请转交对方并提醒修改。
         </p>
         <form onSubmit={handleCreate} className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -191,19 +191,19 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
             />
           </div>
           <div className="sm:col-span-3">
-            <button type="submit" disabled={creating} className={primaryButtonClass}>
+            <button type="submit" disabled={creating} className="btn-primary">
               {creating ? "创建中…" : "创建开发者"}
             </button>
           </div>
         </form>
 
         {oneTimePassword ? (
-          <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <div className="mt-3 rounded-[11px] border border-[#f0d9a8] bg-[#fff9ec] px-3 py-2 text-[13px] text-[#8a6100]">
             {oneTimePassword.username} 的新密码：{" "}
-            <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs dark:bg-black/20">
+            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">
               {oneTimePassword.password}
             </code>
-            <span className="ml-2 text-xs text-amber-700 dark:text-amber-300">
+            <span className="ml-2 text-xs text-[#8a6100]/90">
               仅显示一次，请立即转交
             </span>
           </div>
@@ -211,17 +211,17 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-neutral-500 dark:text-neutral-400">
+        <h2 className="mb-3 text-sm font-semibold text-ink-muted">
           全部开发者 · {developers.length}
         </h2>
         {developers.length === 0 ? (
-          <div className="card-apple grid min-h-[220px] place-items-center px-6 text-center">
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          <div className="empty-state min-h-[220px]">
+            <p className="text-sm text-ink-muted">
               还没有开发者，先在上方创建账号
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
+          <ul className="table-shell divide-y divide-hairline">
             {developers.map((developer) => (
               <li
                 key={developer.id}
@@ -231,19 +231,19 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium">{developer.username}</span>
                     {developer.displayName ? (
-                      <span className="text-xs text-neutral-400">{developer.displayName}</span>
+                      <span className="text-xs text-ink-muted">{developer.displayName}</span>
                     ) : null}
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                         developer.status === "ACTIVE"
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                          : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+                          ? "bg-brand-soft text-brand"
+                          : "bg-parchment text-ink-muted"
                       }`}
                     >
                       {developer.status === "ACTIVE" ? "启用" : "停用"}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                  <p className="mt-1 text-xs text-ink-muted">
                     {developer.appCount} 个应用 · 创建于 {formatDateTime(developer.createdAt)}
                   </p>
                 </div>
@@ -253,7 +253,7 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
                     type="button"
                     onClick={() => void toggleStatus(developer)}
                     disabled={acting !== null}
-                    className="rounded-lg border border-neutral-200 px-2.5 py-1 text-xs transition hover:bg-neutral-100 disabled:opacity-60 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                    className="btn-quiet btn-xs"
                   >
                     {acting === `${developer.id}:status`
                       ? "更新中…"
@@ -265,7 +265,7 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
                     type="button"
                     onClick={() => void resetPassword(developer)}
                     disabled={acting !== null}
-                    className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                    className="btn-danger btn-xs"
                   >
                     {acting === `${developer.id}:reset` ? "重置中…" : "重置密码"}
                   </button>

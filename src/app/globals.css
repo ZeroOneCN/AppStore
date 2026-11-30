@@ -29,6 +29,19 @@
   --radius-card: 18px;
   --radius-utility: 8px;
   --radius-pearl: 11px;
+
+  /* 科幻渐变层：深空底色 + 极光蓝紫，供首页宣传区与深色行动区共用 */
+  --aurora-0: #05081a;
+  --aurora-1: #0a1332;
+  --aurora-2: #101b4a;
+  --aurora-blue: #4d8dff;
+  --aurora-cyan: #7ce7ff;
+  --aurora-violet: #8b7bff;
+  --aurora-line: rgba(255, 255, 255, 0.06);
+
+  /* 浅色渐变：替代纯白画布，保持米白底上的蓝紫微光 */
+  --tint-0: #fbfcff;
+  --tint-1: #f3f6fd;
 }
 
 .dark {
@@ -86,9 +99,8 @@ html {
   -webkit-text-size-adjust: 100%;
   /* 仅提供浅色模式 */
   color-scheme: light;
-  /* 始终预留滚动条空间，切换后台标签页时页面不抖动 */
-  scrollbar-gutter: stable;
-  overflow-y: scroll;
+  /* 滚动条按内容按需出现，不再强制常显 */
+  overflow-y: auto;
 }
 
 body {
@@ -101,6 +113,14 @@ body {
   letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* clip 不产生滚动容器，既能裁掉极光装饰的横向溢出，又不破坏 sticky 导航 */
+  overflow-x: clip;
+}
+
+/* 深色区块内的文字选区保持可见 */
+.hero-aurora ::selection,
+.aurora-cta ::selection {
+  background: rgba(124, 231, 255, 0.32);
 }
 
 /* 统一选中态与滚动条，贴近系统观感 */
@@ -135,9 +155,9 @@ textarea:focus-visible {
 }
 
 @layer components {
-  /* 顶部导航：米白 80% + 20px 模糊，仅用发丝线分隔 */
+  /* 顶部导航：高层级、低透明度，内容滚动时文字不会被穿透遮挡 */
   .glass-bar {
-    @apply border-b border-hairline bg-white/80 backdrop-blur-xl backdrop-saturate-150;
+    @apply border-b border-hairline bg-white/92 backdrop-blur-xl backdrop-saturate-150;
   }
 
   /* 分组卡片：18px 圆角 + 1px 发丝线，永不使用投影 */
@@ -241,6 +261,108 @@ textarea:focus-visible {
   .text-link {
     @apply font-normal text-brand transition hover:text-brand-deep hover:underline;
   }
+
+  /*
+   * 控件尺寸档位：所有按钮共用同一胶囊外形，
+   * 仅通过 sm / xs 收紧高度，不再出现矩形与椭圆混用。
+   */
+
+  /* 中性按钮：白底发丝线胶囊，用于后台批量操作 */
+  .btn-quiet {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-hairline bg-white px-5 text-[15px] leading-none font-normal text-ink transition duration-200 hover:border-ink/25 hover:bg-parchment active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* 危险操作按钮：红字白底胶囊，与主按钮同形 */
+  .btn-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#e7bcbc] bg-white px-5 text-[15px] leading-none font-normal text-[#c0392b] transition duration-200 hover:border-[#c0392b]/45 hover:bg-[#fdf2f1] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* 纯文字按钮：无边框，用于行内次要操作 */
+  .btn-ghost {
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3 text-[13px] leading-none font-normal text-brand transition duration-200 hover:bg-brand-soft active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  /* 图标按钮：正方形胶囊，用于表格行操作与关闭 */
+  .btn-icon {
+    @apply inline-grid size-9 place-items-center rounded-full border border-hairline bg-white text-ink-muted transition duration-200 hover:border-ink/25 hover:text-ink active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  /* 尺寸档位放在所有按钮基类之后，保证 sm / xs 覆盖高度与内边距 */
+  .btn-sm {
+    @apply min-h-9 gap-1.5 px-4 text-[13px];
+  }
+
+  .btn-xs {
+    @apply min-h-7 gap-1 px-3 text-[12px];
+  }
+
+  /* 下拉框：与输入框同高同圆角，箭头由背景图统一提供 */
+  .select-apple {
+    @apply w-full appearance-none rounded-[11px] border border-hairline bg-white py-2.5 pr-10 pl-3.5 text-[15px] text-ink transition outline-none focus:border-brand;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7a7a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem 1rem;
+  }
+
+  /* 分段控件：胶囊容器 + 胶囊滑块 */
+  .segmented {
+    @apply inline-flex items-center gap-1 rounded-full border border-hairline bg-white p-1;
+  }
+
+  .segmented-item {
+    @apply inline-flex min-h-8 items-center justify-center rounded-full px-3.5 text-[13px] leading-none font-normal text-ink-muted transition hover:text-ink;
+  }
+
+  /* 下拉面板与菜单项：所有自绘下拉共用 */
+  .menu-panel {
+    @apply absolute z-40 mt-2 max-h-72 min-w-full overflow-y-auto rounded-[14px] border border-hairline bg-white p-1.5;
+    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.35);
+  }
+
+  .menu-item {
+    @apply flex w-full items-center gap-2 rounded-[9px] px-3 py-2 text-left text-[13px] text-ink transition hover:bg-parchment;
+  }
+
+  /* 表格容器：统一圆角、发丝线与表头底色 */
+  .table-shell {
+    @apply overflow-hidden rounded-[18px] border border-hairline bg-white;
+  }
+
+  .table-shell table {
+    @apply w-full border-collapse text-left;
+  }
+
+  .table-shell thead th {
+    @apply border-b border-hairline bg-parchment/80 px-4 py-3 text-[11px] font-medium tracking-[0.1em] text-ink-muted uppercase;
+  }
+
+  .table-shell tbody td {
+    @apply border-b border-hairline/70 px-4 py-3 text-[14px] align-middle;
+  }
+
+  .table-shell tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* 次级面板：用于后台表单分组与提示块 */
+  .panel-muted {
+    @apply rounded-[14px] border border-hairline bg-parchment/70 px-4 py-3;
+  }
+
+  /* 表单字段标签与说明 */
+  .field-label {
+    @apply mb-1.5 flex items-center gap-1.5 text-[13px] font-medium text-ink;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-[12px] leading-5 text-ink-muted;
+  }
+
+  /* 后台内容区顶部导航：与侧边栏同一发丝线语言 */
+  .console-topbar {
+    @apply sticky top-0 z-30 border-b border-hairline bg-white/90 backdrop-blur-xl backdrop-saturate-150;
+  }
 }
 
 /* 大屏排版阶梯：标题 40/34、正文 17、按钮 17，与 Apple 令牌一致 */
@@ -262,6 +384,117 @@ textarea:focus-visible {
   .btn-on-dark,
   .btn-light {
     font-size: 17px;
+  }
+
+  /* 小号档位在大屏保持紧凑字号 */
+  .btn-primary.btn-sm,
+  .btn-secondary.btn-sm,
+  .btn-on-dark.btn-sm,
+  .btn-light.btn-sm,
+  .btn-quiet.btn-sm,
+  .btn-danger.btn-sm {
+    font-size: 13px;
+    min-height: 2.25rem;
+    padding-inline: 1rem;
+  }
+}
+
+/* ===== 科幻渐变层 ===== */
+
+/* 首页 Hero：深空底 + 三向极光 + 细网格，替代纯白画布 */
+.hero-aurora {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(920px 560px at 8% -14%, rgba(77, 141, 255, 0.42), transparent 62%),
+    radial-gradient(780px 460px at 92% 4%, rgba(139, 123, 255, 0.34), transparent 62%),
+    radial-gradient(680px 420px at 62% 118%, rgba(124, 231, 255, 0.22), transparent 64%),
+    linear-gradient(168deg, var(--aurora-0) 0%, var(--aurora-1) 46%, var(--aurora-2) 100%);
+}
+
+.hero-aurora::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, var(--aurora-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--aurora-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(circle at 50% 24%, #000 12%, transparent 74%);
+  mask-image: radial-gradient(circle at 50% 24%, #000 12%, transparent 74%);
+  pointer-events: none;
+}
+
+.hero-aurora::after {
+  content: "";
+  position: absolute;
+  top: -36%;
+  left: 12%;
+  width: 62%;
+  height: 74%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(134, 172, 255, 0.34), transparent 72%);
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+/* 深色行动区：与 Hero 同族渐变，光点位置镜像 */
+.aurora-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(760px 420px at 82% 0%, rgba(139, 123, 255, 0.34), transparent 62%),
+    radial-gradient(640px 380px at 12% 100%, rgba(77, 141, 255, 0.34), transparent 64%),
+    linear-gradient(184deg, #070b1d 0%, #0b1230 58%, #060a18 100%);
+}
+
+.aurora-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, var(--aurora-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--aurora-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 8%, transparent 70%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 8%, transparent 70%);
+  pointer-events: none;
+}
+
+/* 深色区的玻璃卡片：Hero 右侧接入概览使用 */
+.aurora-panel {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+}
+
+/* 浅色宣传区：白到淡蓝的极缓渐变，替代纯白 */
+.section-tint {
+  background:
+    radial-gradient(680px 320px at 6% 0%, rgba(0, 102, 204, 0.08), transparent 62%),
+    radial-gradient(620px 300px at 94% 4%, rgba(139, 123, 255, 0.08), transparent 64%),
+    linear-gradient(180deg, var(--tint-0) 0%, var(--tint-1) 100%);
+}
+
+/* 渐变文字：用于 Hero 标题里的关键词 */
+.aurora-text {
+  background: linear-gradient(100deg, #ffffff 6%, #b7d3ff 48%, #8ef0ff 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-aurora::after {
+    filter: none;
   }
 }
 

@@ -6,7 +6,7 @@ import { checkApkFile } from "@/lib/apk-file";
 import { formatBytes } from "@/lib/format";
 import { generateSlug } from "@/lib/slug";
 import { HelpTip } from "./help-tip";
-import { errorMessageOf, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from "./ui";
+import { errorMessageOf, inputClass, labelClass } from "./ui";
 
 /** 暂存解析结果 */
 interface StagedParsed {
@@ -354,17 +354,17 @@ export function AppCreateWizard({
     return (
       <section
         role="status"
-        className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 dark:border-emerald-500/30 dark:bg-emerald-500/10"
+        className="surface p-5"
       >
         <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-base font-semibold text-white">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-base font-semibold text-white">
             ✓
           </span>
           <div className="min-w-0">
-            <p className="text-base font-semibold text-emerald-900 dark:text-emerald-200">
+            <p className="text-base font-semibold text-ink">
               {success.published ? "应用已创建并发布" : "应用已创建"}
             </p>
-            <p className="mt-1 text-sm leading-6 text-emerald-800 dark:text-emerald-300">
+            <p className="mt-1 text-sm leading-6 text-ink-muted">
               {success.published
                 ? visibility === "PUBLIC"
                   ? `${name} 的 ${versionLabel} 已发布为当前版本，前台可立即查看与下载。`
@@ -379,14 +379,14 @@ export function AppCreateWizard({
             href={`/apps/${success.slug}`}
             target="_blank"
             rel="noreferrer"
-            className={`${primaryButtonClass} px-4 py-2`}
+            className="btn-primary btn-sm"
           >
             {visibility === "PUBLIC" ? "查看已发布的应用页面" : "预览私有应用页面"}
           </Link>
-          <Link href={managementHref} className={secondaryButtonClass}>
+          <Link href={managementHref} className="btn-secondary btn-sm">
             进入应用管理
           </Link>
-          <Link href={afterCreateBase} className={secondaryButtonClass}>
+          <Link href={afterCreateBase} className="btn-secondary btn-sm">
             返回应用列表
           </Link>
         </div>
@@ -400,7 +400,7 @@ export function AppCreateWizard({
         <div
           role="alert"
           aria-live="assertive"
-          className="fixed top-5 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-xl bg-rose-600 px-4 py-3 text-center text-sm font-medium text-white shadow-[0_18px_40px_-16px_rgba(190,18,60,0.75)]"
+          className="fixed top-5 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-[14px] bg-[#c0392b] px-4 py-3 text-center text-sm font-medium text-white"
         >
           {toast}
         </div>
@@ -412,19 +412,19 @@ export function AppCreateWizard({
           return (
             <li
               key={item.step}
-              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 ${
+              className={`flex items-center gap-2.5 rounded-[14px] border px-3 py-2.5 ${
                 active
-                  ? "border-indigo-300 bg-indigo-50 dark:border-indigo-500/40 dark:bg-indigo-500/10"
-                  : "border-neutral-200 dark:border-neutral-800"
+                  ? "border-brand bg-brand-soft"
+                  : "border-hairline"
               }`}
             >
               <span
                 className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                   done
-                    ? "bg-indigo-600 text-white"
+                    ? "bg-brand text-white"
                     : active
-                      ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
-                      : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+                      ? "bg-brand-soft text-brand"
+                      : "bg-parchment text-ink-muted"
                 }`}
               >
                 {done ? "✓" : item.step}
@@ -436,13 +436,13 @@ export function AppCreateWizard({
       </ol>
 
       {error ? (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+        <p role="alert" className="rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
           {error}
         </p>
       ) : null}
 
       {step === 1 ? (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+        <section className="surface p-5">
           <h2 className="mb-3 text-sm font-semibold">第 1 步 · 上传安装包并解析</h2>
 
           <div className="mb-4 flex flex-wrap gap-2">
@@ -451,10 +451,10 @@ export function AppCreateWizard({
                 key={section.key}
                 type="button"
                 onClick={() => updateType(section.key)}
-                className={`rounded-xl border px-3.5 py-2 text-sm transition ${
+                className={`inline-flex min-h-9 items-center justify-center rounded-full border px-4 text-[13px] leading-none transition ${
                   type === section.key
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-300"
-                    : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                    ? "border-brand bg-brand-soft text-brand"
+                    : "border-hairline bg-white text-ink hover:bg-parchment"
                 }`}
               >
                 {section.name}
@@ -476,28 +476,28 @@ export function AppCreateWizard({
                   type="file"
                   accept=".apk,application/vnd.android.package-archive"
                   onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                  className="block w-full cursor-pointer rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-white dark:border-neutral-700 dark:bg-neutral-950 dark:file:bg-indigo-500"
+                  className="block w-full cursor-pointer rounded-[11px] border border-hairline bg-white px-3 py-2.5 text-[13px] text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-[12px] file:text-white"
                 />
               </div>
 
               {staged ? (
-                <dl className="grid gap-2 rounded-xl bg-neutral-50 px-4 py-3 text-sm sm:grid-cols-2 dark:bg-neutral-950">
+                <dl className="panel-muted grid gap-2 text-sm sm:grid-cols-2">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-neutral-500 dark:text-neutral-400">包名</dt>
+                    <dt className="text-ink-muted">包名</dt>
                     <dd className="truncate font-mono text-xs">{staged.parsed.packageName}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-neutral-500 dark:text-neutral-400">版本</dt>
+                    <dt className="text-ink-muted">版本</dt>
                     <dd className="font-medium">
                       v{staged.parsed.versionName}（{staged.parsed.versionCode}）
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-neutral-500 dark:text-neutral-400">大小</dt>
+                    <dt className="text-ink-muted">大小</dt>
                     <dd>{formatBytes(staged.parsed.fileSize)}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-neutral-500 dark:text-neutral-400">最低 API</dt>
+                    <dt className="text-ink-muted">最低 API</dt>
                     <dd>{staged.parsed.minSdk ?? "未声明"}</dd>
                   </div>
                 </dl>
@@ -505,13 +505,13 @@ export function AppCreateWizard({
 
               {uploading ? (
                 <div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-parchment">
                     <div
-                      className="h-full rounded-full bg-indigo-600 transition-all"
+                      className="h-full rounded-full bg-brand transition-all"
                       style={{ width: `${Math.max(progress, 4)}%` }}
                     />
                   </div>
-                  <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+                  <p className="mt-1.5 text-xs text-ink-muted">
                     {progress >= 100 ? "上传完成，正在解析…" : `正在上传… ${progress}%`}
                   </p>
                 </div>
@@ -522,7 +522,7 @@ export function AppCreateWizard({
                   type="button"
                   onClick={() => void handleStage()}
                   disabled={uploading}
-                  className={primaryButtonClass}
+                  className="btn-primary"
                 >
                   {uploading ? "上传并解析中…" : staged ? "重新上传并解析" : "上传并解析"}
                 </button>
@@ -530,7 +530,7 @@ export function AppCreateWizard({
                   type="button"
                   onClick={() => setStep(2)}
                   disabled={!staged}
-                  className={secondaryButtonClass}
+                  className="btn-secondary"
                 >
                   下一步
                 </button>
@@ -538,10 +538,10 @@ export function AppCreateWizard({
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-600 dark:bg-neutral-950 dark:text-neutral-300">
+              <p className="panel-muted text-sm text-ink-muted">
                 网页作品无需上传安装包，下一步填写访问链接与展示内容即可。
               </p>
-              <button type="button" onClick={() => setStep(2)} className={primaryButtonClass}>
+              <button type="button" onClick={() => setStep(2)} className="btn-primary">
                 下一步
               </button>
             </div>
@@ -550,7 +550,7 @@ export function AppCreateWizard({
       ) : null}
 
       {step === 2 ? (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+        <section className="surface p-5">
           <h2 className="mb-4 text-sm font-semibold">第 2 步 · 填写应用内容</h2>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -660,7 +660,7 @@ export function AppCreateWizard({
                         key={tag}
                         type="button"
                         onClick={() => setTags([...tagList, tag].join(", "))}
-                        className="rounded-full border border-neutral-200 px-2 py-0.5 text-[11px] text-neutral-600 transition hover:border-brand/40 hover:text-brand dark:border-neutral-700 dark:text-neutral-300"
+                        className="rounded-full border border-hairline px-2 py-0.5 text-[11px] text-ink-muted transition hover:border-brand/40 hover:text-brand"
                       >
                         + {tag}
                       </button>
@@ -712,7 +712,7 @@ export function AppCreateWizard({
                 id="create-visibility"
                 value={visibility}
                 onChange={(event) => setVisibility(event.target.value as "PUBLIC" | "PRIVATE")}
-                className={inputClass}
+                className="select-apple"
               >
                 <option value="PUBLIC">公开（展示在应用广场）</option>
                 <option value="PRIVATE">私有（仅自己与管理员可见）</option>
@@ -730,7 +730,7 @@ export function AppCreateWizard({
                     id="create-developer"
                     value={developerId}
                     onChange={(event) => setDeveloperId(event.target.value)}
-                    className={inputClass}
+                    className="select-apple"
                   >
                     <option value="">未指派（管理员管理）</option>
                     {developerOptions.map((developer) => (
@@ -742,12 +742,12 @@ export function AppCreateWizard({
                     ))}
                   </select>
                 </div>
-                <label className="flex items-center gap-2.5 self-end rounded-xl border border-neutral-200 px-3.5 py-2.5 text-sm dark:border-neutral-700">
+                <label className="flex items-center gap-2.5 self-end rounded-[11px] border border-hairline px-3.5 py-2.5 text-sm">
                   <input
                     type="checkbox"
                     checked={pinned}
                     onChange={(event) => setPinned(event.target.checked)}
-                    className="h-4 w-4 rounded border-neutral-300 text-brand"
+                    className="h-4 w-4 rounded border-hairline text-brand"
                   />
                   置顶展示
                 </label>
@@ -765,10 +765,10 @@ export function AppCreateWizard({
                 {staged.icons.map((icon) => (
                   <label
                     key={icon.id}
-                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition ${
+                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border p-2 text-center transition ${
                       iconId === icon.id
-                        ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10"
-                        : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800"
+                        ? "border-brand bg-brand-soft"
+                        : "border-hairline hover:bg-parchment"
                     }`}
                   >
                     <input
@@ -779,8 +779,8 @@ export function AppCreateWizard({
                       className="sr-only"
                     />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={icon.dataUrl} alt={icon.label} className="size-12 rounded-xl object-cover" />
-                    <span className="line-clamp-2 text-[11px] text-neutral-600 dark:text-neutral-400">
+                    <img src={icon.dataUrl} alt={icon.label} className="size-12 rounded-[12px] object-cover" />
+                    <span className="line-clamp-2 text-[11px] text-ink-muted">
                       {icon.label}
                     </span>
                   </label>
@@ -790,10 +790,10 @@ export function AppCreateWizard({
           ) : null}
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={goReview} className={primaryButtonClass}>
+            <button type="button" onClick={goReview} className="btn-primary">
               下一步
             </button>
-            <button type="button" onClick={() => setStep(1)} className={secondaryButtonClass}>
+            <button type="button" onClick={() => setStep(1)} className="btn-secondary">
               上一步
             </button>
           </div>
@@ -801,42 +801,42 @@ export function AppCreateWizard({
       ) : null}
 
       {step === 3 ? (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+        <section className="surface p-5">
           <h2 className="mb-3 text-sm font-semibold">第 3 步 · 确认并发布</h2>
-          <dl className="space-y-2 rounded-xl bg-neutral-50 px-4 py-3 text-sm dark:bg-neutral-950">
+          <dl className="panel-muted space-y-2 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">类型</dt>
+              <dt className="text-ink-muted">类型</dt>
               <dd>{activeSection?.name ?? type}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">名称</dt>
+              <dt className="text-ink-muted">名称</dt>
               <dd className="font-medium">{name}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">访问标识</dt>
+              <dt className="text-ink-muted">访问标识</dt>
               <dd className="font-mono text-xs">/{slug || generateSlug(name)}</dd>
             </div>
             {isRelease && staged ? (
               <>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-neutral-500 dark:text-neutral-400">版本</dt>
+                  <dt className="text-ink-muted">版本</dt>
                   <dd>
                     v{staged.parsed.versionName}（{staged.parsed.versionCode}）
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-neutral-500 dark:text-neutral-400">包名</dt>
+                  <dt className="text-ink-muted">包名</dt>
                   <dd className="truncate font-mono text-xs">{staged.parsed.packageName}</dd>
                 </div>
               </>
             ) : (
               <div className="flex justify-between gap-3">
-                <dt className="text-neutral-500 dark:text-neutral-400">链接</dt>
+                <dt className="text-ink-muted">链接</dt>
                 <dd className="truncate">{webUrl}</dd>
               </div>
             )}
             <div className="flex justify-between gap-3">
-              <dt className="text-neutral-500 dark:text-neutral-400">可见性</dt>
+              <dt className="text-ink-muted">可见性</dt>
               <dd>{visibility === "PUBLIC" ? "公开" : "私有"}</dd>
             </div>
           </dl>
@@ -846,7 +846,7 @@ export function AppCreateWizard({
               type="button"
               onClick={() => void handleCreate()}
               disabled={submitting}
-              className={`${primaryButtonClass} px-6 py-2.5`}
+              className="btn-primary"
             >
               {submitting
                 ? "创建中…"
@@ -854,7 +854,7 @@ export function AppCreateWizard({
                   ? "创建并发布"
                   : "创建应用"}
             </button>
-            <button type="button" onClick={() => setStep(2)} className={secondaryButtonClass}>
+            <button type="button" onClick={() => setStep(2)} className="btn-secondary">
               上一步
             </button>
           </div>

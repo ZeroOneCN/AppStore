@@ -43,10 +43,7 @@ export function LogoutButton({
       type="button"
       onClick={handleLogout}
       disabled={loading}
-      className={
-        className ??
-        "inline-flex min-h-9 items-center justify-center rounded-xl border border-black/10 px-3 py-1.5 text-xs text-neutral-700 transition hover:bg-white dark:border-white/12 dark:text-neutral-200 dark:hover:bg-white/10"
-      }
+      className={className ?? "btn-quiet btn-sm"}
     >
       {loading ? "退出中…" : "退出登录"}
     </button>

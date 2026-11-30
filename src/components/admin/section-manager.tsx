@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useConfirm, useToast } from "@/components/ui/feedback";
 import type { AppSectionDto } from "@/server/services/section.service";
-import { errorMessageOf, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from "./ui";
+import { errorMessageOf, inputClass, labelClass } from "./ui";
 
 /** 分区模式文案 */
 const MODE_LABEL: Record<AppSectionDto["mode"], string> = {
@@ -218,7 +218,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
     <div className="space-y-6">
       <form onSubmit={handleCreate} className="surface p-5">
         <h2 className="mb-1 text-sm font-semibold">新增分区</h2>
-        <p className="mb-4 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+        <p className="mb-4 text-xs leading-5 text-ink-muted">
           分区决定应用是否有安装包与版本；后续接入 iOS、鸿蒙等平台时可在此新增。IPA / HAP
           为后续平台预留，暂不支持安装包上传与版本发布。
         </p>
@@ -236,7 +236,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
               className={inputClass}
               placeholder="例如 IOS"
             />
-            <p className="mt-1 text-[11px] text-neutral-400">分区标识创建后不可修改</p>
+            <p className="mt-1 text-[11px] text-ink-muted">分区标识创建后不可修改</p>
           </div>
           <div>
             <label htmlFor="section-name" className={labelClass}>
@@ -264,7 +264,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                 setMode(next);
                 setArtifact(next === "WEB" ? "NONE" : artifact === "NONE" ? "APK" : artifact);
               }}
-              className={inputClass}
+              className="select-apple"
             >
               <option value="RELEASE">安装包应用（含版本与包名）</option>
               <option value="WEB">网页作品（仅访问链接）</option>
@@ -281,7 +281,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                 onChange={(event) =>
                   setArtifact(event.target.value as AppSectionDto["artifact"])
                 }
-                className={inputClass}
+                className="select-apple"
               >
                 <option value="APK">APK（已支持）</option>
                 <option value="IPA">IPA（预留）</option>
@@ -290,7 +290,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
             </div>
           ) : null}
           <div className="flex items-end">
-            <button type="submit" disabled={creating} className={`${primaryButtonClass} w-full`}>
+            <button type="submit" disabled={creating} className="btn-primary w-full">
               {creating ? "创建中…" : "新增分区"}
             </button>
           </div>
@@ -298,29 +298,29 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
       </form>
 
       <section className="surface overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-black/[0.06] px-5 py-4 dark:border-white/10">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold">已有分区</h2>
-            <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="mt-0.5 text-xs text-ink-muted">
               停用后不再出现在新建应用与前台筛选中，已有应用不受影响。
             </p>
           </div>
-          <span className="shrink-0 text-xs text-neutral-400">共 {sections.length} 个</span>
+          <span className="shrink-0 text-xs text-ink-muted">共 {sections.length} 个</span>
         </div>
 
         {sections.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="px-5 py-10 text-center text-sm text-ink-muted">
             还没有分区，请先新增一个。
           </p>
         ) : (
-          <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.08]">
+          <ul className="divide-y divide-hairline">
             {sections.map((section, index) => {
               const editing = editId === section.id;
               const busy = busyId === section.id;
               return (
                 <li key={section.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="rounded-lg bg-black/[0.05] px-2 py-1 font-mono text-[11px] text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                    <span className="rounded-full bg-parchment px-2 py-1 font-mono text-[11px] text-ink-muted">
                       {section.key}
                     </span>
 
@@ -347,7 +347,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                             );
                           }}
                           disabled={section.appCount > 0}
-                          className="input-apple h-9 w-40 disabled:opacity-60"
+                          className="select-apple h-9 w-40 disabled:opacity-60"
                           aria-label="分发方式"
                         >
                           <option value="RELEASE">安装包应用</option>
@@ -360,7 +360,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                               setEditArtifact(event.target.value as AppSectionDto["artifact"])
                             }
                             disabled={section.appCount > 0}
-                            className="input-apple h-9 w-36 disabled:opacity-60"
+                            className="select-apple h-9 w-36 disabled:opacity-60"
                             aria-label="安装包类型"
                           >
                             <option value="APK">APK（已支持）</option>
@@ -369,7 +369,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                           </select>
                         ) : null}
                         {section.appCount > 0 ? (
-                          <span className="text-[11px] text-neutral-400">
+                          <span className="text-[11px] text-ink-muted">
                             已有应用，分发方式与安装包类型不可修改
                           </span>
                         ) : null}
@@ -379,12 +379,12 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                           <span className="truncate">{section.name}</span>
                           {!section.enabled ? (
-                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+                            <span className="rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
                               已停用
                             </span>
                           ) : null}
                         </p>
-                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                        <p className="mt-0.5 text-xs text-ink-muted">
                           {MODE_LABEL[section.mode]}
                           {section.mode === "RELEASE"
                             ? ` · ${ARTIFACT_LABEL[section.artifact]}`
@@ -401,14 +401,14 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleSaveEdit(section)}
-                            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:opacity-60"
+                            className="btn-primary btn-xs"
                           >
                             保存
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditId(null)}
-                            className="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs transition hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                            className="btn-quiet btn-xs"
                           >
                             取消
                           </button>
@@ -419,7 +419,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                             type="button"
                             disabled={index === 0 || busy}
                             onClick={() => void handleMove(index, -1)}
-                            className="rounded-lg border border-neutral-200 px-2 py-1 text-xs transition hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                            className="btn-icon size-7"
                             aria-label="上移"
                           >
                             ↑
@@ -428,7 +428,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                             type="button"
                             disabled={index === sections.length - 1 || busy}
                             onClick={() => void handleMove(index, 1)}
-                            className="rounded-lg border border-neutral-200 px-2 py-1 text-xs transition hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                            className="btn-icon size-7"
                             aria-label="下移"
                           >
                             ↓
@@ -437,7 +437,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleToggle(section)}
-                            className={secondaryButtonClass + " px-3 py-1.5 text-xs"}
+                            className="btn-quiet btn-xs"
                           >
                             {section.enabled ? "停用" : "启用"}
                           </button>
@@ -449,7 +449,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                               setEditMode(section.mode);
                               setEditArtifact(section.artifact);
                             }}
-                            className={secondaryButtonClass + " px-3 py-1.5 text-xs"}
+                            className="btn-ghost btn-xs"
                           >
                             编辑
                           </button>
@@ -457,7 +457,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleDelete(section)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/30 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                            className="btn-danger btn-xs"
                           >
                             删除
                           </button>

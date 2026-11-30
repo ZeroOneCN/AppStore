@@ -124,7 +124,7 @@ async function DeveloperAppContent({
       <div>
         <Link
           href="/developer/apps"
-          className="inline-flex items-center gap-1 text-sm text-neutral-500 transition hover:text-brand dark:text-neutral-400"
+          className="inline-flex items-center gap-1 text-sm text-ink-muted transition hover:text-brand"
         >
           ← 返回我的应用
         </Link>
@@ -134,18 +134,18 @@ async function DeveloperAppContent({
             <AppIcon name={app.name} iconUrl={app.iconUrl} size={56} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-2xl font-semibold tracking-tight">{app.name}</h1>
+                <h1 className="page-title truncate">{app.name}</h1>
                 {currentRelease ? (
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
                     线上 v{currentRelease.versionName}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+                  <span className="rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
                     未发布
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-xs text-neutral-400">/apps/{app.slug}</p>
+              <p className="mt-0.5 text-xs text-ink-muted">/apps/{app.slug}</p>
             </div>
           </div>
 
@@ -153,7 +153,7 @@ async function DeveloperAppContent({
             href={`/apps/${app.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-xl border border-neutral-200 px-3 py-2 text-sm transition hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+            className="btn-quiet btn-sm"
           >
             {app.visibility === "PUBLIC" ? "查看前台页面" : "预览私有页面"}
           </Link>
@@ -163,12 +163,12 @@ async function DeveloperAppContent({
       {created === "1" ? (
         <div
           role="status"
-          className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/10"
+          className="rounded-[11px] bg-brand-soft px-4 py-3.5"
         >
-          <p className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
+          <p className="text-[13px] font-medium text-brand">
             应用已创建{version ? `，首个版本 v${version} 已发布` : ""}
           </p>
-          <p className="mt-1 text-xs leading-5 text-emerald-700 dark:text-emerald-400">
+          <p className="mt-1 text-xs leading-5 text-brand/80">
             当前位于「版本发布」：可继续上传新版本；基础信息与图标截图请使用上方标签切换。
           </p>
         </div>
@@ -177,7 +177,7 @@ async function DeveloperAppContent({
       {/* 单层下划线标签，避免分段控件内再嵌一层高亮 */}
       <nav
         aria-label="应用管理分区"
-        className="flex flex-wrap items-center gap-x-7 border-b border-black/[0.08] text-sm dark:border-white/10"
+        className="flex flex-wrap items-center gap-x-7 border-b border-hairline text-sm"
       >
         {TABS.map((item) => {
           const active = activeTab === item.key;
@@ -189,7 +189,7 @@ async function DeveloperAppContent({
               className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-0.5 py-3 transition ${
                 active
                   ? "border-brand font-medium text-brand"
-                  : "border-transparent text-neutral-500 hover:border-black/15 hover:text-neutral-900 dark:text-neutral-400 dark:hover:border-white/25 dark:hover:text-neutral-100"
+                  : "border-transparent text-ink-muted hover:border-ink/15 hover:text-ink"
               }`}
             >
               {item.label}
@@ -232,8 +232,8 @@ async function DeveloperAppContent({
           </section>
 
           <aside className="h-fit space-y-6">
-            <section className="surface p-5 text-xs text-neutral-500 dark:text-neutral-400">
-              <h2 className="mb-3 text-sm font-semibold text-neutral-900 dark:text-neutral-50">记录信息</h2>
+            <section className="surface p-5 text-xs text-ink-muted">
+              <h2 className="mb-3 text-sm font-semibold text-ink">记录信息</h2>
               <dl className="space-y-2">
                 <div className="flex justify-between gap-3">
                   <dt>应用 ID</dt>
@@ -287,9 +287,9 @@ export default function DeveloperAppDetailPage({
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-4 w-24 rounded bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-14 w-64 rounded-xl bg-neutral-200 dark:bg-neutral-800" />
-          <div className="h-72 rounded-2xl bg-neutral-200 dark:bg-neutral-800" />
+          <div className="h-4 w-24 rounded bg-parchment" />
+          <div className="h-14 w-64 rounded-xl bg-parchment" />
+          <div className="h-72 rounded-[18px] bg-parchment" />
         </div>
       }
     >

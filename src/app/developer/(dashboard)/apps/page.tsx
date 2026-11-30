@@ -19,13 +19,13 @@ function DeveloperAppCard({ app }: { app: AppCardDto }) {
   return (
     <Link
       href={`/developer/apps/${app.id}`}
-      className="group flex flex-col gap-3 rounded-[22px] border border-black/[0.06] bg-white/85 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_18px_40px_-28px_rgba(30,81,238,0.65)] dark:border-white/10 dark:bg-[#1c1c1e]/85 dark:hover:border-brand/40"
+      className="group flex flex-col gap-3 rounded-[18px] border border-hairline bg-white p-4 transition duration-300 hover:-translate-y-0.5 hover:border-brand/40"
     >
       <div className="flex items-start gap-3">
         <AppIcon name={app.name} iconUrl={app.iconUrl} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-[15px] font-semibold tracking-tight">{app.name}</h3>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-ink-muted">
             {app.summary}
           </p>
         </div>
@@ -35,18 +35,18 @@ function DeveloperAppCard({ app }: { app: AppCardDto }) {
         <span
           className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
             app.section.mode === "WEB"
-              ? "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
-              : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+              ? "bg-parchment text-ink"
+              : "bg-brand-soft text-brand"
           }`}
         >
           {app.section.name}
         </span>
-        <span className="rounded-full bg-black/[0.04] px-2 py-0.5 text-[11px] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300">
+        <span className="rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
           {app.category}
         </span>
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-black/[0.05] pt-3 text-[11px] text-neutral-500 dark:border-white/[0.08] dark:text-neutral-400">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-ink-muted">
         <span className="truncate">
           {app.currentVersion ? `v${app.currentVersion.versionName}` : "尚未发布"}
         </span>
@@ -116,11 +116,11 @@ export default function DeveloperAppsPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-8 w-40 rounded-lg bg-black/[0.06] dark:bg-white/10" />
+          <div className="h-8 w-40 rounded-[11px] bg-parchment" />
           <div className="grid grid-cols-3 gap-3">
-            <div className="h-20 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
-            <div className="h-20 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
-            <div className="h-20 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+            <div className="h-20 rounded-[18px] bg-parchment" />
+            <div className="h-20 rounded-[18px] bg-parchment" />
+            <div className="h-20 rounded-[18px] bg-parchment" />
           </div>
         </div>
       }

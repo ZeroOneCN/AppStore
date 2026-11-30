@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useToast } from "@/components/ui/feedback";
-import { errorMessageOf, inputClass, labelClass, primaryButtonClass } from "./ui";
+import { errorMessageOf, labelClass } from "./ui";
 
 /** 推荐位视图数据 */
 export interface RecommendationSlotView {
@@ -82,7 +82,7 @@ export function RecommendationManager({
             <select
               value={value}
               onChange={(event) => updateSlot(index, event.target.value)}
-              className={`${inputClass} sm:max-w-md`}
+              className="select-apple sm:max-w-md"
             >
               <option value="">未设置（按置顶与下载量自动补齐）</option>
               {options.map((option) => (
@@ -96,7 +96,7 @@ export function RecommendationManager({
                 </option>
               ))}
             </select>
-            <span className="text-[11px] text-neutral-400">
+            <span className="text-[11px] text-ink-muted">
               {index === 0 ? "轮播第 1 张" : `轮播第 ${index + 1} 张`}
             </span>
           </div>
@@ -104,10 +104,10 @@ export function RecommendationManager({
       ))}
 
       <div className="flex flex-wrap items-center gap-3 pt-1">
-        <button type="button" onClick={handleSave} disabled={saving} className={primaryButtonClass}>
+        <button type="button" onClick={handleSave} disabled={saving} className="btn-primary">
           {saving ? "保存中…" : "保存推荐位"}
         </button>
-        <p className="text-[11px] text-neutral-400">仅管理员可设置，开发者端不可见。</p>
+        <p className="text-[11px] text-ink-muted">仅管理员可设置，开发者端不可见。</p>
       </div>
     </div>
   );

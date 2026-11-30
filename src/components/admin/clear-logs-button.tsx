@@ -49,7 +49,7 @@ export function ClearLogsButton() {
         type="button"
         onClick={handleClear}
         disabled={loading}
-        className="btn-secondary min-h-9 px-4 py-2 text-xs text-rose-600 hover:text-rose-700 dark:text-rose-300"
+        className="btn-danger btn-sm"
       >
         {loading ? "清除中…" : "清除日志"}
       </button>

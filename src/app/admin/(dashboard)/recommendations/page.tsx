@@ -39,7 +39,7 @@ async function RecommendationContent() {
         />
       </section>
 
-      <div className="mt-4 space-y-1 text-[11px] leading-5 text-neutral-400">
+      <div className="mt-4 space-y-1 text-[11px] leading-5 text-ink-muted">
         <p>· 推荐位按 1-4 的顺序对应 APP 首页轮播卡片，留空的位置会自动按置顶与下载量补齐。</p>
         <p>· 仅公开应用可加入推荐位；私有应用不会出现在 APP 与公开接口中。</p>
         <p>· 保存后 APP 端下拉刷新或重新进入首页即可看到新顺序，无需更新客户端。</p>
@@ -58,8 +58,8 @@ export default function AdminRecommendationsPage() {
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-48 rounded-xl bg-black/[0.06] dark:bg-white/10" />
-          <div className="h-72 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-10 w-48 rounded-xl bg-parchment" />
+          <div className="h-72 rounded-[18px] bg-parchment" />
         </div>
       }
     >

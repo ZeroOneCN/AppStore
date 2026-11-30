@@ -100,7 +100,7 @@ export function ScreenshotManager({
   return (
     <div className="space-y-3">
       {screenshots.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-neutral-300 px-4 py-8 text-center text-sm text-neutral-400 dark:border-neutral-700">
+        <p className="rounded-[18px] border border-dashed border-hairline px-4 py-8 text-center text-sm text-ink-muted">
           暂无截图
         </p>
       ) : (
@@ -108,7 +108,7 @@ export function ScreenshotManager({
           {screenshots.map((src, index) => (
             <div
               key={src}
-              className="group relative aspect-[9/16] overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900"
+              className="group relative aspect-[9/16] overflow-hidden rounded-[14px] border border-hairline bg-parchment"
             >
               <Image
                 src={src}
@@ -122,7 +122,7 @@ export function ScreenshotManager({
                 type="button"
                 onClick={() => void handleDelete(index)}
                 disabled={deletingIndex === index}
-                className="absolute right-1.5 top-1.5 rounded-lg bg-black/60 px-2 py-1 text-[11px] text-white transition hover:bg-rose-600 disabled:opacity-60"
+                className="absolute right-1.5 top-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] text-white transition hover:bg-[#c0392b] disabled:opacity-60"
               >
                 {deletingIndex === index ? "删除中" : "删除"}
               </button>
@@ -134,7 +134,7 @@ export function ScreenshotManager({
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor="screenshot-files"
-          className={`${secondaryButtonClass} w-fit cursor-pointer ${uploading ? "pointer-events-none opacity-60" : ""}`}
+          className={`${secondaryButtonClass} btn-sm w-fit cursor-pointer ${uploading ? "pointer-events-none opacity-60" : ""}`}
         >
           {uploading ? "上传中…" : "添加截图"}
         </label>
@@ -150,7 +150,7 @@ export function ScreenshotManager({
             if (files.length > 0) void handleFiles(files);
           }}
         />
-        <span className="text-xs text-neutral-500 dark:text-neutral-400">
+        <span className="text-xs text-ink-muted">
           单张不超过 5MB，可一次选择多张，按选择顺序追加
         </span>
       </div>

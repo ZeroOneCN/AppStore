@@ -18,21 +18,13 @@ const STATUS_LABEL: Record<AdminReleaseData["status"], string> = {
 
 /** 版本状态样式 */
 const STATUS_STYLE: Record<AdminReleaseData["status"], string> = {
-  DRAFT: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300",
-  PUBLISHED: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  ARCHIVED: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  DRAFT: "bg-parchment text-ink-muted",
+  PUBLISHED: "bg-brand-soft text-brand",
+  ARCHIVED: "bg-[#fff9ec] text-[#8a6100]",
 };
 
 /** 版本操作类型 */
 type ReleaseAction = "publish" | "set-current" | "archive";
-
-/** 列表操作按钮样式 */
-const rowButtonClass =
-  "rounded-lg border border-neutral-200 px-3 py-1.5 text-sm transition hover:bg-neutral-100 disabled:opacity-60 dark:border-neutral-700 dark:hover:bg-neutral-800";
-
-/** 列表主操作按钮样式（发布/上线） */
-const rowPrimaryButtonClass =
-  "rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-60";
 
 /**
  * 版本管理：当前版本概览、三步发布向导、待发布草稿与版本历史。
@@ -164,12 +156,12 @@ export function ReleaseManager({
   return (
     <div className="space-y-5">
       {currentRelease ? (
-        <div className="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-indigo-500 p-5 text-white shadow-sm">
+        <div className="tile-dark p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-indigo-100">当前线上版本</p>
+              <p className="text-xs font-medium text-white/70">当前线上版本</p>
               <p className="mt-1 text-2xl font-semibold tracking-tight">v{currentRelease.versionName}</p>
-              <p className="mt-1 text-sm text-indigo-100">
+              <p className="mt-1 text-sm text-white/70">
                 版本号 {currentRelease.versionCode} · {formatBytes(currentRelease.fileSize)}
                 {currentRelease.publishedAt
                   ? ` · 发布于 ${formatDateTime(currentRelease.publishedAt)}`
@@ -183,7 +175,7 @@ export function ReleaseManager({
                     type="button"
                     onClick={() => void handleRollback()}
                     disabled={acting === `${previousRelease.id}:set-current`}
-                    className="rounded-lg border border-white/30 px-3 py-2 text-xs font-medium text-white transition hover:bg-white/10 disabled:opacity-60"
+                    className="btn-on-dark btn-sm"
                   >
                     回滚到 v{previousRelease.versionName}
                   </button>
@@ -195,15 +187,15 @@ export function ReleaseManager({
             ) : null}
           </div>
           {currentRelease.changelog ? (
-            <p className="mt-3 whitespace-pre-line border-t border-white/20 pt-3 text-sm leading-6 text-indigo-50">
+            <p className="mt-3 whitespace-pre-line border-t border-white/20 pt-3 text-sm leading-6 text-white/80">
               {currentRelease.changelog}
             </p>
           ) : null}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-neutral-300 px-5 py-6 dark:border-neutral-700">
+        <div className="rounded-[18px] border border-dashed border-hairline px-5 py-6">
           <p className="text-sm font-medium">尚未发布任何版本</p>
-          <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 text-xs leading-5 text-ink-muted">
             按下方三步向导上传安装包、填写内容并发布，即可生成首个线上版本。
           </p>
         </div>
@@ -222,31 +214,31 @@ export function ReleaseManager({
           }}
         />
       ) : (
-        <p className="rounded-xl border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
+        <p className="rounded-[18px] border border-dashed border-hairline px-4 py-6 text-center text-sm text-ink-muted">
           网页作品无需上传安装包，更新方式为直接修改访问链接。
         </p>
       )}
 
       {drafts.length > 0 ? (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
-          <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+        <section className="rounded-[18px] border border-[#f0d9a8] bg-[#fff9ec] p-4">
+          <h3 className="text-sm font-semibold text-[#8a6100]">
             待发布草稿（{drafts.length}）
           </h3>
-          <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
+          <p className="mt-1 text-xs text-[#8a6100]/90">
             草稿不会出现在前台，点击「立即发布」后才会设为当前版本并对外提供下载。
           </p>
           <ul className="mt-3 space-y-2">
             {drafts.map((draft) => (
               <li
                 key={draft.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-3.5 py-3 dark:bg-neutral-900"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-white px-3.5 py-3"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium">
                     v{draft.versionName}
-                    <span className="ml-1.5 text-xs font-normal text-neutral-400">（{draft.versionCode}）</span>
+                    <span className="ml-1.5 text-xs font-normal text-ink-muted">（{draft.versionCode}）</span>
                   </p>
-                  <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                  <p className="mt-0.5 text-xs text-ink-muted">
                     {formatBytes(draft.fileSize)} · 创建于 {formatDateTime(draft.createdAt)}
                   </p>
                 </div>
@@ -254,7 +246,7 @@ export function ReleaseManager({
                   type="button"
                   onClick={() => void runAction(draft.id, "publish")}
                   disabled={acting !== null}
-                  className={`${rowPrimaryButtonClass} px-4 py-2`}
+                  className="btn-primary btn-xs"
                 >
                   {acting === `${draft.id}:publish` ? "发布中…" : "立即发布"}
                 </button>
@@ -267,37 +259,37 @@ export function ReleaseManager({
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">版本历史（{releases.length}）</h3>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">发布新版本会自动取消旧版本的当前标记</p>
+          <p className="text-xs text-ink-muted">发布新版本会自动取消旧版本的当前标记</p>
         </div>
         {releases.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-neutral-300 px-4 py-8 text-center text-sm text-neutral-400 dark:border-neutral-700">
+          <p className="rounded-[18px] border border-dashed border-hairline px-4 py-8 text-center text-sm text-ink-muted">
             暂无版本
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 px-4 dark:divide-neutral-800 dark:border-neutral-800">
+          <ul className="table-shell divide-y divide-hairline px-4">
             {releases.map((release) => (
               <li key={release.id} className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium">v{release.versionName}</span>
-                    <span className="text-xs text-neutral-400">（{release.versionCode}）</span>
+                    <span className="text-xs text-ink-muted">（{release.versionCode}）</span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[release.status]}`}>
                       {STATUS_LABEL[release.status]}
                     </span>
                     {release.isCurrent ? (
-                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
                         当前版本
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                  <p className="mt-1 text-xs text-ink-muted">
                     {formatBytes(release.fileSize)} ·{" "}
                     {release.publishedAt
                       ? `发布于 ${formatDateTime(release.publishedAt)}`
                       : `创建于 ${formatDateTime(release.createdAt)}`}
                   </p>
                   {release.changelog ? (
-                    <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs text-neutral-500 dark:text-neutral-400">
+                    <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs text-ink-muted">
                       {release.changelog}
                     </p>
                   ) : null}
@@ -313,7 +305,7 @@ export function ReleaseManager({
                       type="button"
                       onClick={() => void runAction(release.id, "publish")}
                       disabled={acting !== null}
-                      className={rowPrimaryButtonClass}
+                      className="btn-primary btn-xs"
                     >
                       {acting === `${release.id}:publish` ? "发布中…" : "发布"}
                     </button>
@@ -324,7 +316,7 @@ export function ReleaseManager({
                       type="button"
                       onClick={() => void runAction(release.id, "set-current")}
                       disabled={acting !== null}
-                      className={rowButtonClass}
+                      className="btn-quiet btn-xs"
                     >
                       {acting === `${release.id}:set-current` ? "切换中…" : "设为当前"}
                     </button>
@@ -335,7 +327,7 @@ export function ReleaseManager({
                       type="button"
                       onClick={() => void runAction(release.id, "archive")}
                       disabled={acting !== null}
-                      className={`${rowButtonClass} text-neutral-500 dark:text-neutral-400`}
+                      className="btn-quiet btn-xs"
                     >
                       {acting === `${release.id}:archive` ? "归档中…" : "归档"}
                     </button>
@@ -346,7 +338,7 @@ export function ReleaseManager({
                       type="button"
                       onClick={() => void handleDelete(release.id, release.versionName)}
                       disabled={acting !== null}
-                      className="rounded-lg border border-rose-200 px-3 py-1.5 text-sm text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-500/10"
+                      className="btn-danger btn-xs"
                     >
                       {acting === `${release.id}:delete` ? "删除中…" : "删除"}
                     </button>

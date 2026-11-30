@@ -71,8 +71,8 @@ export default function AdminLogsPage({ searchParams }: { searchParams: SearchPa
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-48 rounded-xl bg-black/[0.06] dark:bg-white/10" />
-          <div className="h-72 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-10 w-48 rounded-xl bg-parchment" />
+          <div className="h-72 rounded-[18px] bg-parchment" />
         </div>
       }
     >

@@ -51,7 +51,7 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
           </p>
         </div>
 
-        <div className="card-apple p-6 sm:p-8">
+        <div className="surface p-6 sm:p-8">
           <h2 className="mb-6 text-center text-[17px] font-semibold tracking-[-0.01em] text-ink">登录账号</h2>
           <LoginForm next={next} />
           {registrationMode !== "OFF" ? (
@@ -84,9 +84,9 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
 function LoginSkeleton() {
   return (
     <div className="w-full max-w-[420px] animate-pulse">
-      <div className="mx-auto h-16 w-16 rounded-[22%] bg-black/[0.05]" />
-      <div className="mx-auto mt-5 h-6 w-40 rounded bg-black/[0.05]" />
-      <div className="mt-8 h-72 rounded-[18px] bg-black/[0.04]" />
+      <div className="mx-auto h-16 w-16 rounded-[22%] bg-parchment" />
+      <div className="mx-auto mt-5 h-6 w-40 rounded bg-parchment" />
+      <div className="mt-8 h-72 rounded-[18px] bg-parchment" />
     </div>
   );
 }
@@ -98,7 +98,7 @@ function LoginSkeleton() {
  */
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="page-center page-shell overflow-hidden py-12 text-neutral-900 dark:text-neutral-50">
+    <main className="page-center page-shell overflow-hidden py-12 text-ink">
       <Suspense fallback={<LoginSkeleton />}>
         <LoginContent searchParams={searchParams} />
       </Suspense>
