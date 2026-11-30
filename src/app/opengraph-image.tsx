@@ -24,7 +24,7 @@ export default function OpengraphImage(): ImageResponse {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px",
-          background: "linear-gradient(135deg, #0b1b4d 0%, #1e51ee 55%, #5b86ff 100%)",
+          background: "#272729",
           color: "#ffffff",
           fontFamily: "sans-serif",
         }}
@@ -39,7 +39,7 @@ export default function OpengraphImage(): ImageResponse {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#1e51ee",
+              color: "#0066cc",
               fontSize: 44,
               fontWeight: 700,
             }}

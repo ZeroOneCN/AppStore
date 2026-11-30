@@ -9,14 +9,14 @@ import { SiteHeader, SiteHeaderSkeleton } from "@/components/site-header";
  */
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col text-neutral-900">
+    <div className="flex min-h-screen flex-col text-ink">
       <Suspense fallback={<SiteHeaderSkeleton />}>
         <SiteHeader />
       </Suspense>
 
       <main className="flex flex-1 flex-col">{children}</main>
 
-      <Suspense fallback={<div className="mt-16 h-48 border-t border-black/[0.06]" />}>
+      <Suspense fallback={<div className="mt-20 h-48 border-t border-hairline" />}>
         <SiteFooter />
       </Suspense>
     </div>

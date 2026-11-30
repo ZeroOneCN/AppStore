@@ -24,8 +24,10 @@ export default function GlobalError({
     <div className="page-center page-shell py-16 text-center">
       <div className="flex flex-col items-center">
         <BrandLogo size={56} className="opacity-90" />
-        <h1 className="mt-6 text-xl font-semibold tracking-tight sm:text-2xl">页面加载失败</h1>
-        <p className="mt-2 max-w-md text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+        <h1 className="mt-6 text-[24px] font-semibold tracking-[-0.018em] text-ink sm:text-[34px]">
+          页面加载失败
+        </h1>
+        <p className="mt-2 max-w-md text-[14px] leading-6 text-ink-muted">
           {error.message || "发生了未预期的错误，请稍后重试。"}
         </p>
         <button type="button" onClick={reset} className="btn-primary mt-6">
