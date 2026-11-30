@@ -84,6 +84,8 @@ model App {
   /// PUBLIC | PRIVATE
   visibility    String    @default("PUBLIC")
   pinned        Boolean   @default(false)
+  /// APP 首页推荐位序号（1-4），为空表示未进入推荐位；仅管理员可设置
+  recommendPosition Int?
   downloadCount Int       @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

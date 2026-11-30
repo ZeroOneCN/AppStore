@@ -43,6 +43,8 @@ export interface AppCardDto {
   packageName: string | null;
   visibility: Visibility;
   pinned: boolean;
+  /** APP 首页推荐位序号，1-4；null 表示未推荐 */
+  recommendPosition: number | null;
   downloadCount: number;
   updatedAt: string;
   /** 归属开发者，未指派时为 null */
@@ -202,6 +204,7 @@ function toCard(
     packageName: app.packageName,
     visibility: app.visibility as Visibility,
     pinned: app.pinned,
+    recommendPosition: app.recommendPosition,
     downloadCount: app.downloadCount,
     updatedAt: app.updatedAt.toISOString(),
     developer: app.developer
