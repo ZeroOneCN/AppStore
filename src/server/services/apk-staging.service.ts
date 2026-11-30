@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Readable } from "node:stream";
 import { AppError } from "../infra/errors";
 import { storagePath } from "../infra/paths";
+import { extractScreenshotCandidates } from "./apk-screenshot.service";
 import { assertZipMagic, parseApk, streamApkToTemp } from "./apk.service";
 
 /** 暂存目录相对 tmp 的子目录 */
@@ -34,11 +35,20 @@ export interface StagedIconSummary {
   dataUrl: string;
 }
 
+/** 返回给前端的截图候选 */
+export interface StagedScreenshotSummary {
+  id: string;
+  label: string;
+  /** base64 data URL，用于步骤二预览勾选 */
+  dataUrl: string;
+}
+
 /** 暂存上传完成后返回给前端的数据 */
 export interface StagedApkSummary {
   token: string;
   parsed: StagedApkParsed;
   icons: StagedIconSummary[];
+  screenshots: StagedScreenshotSummary[];
 }
 
 /** 落盘的暂存元数据 */
@@ -52,6 +62,7 @@ export interface StagedApkMeta {
   fileSize: number;
   parsed: StagedApkParsed;
   icons: Array<{ id: string; label: string; file: string }>;
+  screenshots: Array<{ id: string; label: string; file: string }>;
 }
 
 /**
@@ -151,6 +162,28 @@ export async function stageApkUpload(input: {
       });
     }
 
+    // 截图不是 APK 的标准字段，按命名与尺寸启发式提取，失败不影响上传
+    const screenshotsDir = path.join(/*turbopackIgnore: true*/ dir, "screenshots");
+    const screenshotMeta: StagedApkMeta["screenshots"] = [];
+    const screenshotSummaries: StagedScreenshotSummary[] = [];
+    const screenshots = await extractScreenshotCandidates(apkPath);
+    if (screenshots.length > 0) {
+      await fs.mkdir(screenshotsDir, { recursive: true });
+      for (const shot of screenshots) {
+        const fileName = `${shot.id}.jpg`;
+        await fs.writeFile(
+          path.join(/*turbopackIgnore: true*/ screenshotsDir, fileName),
+          shot.buffer,
+        );
+        screenshotMeta.push({ id: shot.id, label: shot.label, file: `screenshots/${fileName}` });
+        screenshotSummaries.push({
+          id: shot.id,
+          label: shot.label,
+          dataUrl: `data:image/jpeg;base64,${shot.buffer.toString("base64")}`,
+        });
+      }
+    }
+
     const meta: StagedApkMeta = {
       token,
       actor: input.actor,
@@ -168,6 +201,7 @@ export async function stageApkUpload(input: {
         sha256: uploaded.sha256,
       },
       icons,
+      screenshots: screenshotMeta,
     };
     await fs.writeFile(
       path.join(/*turbopackIgnore: true*/ dir, "meta.json"),
@@ -175,7 +209,7 @@ export async function stageApkUpload(input: {
       "utf8",
     );
 
-    return { token, parsed: meta.parsed, icons: summaries };
+    return { token, parsed: meta.parsed, icons: summaries, screenshots: screenshotSummaries };
   } catch (error) {
     if (createdDir) {
       await fs.rm(createdDir, { recursive: true, force: true }).catch(() => undefined);
@@ -230,6 +264,25 @@ export async function readStagedIcon(
   const file = path.join(
     /*turbopackIgnore: true*/ path.dirname(meta.apkPath),
     ...icon.file.split("/"),
+  );
+  return fs.readFile(file).catch(() => null);
+}
+
+/**
+ * 读取暂存会话中用户勾选的截图。
+ * @param meta 暂存元数据
+ * @param screenshotId 截图 ID
+ * @returns JPEG 缓冲；不存在时返回 null
+ */
+export async function readStagedScreenshot(
+  meta: StagedApkMeta,
+  screenshotId: string,
+): Promise<Buffer | null> {
+  const shot = (meta.screenshots ?? []).find((item) => item.id === screenshotId);
+  if (!shot) return null;
+  const file = path.join(
+    /*turbopackIgnore: true*/ path.dirname(meta.apkPath),
+    ...shot.file.split("/"),
   );
   return fs.readFile(file).catch(() => null);
 }

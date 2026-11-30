@@ -1,8 +1,10 @@
 import type { App } from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../infra/errors";
-import { loadStagedUpload } from "./apk-staging.service";
+import { appendScreenshot } from "./app.service";
+import { loadStagedUpload, readStagedScreenshot } from "./apk-staging.service";
 import { uploadApkRelease, type UploadReleaseResult } from "./release-upload.service";
+import { saveScreenshot } from "./storage.service";
 
 /** 使用暂存安装包创建应用的输入 */
 export interface CreateAppWithApkInput {
@@ -14,6 +16,8 @@ export interface CreateAppWithApkInput {
   changelog?: string;
   /** 选择的图标 ID；空字符串表示不设置图标 */
   iconId?: string | null;
+  /** 从 APK 中勾选导入的截图 ID 列表 */
+  screenshotIds?: string[];
   /**
    * 使用解析出的包名创建应用，返回新应用记录。
    * 由调用方根据角色选择管理员或开发者创建逻辑。
@@ -47,6 +51,18 @@ export async function createAppWithApk(
       autoPublish: true,
       iconId: input.iconId,
     });
+
+    // 截图在版本发布成功后落盘，单张失败不影响应用与版本本身
+    for (const screenshotId of input.screenshotIds ?? []) {
+      const buffer = await readStagedScreenshot(staged, screenshotId);
+      if (!buffer) continue;
+      try {
+        const stored = await saveScreenshot(buffer, app.id);
+        await appendScreenshot(app.id, stored);
+      } catch {
+        // 跳过体积超限或格式异常的截图
+      }
+    }
 
     return { app, upload };
   } catch (error) {

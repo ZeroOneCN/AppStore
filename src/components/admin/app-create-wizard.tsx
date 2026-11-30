@@ -25,11 +25,19 @@ interface StagedIcon {
   dataUrl: string;
 }
 
+/** 截图候选 */
+interface StagedScreenshot {
+  id: string;
+  label: string;
+  dataUrl: string;
+}
+
 /** 暂存上传响应 */
 interface StageResponse {
   token: string;
   parsed: StagedParsed;
   icons: StagedIcon[];
+  screenshots: StagedScreenshot[];
 }
 
 /** 向导步骤 */
@@ -94,6 +102,7 @@ export function AppCreateWizard({
   const [progress, setProgress] = useState(0);
   const [staged, setStaged] = useState<StageResponse | null>(null);
   const [iconId, setIconId] = useState("");
+  const [screenshotIds, setScreenshotIds] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -240,6 +249,7 @@ export function AppCreateWizard({
         const payload = data as StageResponse;
         setStaged(payload);
         setIconId(payload.icons[0]?.id ?? "");
+        setScreenshotIds((payload.screenshots ?? []).map((item) => item.id));
         setProgress(100);
         setStep(2);
       } else {
@@ -304,6 +314,7 @@ export function AppCreateWizard({
               token: staged?.token,
               changelog,
               iconId,
+              screenshotIds,
             }),
           })
         : await fetch(apiBase, {
@@ -786,6 +797,61 @@ export function AppCreateWizard({
                   </label>
                 ))}
               </div>
+            </div>
+          ) : null}
+
+          {isRelease && staged ? (
+            <div className="mt-4">
+              <p className={labelClass}>
+                应用截图
+                <HelpTip text="从安装包内按命名与尺寸识别出的截图，默认全选；也可以先创建，再到应用详情里单独补充。" />
+              </p>
+              {staged.screenshots.length > 0 ? (
+                <>
+                  <p className="mb-2 text-[11px] text-ink-muted">
+                    检测到 {staged.screenshots.length} 张，已选 {screenshotIds.length} 张
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {staged.screenshots.map((shot) => {
+                      const checked = screenshotIds.includes(shot.id);
+                      return (
+                        <label
+                          key={shot.id}
+                          className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border p-2 text-center transition ${
+                            checked
+                              ? "border-brand bg-brand-soft"
+                              : "border-hairline hover:bg-parchment"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setScreenshotIds((current) =>
+                                current.includes(shot.id)
+                                  ? current.filter((id) => id !== shot.id)
+                                  : [...current, shot.id],
+                              )
+                            }
+                            className="sr-only"
+                          />
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={shot.dataUrl}
+                            alt={shot.label}
+                            className="h-24 w-full rounded-[10px] border border-hairline object-cover"
+                          />
+                          <span className="line-clamp-1 text-[11px] text-ink-muted">{shot.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <p className="rounded-[11px] bg-parchment px-3 py-2 text-[12px] text-ink-muted">
+                  该安装包没有可识别的截图资源，创建后可到应用详情页手动上传。
+                </p>
+              )}
             </div>
           ) : null}
 

@@ -58,7 +58,7 @@ const ResourceFinder = requireInternal("app-info-parser/src/resource-finder") as
  * @param filePath APK 绝对路径
  * @returns 文件名到解压后大小的映射
  */
-function listZipEntries(filePath: string): Promise<Map<string, number>> {
+export function listZipEntries(filePath: string): Promise<Map<string, number>> {
   return new Promise((resolve, reject) => {
     yauzl.open(filePath, { lazyEntries: true }, (error, zip) => {
       if (error || !zip) {
@@ -98,7 +98,7 @@ function listZipEntries(filePath: string): Promise<Map<string, number>> {
  * @param names 需要读取的文件名集合
  * @returns 文件名到内容的映射
  */
-function readZipEntries(filePath: string, names: Set<string>): Promise<Map<string, Buffer>> {
+export function readZipEntries(filePath: string, names: Set<string>): Promise<Map<string, Buffer>> {
   return new Promise((resolve, reject) => {
     if (names.size === 0) {
       resolve(new Map());

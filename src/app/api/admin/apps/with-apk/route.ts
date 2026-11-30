@@ -23,6 +23,7 @@ const stagedCreateSchema = z.object({
   developerId: z.string().nullable().optional().default(null),
   changelog: z.string().max(2000).optional().default(""),
   iconId: z.string().max(64).nullable().optional(),
+  screenshotIds: z.array(z.string().max(64)).max(8).optional().default([]),
 });
 
 /**
@@ -57,6 +58,7 @@ export async function POST(request: Request): Promise<Response> {
       token: values.token,
       changelog: values.changelog,
       iconId: values.iconId,
+      screenshotIds: values.screenshotIds,
       createApp: async (packageName) => {
         const parsed = appCreateSchema.safeParse({
           slug: values.slug,
