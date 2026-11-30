@@ -47,6 +47,12 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M5 20V10m5 10V4m5 16v-7m5 7V8",
   },
   {
+    href: "/admin/traffic",
+    label: "流量统计",
+    group: "运营",
+    icon: "M4 19h16M6 15l4-5 3 3 5-7",
+  },
+  {
     href: "/admin/announcements",
     label: "公告管理",
     group: "运营",
