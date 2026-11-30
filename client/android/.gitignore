@@ -7,10 +7,7 @@ gradle-wrapper.jar
 GeneratedPluginRegistrant.java
 .cxx/
 
-# 固定签名文件需要随仓库分发，保证任意机器构建一致，这里显式放行
-# 若仓库改为公开，请撤销放行并改用 CI 机密注入
+# Android 签名文件不入库，改由本机或 CI 注入
 key.properties
 **/*.keystore
 **/*.jks
-!key.properties
-!app/appstore-release.jks
