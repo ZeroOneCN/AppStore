@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useToast } from "@/components/ui/feedback";
+import { Select } from "@/components/ui/select";
 import { errorMessageOf, labelClass } from "./ui";
 
 /** 推荐位视图数据 */
@@ -79,23 +80,22 @@ export function RecommendationManager({
             推荐位 {index + 1}
           </span>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <select
+            <Select
               value={value}
-              onChange={(event) => updateSlot(index, event.target.value)}
-              className="select-apple sm:max-w-md"
-            >
-              <option value="">未设置（按置顶与下载量自动补齐）</option>
-              {options.map((option) => (
-                <option
-                  key={option.id}
-                  value={option.id}
-                  disabled={values.some((selected, position) => selected === option.id && position !== index)}
-                >
-                  {option.name}
-                  {option.pinned ? "（置顶）" : ""}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => updateSlot(index, next)}
+              className="sm:max-w-md"
+              options={[
+                { value: "", label: "未设置（按置顶与下载量自动补齐）" },
+                ...options.map((option) => ({
+                  value: option.id,
+                  label: `${option.name}${option.pinned ? "（置顶）" : ""}`,
+                  // 同一应用只能占一个推荐位，已在其他位置选中的条目置灰
+                  disabled: values.some(
+                    (selected, slotIndex) => slotIndex !== index && selected === option.id,
+                  ),
+                })),
+              ]}
+            />
             <span className="text-[11px] text-ink-muted">
               {index === 0 ? "轮播第 1 张" : `轮播第 ${index + 1} 张`}
             </span>

@@ -14,6 +14,7 @@ import {
   type AdminAchievementItem,
 } from "@/lib/achievements";
 import { useConfirm, useToast } from "@/components/ui/feedback";
+import { Select } from "@/components/ui/select";
 import { AchievementIcon } from "@/components/achievement-icon";
 import { errorMessageOf, inputClass, labelClass } from "./ui";
 
@@ -484,35 +485,29 @@ export function AchievementManager({
             <label htmlFor="achievement-icon" className={labelClass}>
               图标
             </label>
-            <select
+            <Select
               id="achievement-icon"
               value={icon}
-              onChange={(event) => setIcon(event.target.value)}
-              className="select-apple"
-            >
-              {ACHIEVEMENT_ICONS.map((item) => (
-                <option key={item} value={item}>
-                  {ACHIEVEMENT_ICON_LABEL[item]}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setIcon(next)}
+              options={ACHIEVEMENT_ICONS.map((item) => ({
+                value: item,
+                label: ACHIEVEMENT_ICON_LABEL[item],
+              }))}
+            />
           </div>
           <div>
             <label htmlFor="achievement-metric" className={labelClass}>
               指标
             </label>
-            <select
+            <Select
               id="achievement-metric"
               value={metric}
-              onChange={(event) => setMetric(event.target.value as AchievementMetric)}
-              className="select-apple"
-            >
-              {ACHIEVEMENT_METRICS.map((item) => (
-                <option key={item} value={item}>
-                  {ACHIEVEMENT_METRIC_INFO[item].label} · {ACHIEVEMENT_METRIC_INFO[item].description}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setMetric(next as AchievementMetric)}
+              options={ACHIEVEMENT_METRICS.map((item) => ({
+                value: item,
+                label: `${ACHIEVEMENT_METRIC_INFO[item].label} · ${ACHIEVEMENT_METRIC_INFO[item].description}`,
+              }))}
+            />
           </div>
           <div>
             <label htmlFor="achievement-threshold" className={labelClass}>
@@ -714,18 +709,15 @@ export function AchievementManager({
                 <label htmlFor="edit-achievement-icon" className={labelClass}>
                   图标
                 </label>
-                <select
+                <Select
                   id="edit-achievement-icon"
                   value={editIcon}
-                  onChange={(event) => setEditIcon(event.target.value)}
-                  className="select-apple"
-                >
-                  {ACHIEVEMENT_ICONS.map((option) => (
-                    <option key={option} value={option}>
-                      {ACHIEVEMENT_ICON_LABEL[option]}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(next) => setEditIcon(next)}
+                  options={ACHIEVEMENT_ICONS.map((option) => ({
+                    value: option,
+                    label: ACHIEVEMENT_ICON_LABEL[option],
+                  }))}
+                />
               </div>
               <div>
                 <label htmlFor="edit-achievement-threshold" className={labelClass}>
@@ -745,18 +737,15 @@ export function AchievementManager({
                 <label htmlFor="edit-achievement-metric" className={labelClass}>
                   指标
                 </label>
-                <select
+                <Select
                   id="edit-achievement-metric"
                   value={editMetric}
-                  onChange={(event) => setEditMetric(event.target.value as AchievementMetric)}
-                  className="select-apple"
-                >
-                  {ACHIEVEMENT_METRICS.map((option) => (
-                    <option key={option} value={option}>
-                      {ACHIEVEMENT_METRIC_INFO[option].label} · {ACHIEVEMENT_METRIC_INFO[option].description}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(next) => setEditMetric(next as AchievementMetric)}
+                  options={ACHIEVEMENT_METRICS.map((option) => ({
+                    value: option,
+                    label: `${ACHIEVEMENT_METRIC_INFO[option].label} · ${ACHIEVEMENT_METRIC_INFO[option].description}`,
+                  }))}
+                />
               </div>
             </div>
 
@@ -821,19 +810,21 @@ export function AchievementManager({
                 <label htmlFor="achievement-grant" className="mb-1 block text-[11px] text-ink-muted">
                   手动发放
                 </label>
-                <select
+                <Select
                   id="achievement-grant"
                   value={grantDeveloperId}
-                  onChange={(event) => setGrantDeveloperId(event.target.value)}
-                  className="select-apple h-9 w-full"
-                >
-                  <option value="">选择开发者</option>
-                  {activeDevelopers.map((developer) => (
-                    <option key={developer.id} value={developer.id}>
-                      {developer.displayName || developer.username}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(next) => setGrantDeveloperId(next)}
+                  className="h-9 w-full"
+                  placeholder="选择开发者"
+                  options={[
+                    { value: "", label: "选择开发者" },
+                    ...activeDevelopers.map((developer) => ({
+                      value: developer.id,
+                      label: developer.displayName || developer.username,
+                      hint: `@${developer.username}`,
+                    })),
+                  ]}
+                />
               </div>
               <button
                 type="button"

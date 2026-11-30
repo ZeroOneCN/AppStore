@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Select } from "@/components/ui/select";
 
 /** 排序选项 */
 const SORT_OPTIONS = [
@@ -130,18 +131,15 @@ export function FilterBar({
           <label className="sr-only" htmlFor="sort-select">
             排序方式
           </label>
-          <select
+          <Select
             id="sort-select"
             value={activeSort}
-            onChange={(event) => applyPatch({ sort: event.target.value === "recent" ? "" : event.target.value })}
-            className="select-apple w-auto text-[12px]"
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => applyPatch({ sort: next === "recent" ? "" : next })}
+            ariaLabel="排序方式"
+            className="w-auto"
+            menuClassName="right-0 w-max min-w-full"
+            options={SORT_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+          />
         </div>
       </div>
 

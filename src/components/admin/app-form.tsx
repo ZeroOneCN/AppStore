@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HelpTip } from "./help-tip";
 import type { AdminAppData } from "./types";
+import { Select } from "@/components/ui/select";
 import { generateSlug } from "@/lib/slug";
 import { errorMessageOf, inputClass, labelClass } from "./ui";
 
@@ -339,17 +340,15 @@ export function AppForm({
                 可见性
                 <HelpTip text="公开应用会展示在应用广场；私有应用仅自己与管理员可见，图标与截图也需要登录后访问。" />
               </label>
-              <select
+              <Select
                 id="visibility"
                 value={form.visibility}
-                onChange={(event) =>
-                  update("visibility", event.target.value as FormState["visibility"])
-                }
-                className="select-apple"
-              >
-                <option value="PUBLIC">公开（展示在应用广场）</option>
-                <option value="PRIVATE">私有（仅自己与管理员可见）</option>
-              </select>
+                onChange={(next) => update("visibility", next as FormState["visibility"])}
+                options={[
+                  { value: "PUBLIC", label: "公开（展示在应用广场）" },
+                  { value: "PRIVATE", label: "私有（仅自己与管理员可见）" },
+                ]}
+              />
             </div>
           )}
         </div>
@@ -425,15 +424,15 @@ export function AppForm({
                 可见性
                 <HelpTip text="私有应用不会出现在公开应用墙，图标与截图也需要登录才能访问。" />
               </label>
-              <select
+              <Select
                 id="visibility"
                 value={form.visibility}
-                onChange={(event) => update("visibility", event.target.value as FormState["visibility"])}
-                className="select-apple"
-              >
-                <option value="PUBLIC">公开</option>
-                <option value="PRIVATE">私有（仅管理员与开发者可见）</option>
-              </select>
+                onChange={(next) => update("visibility", next as FormState["visibility"])}
+                options={[
+                  { value: "PUBLIC", label: "公开" },
+                  { value: "PRIVATE", label: "私有（仅管理员与开发者可见）" },
+                ]}
+              />
             </div>
 
             <div>
@@ -441,21 +440,20 @@ export function AppForm({
                 归属开发者
                 <HelpTip text="指派后该开发者可在开发者门户管理此应用及其版本；留空表示由管理员直接管理。" />
               </label>
-              <select
+              <Select
                 id="developerId"
                 value={form.developerId}
-                onChange={(event) => update("developerId", event.target.value)}
-                className="select-apple"
-              >
-                <option value="">未指派（管理员管理）</option>
-                {developerOptions.map((developer) => (
-                  <option key={developer.id} value={developer.id}>
-                    {developer.displayName
+                onChange={(next) => update("developerId", next)}
+                options={[
+                  { value: "", label: "未指派（管理员管理）" },
+                  ...developerOptions.map((developer) => ({
+                    value: developer.id,
+                    label: developer.displayName
                       ? `${developer.displayName}（${developer.username}）`
-                      : developer.username}
-                  </option>
-                ))}
-              </select>
+                      : developer.username,
+                  })),
+                ]}
+              />
             </div>
 
             <label className="flex items-center gap-2.5 self-end rounded-[11px] border border-hairline px-3.5 py-2.5 text-sm">

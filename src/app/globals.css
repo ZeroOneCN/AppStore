@@ -334,7 +334,16 @@ textarea:focus-visible {
     @apply min-h-7 gap-1 px-3 text-[12px];
   }
 
-  /* 下拉框：与输入框同高同圆角，箭头由背景图统一提供 */
+  /* 下拉框：自绘组件触发按钮，与输入框同高同圆角，箭头图标由组件绘制 */
+  .select-trigger {
+    @apply inline-flex h-full w-full items-center justify-between gap-2 rounded-[11px] border border-hairline bg-white px-3.5 py-2.5 text-left text-[15px] text-ink transition outline-none hover:border-ink/20 focus-visible:border-brand disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .select-trigger[data-open="true"] {
+    @apply border-brand;
+  }
+
+  /* 历史原生下拉样式，保留给未迁移的浏览器兜底场景 */
   .select-apple {
     @apply w-full appearance-none rounded-[11px] border border-hairline bg-white py-2.5 pr-10 pl-3.5 text-[15px] text-ink transition outline-none focus:border-brand;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7a7a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

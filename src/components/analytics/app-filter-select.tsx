@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Select } from "@/components/ui/select";
 
 /**
  * 统计应用筛选器：切换应用时保留时间范围等其他查询参数。
@@ -33,21 +34,19 @@ export function AppFilterSelect({
   }
 
   return (
-    <label className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <span className="shrink-0 text-xs text-ink-muted">应用</span>
-      <select
+      <Select
         value={value}
-        onChange={(event) => handleChange(event.target.value)}
-        className="select-apple h-10 min-w-0 flex-1 sm:w-44 sm:flex-none"
-        aria-label="按应用筛选统计"
-      >
-        <option value="">全部应用</option>
-        {apps.map((app) => (
-          <option key={app.id} value={app.id}>
-            {app.name}
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={handleChange}
+        ariaLabel="按应用筛选统计"
+        className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+        menuClassName="w-full"
+        options={[
+          { value: "", label: "全部应用" },
+          ...apps.map((app) => ({ value: app.id, label: app.name })),
+        ]}
+      />
+    </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useConfirm, useToast } from "@/components/ui/feedback";
+import { Select } from "@/components/ui/select";
 import type {
   AdminAnnouncementItem,
   AnnouncementReadDetail,
@@ -281,18 +282,16 @@ export function AnnouncementManager({
               <label htmlFor="announcement-style" className="mb-1.5 block text-xs font-medium text-ink-muted">
                 展示样式
               </label>
-              <select
+              <Select
                 id="announcement-style"
                 value={style}
-                onChange={(event) => setStyle(event.target.value as AnnouncementStyle)}
-                className="select-apple h-10 w-full"
-              >
-                {STYLE_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {ANNOUNCEMENT_STYLE_LABEL[option]}
-                  </option>
-                ))}
-              </select>
+                onChange={(next) => setStyle(next as AnnouncementStyle)}
+                className="h-10 w-full"
+                options={STYLE_OPTIONS.map((option) => ({
+                  value: option,
+                  label: ANNOUNCEMENT_STYLE_LABEL[option],
+                }))}
+              />
             </div>
             <label className="flex items-end gap-2 pb-2.5 text-xs text-ink-muted">
               <input

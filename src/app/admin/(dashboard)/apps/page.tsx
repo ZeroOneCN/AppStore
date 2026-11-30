@@ -5,6 +5,7 @@ import { AppIcon } from "@/components/app-card";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
+import { Select } from "@/components/ui/select";
 import { formatDateTime } from "@/lib/format";
 import { listAdminApps } from "@/server/services/app.service";
 import { listSections } from "@/server/services/section.service";
@@ -137,39 +138,41 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
           className="input-apple col-span-2 h-10 min-w-0 sm:min-w-[180px] sm:flex-1"
           aria-label="关键词搜索"
         />
-        <select
+        <Select
           name="type"
           defaultValue={type}
-          className="select-apple h-10 w-full min-w-0 sm:w-auto"
-          aria-label="类型筛选"
-        >
-          <option value="">全部类型</option>
-          {sections.map((section) => (
-            <option key={section.key} value={section.key}>
-              {section.name}
-            </option>
-          ))}
-        </select>
-        <select
+          className="h-10 w-full min-w-0 sm:w-auto"
+          menuClassName="w-max min-w-full"
+          ariaLabel="类型筛选"
+          options={[
+            { value: "", label: "全部类型" },
+            ...sections.map((section) => ({ value: section.key, label: section.name })),
+          ]}
+        />
+        <Select
           name="visibility"
           defaultValue={visibility}
-          className="select-apple h-10 w-full min-w-0 sm:w-auto"
-          aria-label="可见性筛选"
-        >
-          <option value="">全部可见性</option>
-          <option value="PUBLIC">公开</option>
-          <option value="PRIVATE">私有</option>
-        </select>
-        <select
+          className="h-10 w-full min-w-0 sm:w-auto"
+          menuClassName="w-max min-w-full"
+          ariaLabel="可见性筛选"
+          options={[
+            { value: "", label: "全部可见性" },
+            { value: "PUBLIC", label: "公开" },
+            { value: "PRIVATE", label: "私有" },
+          ]}
+        />
+        <Select
           name="sort"
           defaultValue={sort}
-          className="select-apple h-10 w-full min-w-0 sm:w-auto"
-          aria-label="排序方式"
-        >
-          <option value="recent">最近更新</option>
-          <option value="name">名称</option>
-          <option value="downloads">下载次数</option>
-        </select>
+          className="h-10 w-full min-w-0 sm:w-auto"
+          menuClassName="w-max min-w-full"
+          ariaLabel="排序方式"
+          options={[
+            { value: "recent", label: "最近更新" },
+            { value: "name", label: "名称" },
+            { value: "downloads", label: "下载次数" },
+          ]}
+        />
         <button type="submit" className="btn-secondary btn-sm w-full sm:w-auto">
           筛选
         </button>

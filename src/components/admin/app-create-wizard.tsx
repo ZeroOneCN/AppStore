@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { checkApkFile } from "@/lib/apk-file";
 import { formatBytes } from "@/lib/format";
 import { generateSlug } from "@/lib/slug";
+import { Select } from "@/components/ui/select";
 import { HelpTip } from "./help-tip";
 import { errorMessageOf, inputClass, labelClass } from "./ui";
 
@@ -708,15 +709,15 @@ export function AppCreateWizard({
                 可见性
                 <HelpTip text="公开应用会展示在应用广场；私有应用仅自己与管理员可见。" />
               </label>
-              <select
+              <Select
                 id="create-visibility"
                 value={visibility}
-                onChange={(event) => setVisibility(event.target.value as "PUBLIC" | "PRIVATE")}
-                className="select-apple"
-              >
-                <option value="PUBLIC">公开（展示在应用广场）</option>
-                <option value="PRIVATE">私有（仅自己与管理员可见）</option>
-              </select>
+                onChange={(next) => setVisibility(next as "PUBLIC" | "PRIVATE")}
+                options={[
+                  { value: "PUBLIC", label: "公开（展示在应用广场）" },
+                  { value: "PRIVATE", label: "私有（仅自己与管理员可见）" },
+                ]}
+              />
             </div>
 
             {showAdminFields ? (
@@ -726,21 +727,20 @@ export function AppCreateWizard({
                     归属开发者
                     <HelpTip text="指派后该开发者可在开发者门户管理此应用；留空表示管理员直接管理。" />
                   </label>
-                  <select
+                  <Select
                     id="create-developer"
                     value={developerId}
-                    onChange={(event) => setDeveloperId(event.target.value)}
-                    className="select-apple"
-                  >
-                    <option value="">未指派（管理员管理）</option>
-                    {developerOptions.map((developer) => (
-                      <option key={developer.id} value={developer.id}>
-                        {developer.displayName
+                    onChange={(next) => setDeveloperId(next)}
+                    options={[
+                      { value: "", label: "未指派（管理员管理）" },
+                      ...developerOptions.map((developer) => ({
+                        value: developer.id,
+                        label: developer.displayName
                           ? `${developer.displayName}（${developer.username}）`
-                          : developer.username}
-                      </option>
-                    ))}
-                  </select>
+                          : developer.username,
+                      })),
+                    ]}
+                  />
                 </div>
                 <label className="flex items-center gap-2.5 self-end rounded-[11px] border border-hairline px-3.5 py-2.5 text-sm">
                   <input

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useConfirm, useToast } from "@/components/ui/feedback";
+import { Select } from "@/components/ui/select";
 import type { AppSectionDto } from "@/server/services/section.service";
 import { errorMessageOf, inputClass, labelClass } from "./ui";
 
@@ -256,37 +257,35 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
             <label htmlFor="section-mode" className={labelClass}>
               分发方式
             </label>
-            <select
+            <Select
               id="section-mode"
               value={mode}
-              onChange={(event) => {
-                const next = event.target.value as AppSectionDto["mode"];
-                setMode(next);
-                setArtifact(next === "WEB" ? "NONE" : artifact === "NONE" ? "APK" : artifact);
+              onChange={(next) => {
+                const value = next as AppSectionDto["mode"];
+                setMode(value);
+                setArtifact(value === "WEB" ? "NONE" : artifact === "NONE" ? "APK" : artifact);
               }}
-              className="select-apple"
-            >
-              <option value="RELEASE">安装包应用（含版本与包名）</option>
-              <option value="WEB">网页作品（仅访问链接）</option>
-            </select>
+              options={[
+                { value: "RELEASE", label: "安装包应用（含版本与包名）" },
+                { value: "WEB", label: "网页作品（仅访问链接）" },
+              ]}
+            />
           </div>
           {mode === "RELEASE" ? (
             <div>
               <label htmlFor="section-artifact" className={labelClass}>
                 安装包类型
               </label>
-              <select
+              <Select
                 id="section-artifact"
                 value={artifact}
-                onChange={(event) =>
-                  setArtifact(event.target.value as AppSectionDto["artifact"])
-                }
-                className="select-apple"
-              >
-                <option value="APK">APK（已支持）</option>
-                <option value="IPA">IPA（预留）</option>
-                <option value="HAP">HAP（预留）</option>
-              </select>
+                onChange={(next) => setArtifact(next as AppSectionDto["artifact"])}
+                options={[
+                  { value: "APK", label: "APK（已支持）" },
+                  { value: "IPA", label: "IPA（预留）" },
+                  { value: "HAP", label: "HAP（预留）" },
+                ]}
+              />
             </div>
           ) : null}
           <div className="flex items-end">
@@ -333,13 +332,13 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                           className="input-apple h-9 w-40"
                           aria-label="分区名称"
                         />
-                        <select
+                        <Select
                           value={editMode}
-                          onChange={(event) => {
-                            const next = event.target.value as AppSectionDto["mode"];
-                            setEditMode(next);
+                          onChange={(next) => {
+                            const value = next as AppSectionDto["mode"];
+                            setEditMode(value);
                             setEditArtifact(
-                              next === "WEB"
+                              value === "WEB"
                                 ? "NONE"
                                 : editArtifact === "NONE"
                                   ? "APK"
@@ -347,26 +346,26 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
                             );
                           }}
                           disabled={section.appCount > 0}
-                          className="select-apple h-9 w-40 disabled:opacity-60"
-                          aria-label="分发方式"
-                        >
-                          <option value="RELEASE">安装包应用</option>
-                          <option value="WEB">网页作品</option>
-                        </select>
+                          className="h-9 w-40"
+                          ariaLabel="分发方式"
+                          options={[
+                            { value: "RELEASE", label: "安装包应用" },
+                            { value: "WEB", label: "网页作品" },
+                          ]}
+                        />
                         {editMode === "RELEASE" ? (
-                          <select
+                          <Select
                             value={editArtifact}
-                            onChange={(event) =>
-                              setEditArtifact(event.target.value as AppSectionDto["artifact"])
-                            }
+                            onChange={(next) => setEditArtifact(next as AppSectionDto["artifact"])}
                             disabled={section.appCount > 0}
-                            className="select-apple h-9 w-36 disabled:opacity-60"
-                            aria-label="安装包类型"
-                          >
-                            <option value="APK">APK（已支持）</option>
-                            <option value="IPA">IPA（预留）</option>
-                            <option value="HAP">HAP（预留）</option>
-                          </select>
+                            className="h-9 w-36"
+                            ariaLabel="安装包类型"
+                            options={[
+                              { value: "APK", label: "APK（已支持）" },
+                              { value: "IPA", label: "IPA（预留）" },
+                              { value: "HAP", label: "HAP（预留）" },
+                            ]}
+                          />
                         ) : null}
                         {section.appCount > 0 ? (
                           <span className="text-[11px] text-ink-muted">
