@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../services/analytics_service.dart';
 import '../../services/download_service.dart';
 import '../../services/install_service.dart';
+import '../../services/local_install_registry.dart';
 
 /// 下载并安装页面：展示进度、校验结果与未知来源授权引导。
 class DownloadInstallPage extends StatefulWidget {
@@ -17,13 +18,21 @@ class DownloadInstallPage extends StatefulWidget {
     required this.fileKey,
     required this.loadRelease,
     this.packageName,
+    this.iconUrl,
+    this.slug,
   });
 
   /// 应用名称，用于标题与提示。
   final String appName;
 
-  /// 目标应用包名，用于安装上报；未知时为空。
+  /// 目标应用包名，用于安装上报与本地安装记录；未知时为空。
   final String? packageName;
+
+  /// 应用图标地址，安装成功后写入本地记录用于更新列表展示。
+  final String? iconUrl;
+
+  /// 应用访问标识，安装成功后写入本地记录。
+  final String? slug;
 
   /// 本地文件名标识，同一标识支持断点续传。
   final String fileKey;
@@ -144,6 +153,13 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
           packageName: packageName,
           versionCode: release.versionCode,
           isUpdate: isUpdate,
+        );
+        // 记录从本仓库安装过的包名，私有应用也能参与后续更新检测
+        await LocalInstallRegistry.instance.remember(
+          packageName: packageName,
+          name: widget.appName,
+          iconUrl: widget.iconUrl,
+          slug: widget.slug,
         );
       }
       if (mounted) Navigator.of(context).pop(true);

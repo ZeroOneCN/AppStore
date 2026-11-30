@@ -1,9 +1,13 @@
 import 'package:appstore_client/core/app_config.dart';
 import 'package:appstore_client/core/formatters.dart';
+import 'package:appstore_client/services/local_install_registry.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// 单元测试：格式化工具与基地址解析。
+/// 单元测试：格式化工具、基地址解析与本地安装记录。
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   group('formatBytes', () {
     test('按单位换算并保留一位小数', () {
       expect(formatBytes(0), '0 B');
@@ -43,6 +47,30 @@ void main() {
       expect(uri.path, '/api/download/abc');
       expect(uri.query, 'sig=1');
       expect(uri.host, Uri.parse(AppConfig.instance.baseUrl).host);
+    });
+  });
+
+  group('LocalInstallRegistry', () {
+    test('按包名覆盖记录并支持移除', () async {
+      final registry = LocalInstallRegistry.instance;
+      await registry.remember(
+        packageName: 'com.demo.private',
+        name: '私有应用',
+        slug: 'demo-private',
+      );
+      await registry.remember(
+        packageName: 'com.demo.private',
+        name: '私有应用改名',
+        slug: 'demo-private',
+      );
+
+      var items = await registry.load();
+      expect(items.length, 1);
+      expect(items.single.name, '私有应用改名');
+
+      await registry.removeAll(['com.demo.private']);
+      items = await registry.load();
+      expect(items, isEmpty);
     });
   });
 }

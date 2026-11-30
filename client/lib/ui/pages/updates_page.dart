@@ -98,6 +98,8 @@ class _UpdatesPageState extends State<UpdatesPage>
         builder: (_) => DownloadInstallPage(
           appName: item.appName,
           packageName: item.packageName,
+          iconUrl: item.iconUrl,
+          slug: item.slug,
           fileKey:
               '${item.packageName}-${latest?.versionCode ?? item.installedVersionCode}',
           loadRelease: () async {

@@ -5,6 +5,7 @@ import '../data/app_repository.dart';
 import '../data/models.dart';
 import '../data/update_repository.dart';
 import 'install_service.dart';
+import 'local_install_registry.dart';
 
 /// 一次更新扫描的结果。
 class UpdateScanResult {
@@ -109,9 +110,22 @@ class UpdateScanner {
               app.packageName != info.packageName,
         )
         .toList(growable: false);
-    final installed = await InstallService.instance.installedVersionCodes(
-      candidates.map((app) => app.packageName!).toList(),
-    );
+    final publicPackages = candidates.map((app) => app.packageName!).toSet();
+
+    // 本地安装记录：覆盖私有应用等不在公开列表中的安装
+    final localRecords = await LocalInstallRegistry.instance.load();
+    final extras = localRecords
+        .where(
+          (item) =>
+              !publicPackages.contains(item.packageName) &&
+              item.packageName != info.packageName,
+        )
+        .toList(growable: false);
+
+    final installed = await InstallService.instance.installedVersionCodes([
+      ...publicPackages,
+      ...extras.map((item) => item.packageName),
+    ]);
 
     for (final app in candidates) {
       final installedCode = installed[app.packageName!];
@@ -138,6 +152,40 @@ class UpdateScanner {
       }
       // 控制请求频率，避免一次性冲击服务端
       await Future<void>.delayed(const Duration(milliseconds: 320));
+    }
+
+    for (final record in extras) {
+      final installedCode = installed[record.packageName];
+      if (installedCode == null) continue;
+
+      final check = await UpdateRepository.instance.check(
+        record.packageName,
+        installedCode,
+      );
+      if (check.hasUpdate) {
+        items.add(
+          UpdateItem(
+            appName: record.name.isEmpty ? record.packageName : record.name,
+            packageName: record.packageName,
+            installedVersionCode: installedCode,
+            check: check,
+            slug: record.slug,
+            iconUrl: record.iconUrl,
+          ),
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 320));
+    }
+
+    // 清理已卸载应用的本地记录；查询异常返回空表时跳过，避免误删
+    if (installed.isNotEmpty) {
+      final gone = localRecords
+          .where((item) => !installed.containsKey(item.packageName))
+          .map((item) => item.packageName)
+          .toList(growable: false);
+      if (gone.isNotEmpty) {
+        await LocalInstallRegistry.instance.removeAll(gone);
+      }
     }
 
     items.sort((a, b) {
