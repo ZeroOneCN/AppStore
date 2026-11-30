@@ -210,7 +210,7 @@ export function VersionHistory({
             {screenshots.length > 0 ? (
               <div className="mt-5">
                 <p className="text-[15px] font-semibold">应用截图</p>
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
                   {screenshots.map((image) => (
                     <button
                       key={image}

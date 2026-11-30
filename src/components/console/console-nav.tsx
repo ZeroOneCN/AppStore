@@ -46,7 +46,10 @@ export function ConsoleNav({
 
   if (orientation === "horizontal") {
     return (
-      <nav className="-mx-1 flex items-center gap-1 overflow-x-auto px-1" aria-label="后台导航">
+      <nav
+        className="no-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto px-1"
+        aria-label="后台导航"
+      >
         {items.map((item) => {
           const active = item.href === activeHref;
           return (

@@ -150,6 +150,44 @@ textarea:focus-visible {
   scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
 }
 
+/*
+ * 页面级滚动条：细窄圆角、无箭头轨道，避免 Windows 原生滚动条出现在导航条与页面右侧。
+ * 局部横向滚动容器（移动端菜单）用 .no-scrollbar 彻底隐藏滚动条，仍可滑动。
+ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.16);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.28);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
 .dark * {
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }

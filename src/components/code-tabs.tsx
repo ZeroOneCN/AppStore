@@ -40,7 +40,7 @@ export function CodeTabs({ tabs }: { tabs: CodeTab[] }) {
   return (
     <div className="overflow-hidden rounded-[18px] bg-black">
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-2 py-1.5">
-        <div className="flex items-center gap-1 overflow-x-auto">
+        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}

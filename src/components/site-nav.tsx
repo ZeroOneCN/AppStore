@@ -18,7 +18,11 @@ export function SiteNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex items-center gap-6 overflow-x-auto text-[12px] leading-none" aria-label="主导航">
+    <nav
+      // 移动端横向可滑动但隐藏滚动条，桌面端不产生滚动容器，避免导航下方出现滚动条轨道
+      className="no-scrollbar flex items-center gap-6 overflow-x-auto text-[12px] leading-none sm:overflow-visible"
+      aria-label="主导航"
+    >
       {NAV_ITEMS.map((item) => {
         const active = item.exact
           ? pathname === item.href
