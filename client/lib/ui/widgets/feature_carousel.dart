@@ -218,7 +218,11 @@ class _FeatureCard extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              app.pinned ? '编辑精选' : '今日推荐',
+                              app.recommendPosition != null
+                                  ? '编辑精选'
+                                  : app.pinned
+                                  ? '置顶推荐'
+                                  : '今日推荐',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
