@@ -84,6 +84,22 @@ describe("APP 首页推荐位", () => {
     ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
+  it("拒绝把私有应用设为推荐位", async () => {
+    const privateApp = await createApp({
+      slug: "rec-private-slot",
+      name: "私有应用",
+      summary: "推荐位测试",
+      type: "ANDROID",
+      category: "工具",
+      packageName: "com.demo.recprivateslot",
+      visibility: "PRIVATE",
+    });
+
+    await expect(
+      setRecommendationSlots([privateApp.id, null, null, null]),
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
   it("可选应用仅包含公开应用", async () => {
     const publicApp = await createTestApp("rec-public", "公开应用");
     await createApp({

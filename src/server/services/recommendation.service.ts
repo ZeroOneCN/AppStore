@@ -71,9 +71,14 @@ export async function setRecommendationSlots(
     throw new AppError("VALIDATION_FAILED", "同一应用不能重复占用推荐位");
   }
   if (selected.length > 0) {
-    const existing = await prisma.app.count({ where: { id: { in: selected } } });
+    const existing = await prisma.app.count({
+      where: { id: { in: selected }, visibility: "PUBLIC" },
+    });
     if (existing !== selected.length) {
-      throw new AppError("VALIDATION_FAILED", "所选应用不存在或已被删除");
+      throw new AppError(
+        "VALIDATION_FAILED",
+        "所选应用不存在、未公开或已被删除",
+      );
     }
   }
 
