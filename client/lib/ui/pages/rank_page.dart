@@ -6,6 +6,7 @@ import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
+import '../../services/installed_apps_service.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/state_views.dart';
 
@@ -50,6 +51,9 @@ class _RankPageState extends State<RankPage> {
         _apps = apps;
         _loading = false;
       });
+      InstalledAppsService.instance.refreshFrom(
+        apps.map((app) => app.packageName),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {

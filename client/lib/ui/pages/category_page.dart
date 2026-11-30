@@ -4,6 +4,7 @@ import '../../core/api_exception.dart';
 import '../../core/app_sort.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
+import '../../services/installed_apps_service.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
@@ -67,6 +68,9 @@ class _CategoryPageState extends State<CategoryPage> {
         if (sections != null) _sections = sections;
         _loading = false;
       });
+      InstalledAppsService.instance.refreshFrom(
+        apps.map((app) => app.packageName),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -430,6 +434,9 @@ class _CategoryAppsPageState extends State<CategoryAppsPage> {
         _apps = pinnedFirst(apps);
         _loading = false;
       });
+      InstalledAppsService.instance.refreshFrom(
+        apps.map((app) => app.packageName),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {

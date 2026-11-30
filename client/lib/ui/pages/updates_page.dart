@@ -5,9 +5,11 @@ import '../../core/app_config.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
+import '../../services/installed_apps_service.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/state_views.dart';
+import 'app_detail_page.dart';
 import 'download_install_page.dart';
 
 /// 更新页：自动检测商店自身与仓库内全部已安装应用的可更新版本。
@@ -116,9 +118,21 @@ class _UpdatesPageState extends State<UpdatesPage>
       ),
     );
     // 安装器拉起后安装尚未完成，稍后再检测；回到前台时也会自动重新检测
+    await InstalledAppsService.instance.markInstalled(item.packageName);
     Future<void>.delayed(const Duration(seconds: 2), () {
       if (mounted) _load();
     });
+  }
+
+  /// 打开更新项对应的应用详情页，便于查看介绍、截图与历史版本。
+  void _openDetail(UpdateItem item) {
+    final slug = item.slug;
+    if (slug == null || slug.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AppDetailPage(slug: slug, initialName: item.appName),
+      ),
+    );
   }
 
   /// 依次更新全部可更新项。
@@ -242,6 +256,7 @@ class _UpdatesPageState extends State<UpdatesPage>
               (item) => _UpdateCard(
                 item: item,
                 onUpdate: _busy ? null : () => _updateOne(item),
+                onTap: () => _openDetail(item),
               ),
             ),
         ],
@@ -250,12 +265,17 @@ class _UpdatesPageState extends State<UpdatesPage>
   }
 }
 
-/// 单个更新项卡片：信息与更新按钮同排，按钮收在卡片内部。
+/// 单个更新项卡片：点击卡片查看详情，更新按钮收在卡片内部。
 class _UpdateCard extends StatelessWidget {
-  const _UpdateCard({required this.item, required this.onUpdate});
+  const _UpdateCard({
+    required this.item,
+    required this.onUpdate,
+    required this.onTap,
+  });
 
   final UpdateItem item;
   final VoidCallback? onUpdate;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +285,6 @@ class _UpdateCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(18),
@@ -273,9 +292,17 @@ class _UpdateCard extends StatelessWidget {
           color: scheme.outlineVariant.withValues(alpha: 0.9),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -380,6 +407,9 @@ class _UpdateCard extends StatelessWidget {
             ),
           ],
         ],
+            ),
+          ),
+        ),
       ),
     );
   }

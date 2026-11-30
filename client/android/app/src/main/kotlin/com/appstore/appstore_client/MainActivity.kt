@@ -58,6 +58,14 @@ class MainActivity : FlutterActivity() {
                                 result.success(openUrl(url))
                             }
                         }
+                        "launchApp" -> {
+                            val packageName = call.argument<String>("packageName")
+                            if (packageName.isNullOrBlank()) {
+                                result.success(false)
+                            } else {
+                                result.success(launchApp(packageName))
+                            }
+                        }
                         else -> result.notImplemented()
                     }
                 } catch (error: Exception) {
@@ -130,6 +138,18 @@ class MainActivity : FlutterActivity() {
             }
         }
         return result
+    }
+
+    /**
+     * 调起已安装应用的主界面。
+     * @param packageName 目标包名
+     * @return 是否找到启动入口并成功拉起
+     */
+    private fun launchApp(packageName: String): Boolean {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+        return true
     }
 
     /**

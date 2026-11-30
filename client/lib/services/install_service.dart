@@ -64,6 +64,24 @@ class InstallService {
     }
   }
 
+  /// 调起已安装应用的主界面。
+  ///
+  /// 返回 `true` 表示系统找到启动入口并已拉起，`false` 表示无启动入口。
+  Future<bool> launchApp(String packageName) async {
+    if (packageName.isEmpty) return false;
+    try {
+      return await _channel.invokeMethod<bool>(
+            'launchApp',
+            {'packageName': packageName},
+          ) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// 使用系统浏览器打开链接。
   Future<bool> openUrl(String url) async {
     try {

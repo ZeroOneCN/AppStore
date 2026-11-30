@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
+import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
 
@@ -24,12 +25,25 @@ class AppTile extends StatefulWidget {
 class _AppTileState extends State<AppTile> {
   bool _busy = false;
 
-  /// 触发安装：网页作品直接打开链接，安装包应用进入下载页。
-  Future<void> _install() async {
+  /// 触发操作：已安装应用直接打开，未安装进入下载页，网页作品打开链接。
+  Future<void> _handleAction(bool installed) async {
     if (_busy) return;
+    final app = widget.app;
+
+    if (installed) {
+      final packageName = app.packageName;
+      if (packageName != null && packageName.isNotEmpty) {
+        final opened = await InstalledAppsService.instance.launch(packageName);
+        if (opened) return;
+      }
+      if (mounted) openAppDetail(context, app);
+      return;
+    }
+
     setState(() => _busy = true);
     try {
-      await installApp(context, widget.app);
+      await installApp(context, app);
+      await InstalledAppsService.instance.markInstalled(app.packageName);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -164,41 +178,55 @@ class _AppTileState extends State<AppTile> {
     );
   }
 
-  /// 右侧操作按钮：安装包应用展示「安装」，网页作品展示「打开」。
+  /// 右侧操作按钮：已安装应用与网页作品展示「打开」，其余展示「安装」。
   Widget _buildAction(ColorScheme scheme) {
-    final isWeb = widget.app.isWeb;
-    final background = isWeb
-        ? scheme.primary.withValues(alpha: 0.12)
-        : scheme.primary;
-    final foreground = isWeb ? scheme.primary : scheme.onPrimary;
+    final packageName = widget.app.packageName;
 
-    return SizedBox(
-      width: 62,
-      height: 31,
-      child: FilledButton(
-        onPressed: _busy ? null : _install,
-        style: FilledButton.styleFrom(
-          backgroundColor: background,
-          foregroundColor: foreground,
-          disabledBackgroundColor: background,
-          disabledForegroundColor: foreground,
-          fixedSize: const Size(62, 31),
-          padding: EdgeInsets.zero,
-          elevation: 0,
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-        ),
-        child: _busy
-            ? SizedBox(
-                width: 13,
-                height: 13,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: foreground,
-                ),
-              )
-            : Text(isWeb ? '打开' : '安装'),
-      ),
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: InstalledAppsService.instance.packages,
+      builder: (context, installedPackages, _) {
+        final installed =
+            packageName != null &&
+            packageName.isNotEmpty &&
+            installedPackages.contains(packageName);
+        final isOpen = installed || widget.app.isWeb;
+        final background = isOpen
+            ? scheme.primary.withValues(alpha: 0.12)
+            : scheme.primary;
+        final foreground = isOpen ? scheme.primary : scheme.onPrimary;
+
+        return SizedBox(
+          width: 62,
+          height: 31,
+          child: FilledButton(
+            onPressed: _busy ? null : () => _handleAction(installed),
+            style: FilledButton.styleFrom(
+              backgroundColor: background,
+              foregroundColor: foreground,
+              disabledBackgroundColor: background,
+              disabledForegroundColor: foreground,
+              fixedSize: const Size(62, 31),
+              padding: EdgeInsets.zero,
+              elevation: 0,
+              shape: const StadiumBorder(),
+              textStyle: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: _busy
+                ? SizedBox(
+                    width: 13,
+                    height: 13,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: foreground,
+                    ),
+                  )
+                : Text(isOpen ? '打开' : '安装'),
+          ),
+        );
+      },
     );
   }
 }
