@@ -64,6 +64,23 @@ class InstallService {
     }
   }
 
+  /// 读取设备信息用于安装上报：厂商、型号、系统版本与 SDK 版本。
+  ///
+  /// 非 Android 环境或原生不可用时返回空映射，调用方回退到 dart:io 的系统信息。
+  Future<Map<String, String>> deviceInfo() async {
+    try {
+      final result = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'deviceInfo',
+      );
+      if (result == null) return const {};
+      return result.map((key, value) => MapEntry('$key', '${value ?? ''}'));
+    } on PlatformException {
+      return const {};
+    } on MissingPluginException {
+      return const {};
+    }
+  }
+
   /// 调起已安装应用的主界面。
   ///
   /// 返回 `true` 表示系统找到启动入口并已拉起，`false` 表示无启动入口。

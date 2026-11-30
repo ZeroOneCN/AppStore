@@ -66,6 +66,7 @@ class MainActivity : FlutterActivity() {
                                 result.success(launchApp(packageName))
                             }
                         }
+                        "deviceInfo" -> result.success(deviceInfo())
                         else -> result.notImplemented()
                     }
                 } catch (error: Exception) {
@@ -138,6 +139,18 @@ class MainActivity : FlutterActivity() {
             }
         }
         return result
+    }
+
+    /**
+     * 读取设备基础信息，供安装上报记录设备型号与系统版本。
+     * @return 厂商、型号、系统版本与 SDK 版本
+     */
+    private fun deviceInfo(): Map<String, String> {
+        return mapOf(
+            "manufacturer" to Build.MANUFACTURER.orEmpty(),
+            "model" to Build.MODEL.orEmpty(),
+            "osVersion" to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+        )
     }
 
     /**

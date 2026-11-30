@@ -20,6 +20,33 @@ class AnalyticsService {
   /// 待上报队列的本地存储键。
   static const String _pendingKey = 'pending_install_reports';
 
+  /// 设备信息缓存，避免每次上报都跨平台通道查询。
+  Map<String, String>? _deviceInfoCache;
+
+  /// 读取设备型号与系统版本，原生不可用时回退到 dart:io 系统信息。
+  Future<Map<String, String>> _deviceInfo() async {
+    final cached = _deviceInfoCache;
+    if (cached != null) return cached;
+
+    final native = await InstallService.instance.deviceInfo();
+    final manufacturer = (native['manufacturer'] ?? '').trim();
+    final model = (native['model'] ?? '').trim();
+    final deviceModel = <String>[
+      if (manufacturer.isNotEmpty) manufacturer,
+      if (model.isNotEmpty) model,
+    ].join(' ');
+    final osVersion = (native['osVersion'] ?? '').trim();
+
+    final info = <String, String>{
+      'deviceModel': deviceModel.isEmpty ? '未知设备' : deviceModel,
+      'osVersion': osVersion.isEmpty
+          ? Platform.operatingSystemVersion
+          : osVersion,
+    };
+    _deviceInfoCache = info;
+    return info;
+  }
+
   /// 记录一次待确认的安装，同包名只保留最新一条。
   Future<void> recordPendingInstall({
     required String packageName,
@@ -98,13 +125,14 @@ class AnalyticsService {
     await prefs.setStringList(_pendingKey, remaining);
   }
 
-  /// 调用服务端安装上报接口，网络异常时返回 false 以便下次重试。
+  /// 调用服务端安装上报接口，携带设备型号与系统版本，失败时返回 false 以便下次重试。
   Future<bool> _postInstall({
     required String packageName,
     required int versionCode,
     required bool isUpdate,
   }) async {
     try {
+      final device = await _deviceInfo();
       final dio = Dio(
         BaseOptions(
           connectTimeout: const Duration(seconds: 8),
@@ -117,7 +145,9 @@ class AnalyticsService {
           'packageName': packageName,
           'versionCode': versionCode,
           'installType': isUpdate ? 'update' : 'install',
-          'osVersion': Platform.operatingSystemVersion,
+          'deviceModel': device['deviceModel'],
+          'osVersion': device['osVersion'],
+          'channel': 'appstore-client',
         },
       );
       return response.statusCode == 200;
