@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
 import '../store_actions.dart';
@@ -34,17 +35,17 @@ class _AppTileState extends State<AppTile> {
     }
   }
 
-  /// 排行榜前三名使用金、银、铜配色，其余使用中性序号色。
+  /// 排行榜前三名使用品牌蓝与两级灰阶，其余使用更浅的中性序号色。
   Color _rankColor(ColorScheme scheme, int rank) {
     switch (rank) {
       case 1:
-        return const Color(0xFFF59E0B);
+        return scheme.primary;
       case 2:
-        return const Color(0xFF8E9AAF);
+        return const Color(0xFF7A7A7A);
       case 3:
-        return const Color(0xFFC2703E);
+        return const Color(0xFFB0B0B5);
       default:
-        return scheme.outline;
+        return scheme.outlineVariant;
     }
   }
 
@@ -67,16 +68,16 @@ class _AppTileState extends State<AppTile> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
+          color: scheme.outlineVariant.withValues(alpha: 0.9),
         ),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           onTap: () => openAppDetail(context, app),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),

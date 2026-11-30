@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
 
-/// 首页焦点轮播：展示置顶与最新应用，自动切换并带底部指示器。
+/// 焦点轮播：Apple 商品 tile 风格，深色与米白交替，无渐变无阴影。
 class FeatureCarousel extends StatefulWidget {
   /// 创建焦点轮播。
   const FeatureCarousel({super.key, required this.apps});
@@ -20,17 +21,10 @@ class FeatureCarousel extends StatefulWidget {
 }
 
 class _FeatureCarouselState extends State<FeatureCarousel> {
-  /// 轮播卡片渐变配色，按索引循环取用。
-  static const List<List<Color>> _palettes = [
-    [Color(0xFF1E51EE), Color(0xFF5B83FF)],
-    [Color(0xFF0F766E), Color(0xFF2DD4BF)],
-    [Color(0xFF6D28D9), Color(0xFFA78BFA)],
-    [Color(0xFFB45309), Color(0xFFF59E0B)],
-  ];
-
-  final PageController _controller = PageController(viewportFraction: 0.92);
+  final PageController _controller = PageController();
   Timer? _timer;
   int _index = 0;
+  String? _installing;
 
   @override
   void initState() {
@@ -56,19 +50,30 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
     super.dispose();
   }
 
-  /// 每 4.5 秒自动切换一张，仅一张时不启动定时器。
+  /// 每 5 秒自动切换一张，仅一张时不启动定时器。
   void _startAutoPlay() {
     _timer?.cancel();
     if (widget.apps.length <= 1) return;
-    _timer = Timer.periodic(const Duration(milliseconds: 4500), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted || !_controller.hasClients) return;
       final next = (_index + 1) % widget.apps.length;
       _controller.animateToPage(
         next,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 480),
+        curve: Curves.easeInOutCubic,
       );
     });
+  }
+
+  /// 直接在卡片内发起安装，避免先跳详情多一步。
+  Future<void> _install(AppSummary app) async {
+    if (_installing != null) return;
+    setState(() => _installing = app.slug);
+    try {
+      await installApp(context, app);
+    } finally {
+      if (mounted) setState(() => _installing = null);
+    }
   }
 
   @override
@@ -78,22 +83,23 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
     return Column(
       children: [
         SizedBox(
-          height: 152,
+          height: 186,
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.apps.length,
             onPageChanged: (index) => setState(() => _index = index),
             itemBuilder: (context, index) {
               final app = widget.apps[index];
-              final palette = _palettes[index % _palettes.length];
               return Padding(
                 padding: EdgeInsets.only(
-                  left: index == 0 ? 0 : 4,
-                  right: index == widget.apps.length - 1 ? 0 : 4,
+                  left: index == 0 ? 0 : 5,
+                  right: index == widget.apps.length - 1 ? 0 : 5,
                 ),
                 child: _FeatureCard(
                   app: app,
-                  colors: palette,
+                  dark: index.isEven,
+                  busy: _installing == app.slug,
+                  onInstall: () => _install(app),
                   onTap: () => openAppDetail(context, app),
                 ),
               );
@@ -101,23 +107,30 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
           ),
         ),
         if (widget.apps.length > 1) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var i = 0; i < widget.apps.length; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  width: i == _index ? 14 : 5,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: i == _index
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(
-                            context,
-                          ).colorScheme.outlineVariant.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(999),
+                GestureDetector(
+                  onTap: () => _controller.animateToPage(
+                    i,
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                  ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == _index ? 18 : 6,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: i == _index
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(
+                              context,
+                            ).colorScheme.outlineVariant.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
                   ),
                 ),
             ],
@@ -128,154 +141,201 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
   }
 }
 
-/// 单张焦点卡片：左侧文案与版本信息，右侧大图标。
+/// 单张焦点 tile：文案在上、图标在右、安装按钮固定在右下角。
 class _FeatureCard extends StatelessWidget {
   const _FeatureCard({
     required this.app,
-    required this.colors,
+    required this.dark,
+    required this.busy,
+    required this.onInstall,
     required this.onTap,
   });
 
   final AppSummary app;
-  final List<Color> colors;
+  final bool dark;
+  final bool busy;
+  final VoidCallback onInstall;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final version = app.currentVersion;
+    final background = dark ? AppColors.tileDark : AppColors.parchment;
+    final title = dark ? Colors.white : AppColors.ink;
+    final secondary = dark ? AppColors.bodyOnDark : AppColors.inkMuted;
     final meta = <String>[
       if (app.category.isNotEmpty) app.category,
       if (version != null) 'v${version.versionName}',
       if (version != null && version.fileSize > 0) formatBytes(version.fileSize),
     ];
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: colors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: colors.first.withValues(alpha: 0.28),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          app.pinned ? '编辑精选' : '今日推荐',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        app.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        app.summary.isEmpty ? '自建应用仓库精选作品' : app.summary,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.white.withValues(alpha: 0.86),
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text(
-                            meta.isEmpty ? '应用仓库' : meta.join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? Colors.white.withValues(alpha: 0.12)
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          child: Text(
+                            app.pinned ? '编辑精选' : '今日推荐',
                             style: TextStyle(
                               fontSize: 10.5,
-                              color: Colors.white.withValues(alpha: 0.78),
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.06,
+                              color: dark
+                                  ? Colors.white
+                                  : Theme.of(context).colorScheme.primary,
                             ),
                           ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              app.isWeb ? '去看看' : '安装',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: colors.first,
-                              ),
-                            ),
+                        ),
+                        const SizedBox(height: 9),
+                        Text(
+                          app.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.5,
+                            height: 1.1,
+                            color: title,
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          app.summary.isEmpty ? '自建应用仓库精选作品' : app.summary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            color: secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Container(
+                    width: 76,
+                    height: 76,
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: dark
+                          ? Colors.white.withValues(alpha: 0.1)
+                          : AppColors.canvas,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: dark
+                            ? Colors.white.withValues(alpha: 0.14)
+                            : AppColors.hairline,
                       ),
-                    ],
+                    ),
+                    child: AppIcon(
+                      name: app.name,
+                      iconUrl: app.iconUrl,
+                      size: 62,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  width: 78,
-                  height: 78,
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(22),
+                ],
+              ),
+              const Spacer(),
+              // 底部行：左侧版本信息，右侧安装按钮固定在卡片右下角
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Text(
+                      meta.isEmpty ? '应用仓库' : meta.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: secondary),
+                    ),
                   ),
-                  child: AppIcon(
-                    name: app.name,
-                    iconUrl: app.iconUrl,
-                    size: 64,
+                  const SizedBox(width: 10),
+                  _InstallPill(
+                    busy: busy,
+                    isWeb: app.isWeb,
+                    onPressed: onInstall,
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 卡片右下角的胶囊安装按钮。
+class _InstallPill extends StatelessWidget {
+  const _InstallPill({
+    required this.busy,
+    required this.isWeb,
+    required this.onPressed,
+  });
+
+  final bool busy;
+  final bool isWeb;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 34,
+      child: FilledButton(
+        onPressed: busy ? null : onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primaryFocus,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: AppColors.primaryFocus,
+          disabledForegroundColor: Colors.white,
+          minimumSize: const Size(76, 34),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          elevation: 0,
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.1,
+          ),
+        ),
+        child: busy
+            ? const SizedBox(
+                width: 13,
+                height: 13,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : Text(isWeb ? '打开' : '安装'),
       ),
     );
   }

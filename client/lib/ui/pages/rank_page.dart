@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_sort.dart';
+import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/state_views.dart';
 
-/// 排行榜页：按下载量、上架时间与名称对全部应用排序展示。
+/// 排行榜页：按下载量、上架时间与名称对全部应用排序展示，置顶始终优先。
 class RankPage extends StatefulWidget {
   /// 创建排行榜页。
   const RankPage({super.key});
@@ -71,26 +73,8 @@ class _RankPageState extends State<RankPage> {
     return _boards.first.hint;
   }
 
-  /// 榜单名次列表，前三名由条目组件使用金银铜配色。
-  List<AppSummary> get _ranked {
-    final list = List<AppSummary>.from(_apps);
-    switch (_board) {
-      case 'recent':
-        list.sort((a, b) => _publishedAt(b).compareTo(_publishedAt(a)));
-      case 'name':
-        list.sort((a, b) => a.name.compareTo(b.name));
-      default:
-        list.sort((a, b) => b.downloadCount.compareTo(a.downloadCount));
-    }
-    return list;
-  }
-
-  /// 取版本发布时间，缺失时回退到应用更新时间。
-  String _publishedAt(AppSummary app) {
-    final published = app.currentVersion?.publishedAt;
-    if (published != null && published.isNotEmpty) return published;
-    return app.updatedAt ?? '';
-  }
+  /// 榜单名次列表：置顶应用固定在最前，其余按当前榜单排序。
+  List<AppSummary> get _ranked => sortApps(_apps, _board);
 
   /// 全部应用下载量合计，用于榜单页头部统计。
   int get _totalDownloads =>
@@ -104,7 +88,7 @@ class _RankPageState extends State<RankPage> {
         actions: [
           IconButton(
             onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(Icons.refresh_rounded, size: 20),
             tooltip: '刷新榜单',
           ),
         ],
@@ -163,88 +147,74 @@ class _RankPageState extends State<RankPage> {
     );
   }
 
-  /// 榜单头部：渐变卡片展示收录数量、累计下载与当前榜单说明。
+  /// 榜单头部：Apple 深色 tile，展示收录数量、累计下载与当前榜单说明。
   Widget _buildHeader() {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1E51EE), Color(0xFF5B83FF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1E51EE).withValues(alpha: 0.26),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: AppColors.tileDark,
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.emoji_events_rounded,
-                size: 22,
-                color: Colors.white,
-              ),
+              const Icon(Icons.emoji_events_rounded, size: 20, color: Colors.white),
               const SizedBox(width: 8),
               Text(
                 '应用仓库排行榜',
                 style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
                   color: Colors.white,
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _HeaderStat(label: '收录应用', value: '${_apps.length}'),
-              Container(
-                width: 1,
-                height: 26,
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                color: Colors.white.withValues(alpha: 0.24),
-              ),
-              _HeaderStat(
-                label: '累计下载',
-                value: formatCount(_totalDownloads),
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(999),
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
                   'TOP ${_apps.length < 3 ? _apps.length : 3}',
                   style: const TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.06,
                     color: Colors.white,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              _HeaderStat(label: '收录应用', value: '${_apps.length}'),
+              Container(
+                width: 1,
+                height: 26,
+                margin: const EdgeInsets.symmetric(horizontal: 18),
+                color: Colors.white.withValues(alpha: 0.18),
+              ),
+              _HeaderStat(
+                label: '累计下载',
+                value: formatCount(_totalDownloads),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Text(
             _hint,
             style: TextStyle(
-              fontSize: 11,
-              color: Colors.white.withValues(alpha: 0.82),
+              fontSize: 11.5,
+              height: 1.4,
+              color: Colors.white.withValues(alpha: 0.62),
             ),
           ),
         ],
@@ -252,46 +222,62 @@ class _RankPageState extends State<RankPage> {
     );
   }
 
-  /// 榜单切换胶囊。
+  /// 榜单切换：Apple 分段控件，选中项为白色滑块。
   Widget _buildBoardTabs() {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
-    return Row(
-      children: [
-        for (final board in _boards) ...[
-          Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() => _board = board.key),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _board == board.key
-                      ? scheme.primary
-                      : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  board.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: _board == board.key
-                        ? FontWeight.w600
-                        : FontWeight.w500,
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1C1C1E) : AppColors.parchment,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        children: [
+          for (final board in _boards)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _board = board.key),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
                     color: _board == board.key
-                        ? scheme.onPrimary
-                        : scheme.onSurfaceVariant,
+                        ? (isDark ? const Color(0xFF3A3A3C) : AppColors.canvas)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: Border.all(
+                      color: _board == board.key
+                          ? (isDark
+                                ? Colors.white.withValues(alpha: 0.12)
+                                : AppColors.hairline)
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: Text(
+                    board.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      letterSpacing: -0.1,
+                      fontWeight: _board == board.key
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: _board == board.key
+                          ? scheme.onSurface
+                          : scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (board != _boards.last) const SizedBox(width: 8),
         ],
-      ],
+      ),
     );
   }
 }
@@ -311,16 +297,18 @@ class _HeaderStat extends StatelessWidget {
         Text(
           value,
           style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.4,
             color: Colors.white,
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           label,
           style: TextStyle(
             fontSize: 10.5,
-            color: Colors.white.withValues(alpha: 0.8),
+            color: Colors.white.withValues(alpha: 0.62),
           ),
         ),
       ],

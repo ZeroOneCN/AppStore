@@ -529,13 +529,13 @@ class _AppDetailPageState extends State<AppDetailPage> {
                 _Badge(
                   text: app.section.name,
                   color: app.isWeb
-                      ? const Color(0xFF0284C7)
-                      : const Color(0xFF059669),
+                      ? const Color(0xFF0066CC)
+                      : const Color(0xFF1D1D1F),
                 ),
                 if (app.category.isNotEmpty)
                   _Badge(text: app.category, color: scheme.primary),
                 if (app.pinned)
-                  _Badge(text: '置顶', color: const Color(0xFFD97706)),
+                  _Badge(text: '置顶', color: scheme.primary),
                 ...app.tags.map(
                   (tag) => _Badge(text: tag, color: scheme.onSurfaceVariant),
                 ),
