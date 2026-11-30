@@ -17,7 +17,7 @@ export function PasswordForm({
   endpoint = "/api/auth/password",
   logoutEndpoint = "/api/auth/logout",
   loginPath = "/login",
-  note = "修改成功后当前会话会退出，需使用新密码重新登录；已签发的旧令牌在过期前仍然有效。",
+  note = "修改成功后所有已签发会话会立即失效，需使用新密码重新登录。",
 }: {
   endpoint?: string;
   logoutEndpoint?: string;

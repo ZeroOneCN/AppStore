@@ -1,29 +1,56 @@
 import { originFromRequest } from "@/server/http/base-url";
+import { getSession } from "@/server/http/session";
 import { renderOpenApiHtml } from "./openapi-html";
 
 /**
+ * 按访问者角色裁剪接口清单：匿名仅返回公开接口，管理员可看到全部。
+ * @param paths 完整接口清单
+ * @param isAdmin 是否为管理员会话
+ * @returns 裁剪后的接口清单
+ */
+function filterPaths(
+  paths: Record<string, unknown>,
+  isAdmin: boolean,
+): Record<string, unknown> {
+  if (isAdmin) return paths;
+  return Object.fromEntries(
+    Object.entries(paths).filter(
+      ([key]) => !key.startsWith("/api/admin") && !key.startsWith("/api/dev"),
+    ),
+  );
+}
+
+/**
  * 输出 OpenAPI 3.1 描述：浏览器访问时渲染可视化文档，工具请求返回 JSON。
+ * 未登录时仅暴露公开接口，管理员登录后可查看管理端与开发端接口。
  * @param request HTTP 请求，用于推导当前部署地址
  * @returns HTML 文档或 OpenAPI JSON
  */
 export async function GET(request: Request): Promise<Response> {
   const base = originFromRequest(request);
+  const session = await getSession();
+  const isAdmin = session?.role === "admin";
 
   const spec = {
     openapi: "3.1.0",
     info: {
       title: "应用仓库 API",
       version: "1.0.0",
-      description: "应用仓库的公开浏览、下载与更新检查接口，以及管理后台接口。",
+      description: isAdmin
+        ? "应用仓库的公开浏览、下载与更新检查接口，以及管理与开发者接口。"
+        : "应用仓库的公开浏览、下载与更新检查接口。",
     },
     servers: [{ url: base, description: "当前部署" }],
-    tags: [
-      { name: "public", description: "公开接口，无需登录" },
-      { name: "update", description: "应用内更新检查" },
-      { name: "analytics", description: "客户端可选上报（页面浏览、安装与更新）" },
-      { name: "ops", description: "运维与健康检查" },
-      { name: "admin", description: "管理后台接口，需会话 Cookie" },
-    ],
+    tags: (
+      [
+        { name: "public", description: "公开接口，无需登录" },
+        { name: "update", description: "应用内更新检查" },
+        { name: "analytics", description: "客户端可选上报（页面浏览、安装与更新）" },
+        { name: "ops", description: "运维与健康检查" },
+        { name: "admin", description: "管理后台接口，需管理员会话 Cookie" },
+        { name: "dev", description: "开发者接口，仅能访问本人数据" },
+      ] as Array<{ name: string; description: string }>
+    ).filter((tag) => isAdmin || (tag.name !== "admin" && tag.name !== "dev")),
     components: {
       securitySchemes: {
         sessionCookie: { type: "apiKey", in: "cookie", name: "appstore_session" },
@@ -99,7 +126,8 @@ export async function GET(request: Request): Promise<Response> {
         },
       },
     },
-    paths: {
+    paths: filterPaths(
+      {
       "/api/public/apps": {
         get: {
           tags: ["public"],
@@ -426,7 +454,66 @@ export async function GET(request: Request): Promise<Response> {
       "/api/admin/releases/{id}/set-current": {
         post: { tags: ["admin"], summary: "切换当前版本（回滚）", security: [{ sessionCookie: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "已切换" } } },
       },
+      "/api/dev/apps": {
+        get: {
+          tags: ["dev"],
+          summary: "开发者应用列表（仅本人）",
+          security: [{ sessionCookie: [] }],
+          responses: { "200": { description: "本人的应用列表" }, "401": { description: "未登录" } },
+        },
+        post: {
+          tags: ["dev"],
+          summary: "开发者创建应用",
+          security: [{ sessionCookie: [] }],
+          responses: { "201": { description: "创建成功" }, "403": { description: "无开发者权限" } },
+        },
+      },
+      "/api/dev/apps/{id}": {
+        put: {
+          tags: ["dev"],
+          summary: "更新本人的应用",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "200": { description: "更新成功" }, "403": { description: "无权访问该应用" } },
+        },
+        delete: {
+          tags: ["dev"],
+          summary: "删除本人的应用",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "204": { description: "已删除" }, "403": { description: "无权访问该应用" } },
+        },
+      },
+      "/api/dev/apps/{id}/releases": {
+        post: {
+          tags: ["dev"],
+          summary: "上传 APK 创建版本草稿",
+          description: "请求体为 APK 二进制流，X-Version-Changelog 头可携带 URL 编码的更新日志。",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "201": { description: "草稿与解析结果" }, "409": { description: "版本号已存在" } },
+        },
+      },
+      "/api/dev/releases/{id}": {
+        delete: {
+          tags: ["dev"],
+          summary: "删除本人的历史版本",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "204": { description: "已删除" }, "400": { description: "当前版本不能删除" } },
+        },
+      },
+      "/api/dev/profile": {
+        get: {
+          tags: ["dev"],
+          summary: "开发者资料",
+          security: [{ sessionCookie: [] }],
+          responses: { "200": { description: "当前开发者资料" }, "401": { description: "未登录" } },
+        },
+      },
     },
+      isAdmin,
+    ),
   };
 
   const format = new URL(request.url).searchParams.get("format");

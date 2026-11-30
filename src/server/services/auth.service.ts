@@ -23,7 +23,7 @@ const USERNAME_RATE_LIMIT = { maxFailures: 20, windowMs: 15 * 60 * 1000 } as con
 const MAX_TRACKED_KEYS = 5000;
 
 /** 管理员会话载荷：角色字段用于统一登录后的权限分级 */
-export type SessionPayload = { sub: "admin"; username: string; role: "admin" };
+export type SessionPayload = { sub: "admin"; username: string; role: "admin"; ver: number };
 
 /**
  * 获取会话签名密钥。
@@ -55,12 +55,17 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
 /**
  * 签发管理后台会话令牌。
  * @param username 管理员用户名
+ * @param tokenVersion 当前会话版本，注销或改密后自增
  * @param now 当前毫秒时间戳，便于测试注入
  * @returns JWT 字符串
  */
-export async function createSessionToken(username: string, now = Date.now()): Promise<string> {
+export async function createSessionToken(
+  username: string,
+  tokenVersion: number,
+  now = Date.now(),
+): Promise<string> {
   const issuedAt = Math.floor(now / 1000);
-  return new SignJWT({ sub: "admin", username, role: "admin" })
+  return new SignJWT({ sub: "admin", username, role: "admin", ver: tokenVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(issuedAt)
     .setExpirationTime(issuedAt + SESSION_TTL_SECONDS)
@@ -68,10 +73,10 @@ export async function createSessionToken(username: string, now = Date.now()): Pr
 }
 
 /**
- * 校验会话令牌。
+ * 校验会话令牌，并回查会话版本，确保注销或改密后的旧令牌立即失效。
  * @param token JWT 字符串
  * @returns 会话载荷
- * @throws AppError 令牌无效或过期时抛出 UNAUTHORIZED
+ * @throws AppError 令牌无效、过期或会话版本不匹配时抛出 UNAUTHORIZED
  */
 export async function verifySessionToken(token: string): Promise<SessionPayload> {
   try {
@@ -79,11 +84,21 @@ export async function verifySessionToken(token: string): Promise<SessionPayload>
     if (
       payload.role !== "admin" ||
       typeof payload.username !== "string" ||
-      !payload.username
+      !payload.username ||
+      typeof payload.ver !== "number"
     ) {
       throw new Error("invalid admin token");
     }
-    return { sub: "admin", username: payload.username, role: "admin" };
+
+    const user = await prisma.adminUser.findUnique({
+      where: { username: payload.username },
+      select: { tokenVersion: true },
+    });
+    if (!user || user.tokenVersion !== payload.ver) {
+      throw new Error("session revoked");
+    }
+
+    return { sub: "admin", username: payload.username, role: "admin", ver: payload.ver };
   } catch {
     throw new AppError("UNAUTHORIZED", "登录状态无效或已过期，请重新登录");
   }
@@ -235,7 +250,7 @@ export async function login(username: string, password: string, clientKey: strin
 
   clearFailures(clientKey);
   usernameFailures.delete(username.trim().toLowerCase());
-  return createSessionToken(user.username);
+  return createSessionToken(user.username, user.tokenVersion);
 }
 
 /**
@@ -265,7 +280,23 @@ export async function changePassword(
 
   await prisma.adminUser.update({
     where: { id: user.id },
-    data: { passwordHash: await hashPassword(newPassword) },
+    data: {
+      passwordHash: await hashPassword(newPassword),
+      // 改密后使所有已签发令牌失效，需要重新登录
+      tokenVersion: { increment: 1 },
+    },
+  });
+}
+
+/**
+ * 注销当前管理员的全部会话：自增会话版本使旧令牌立即失效。
+ * @param username 管理员用户名
+ * @returns 无
+ */
+export async function revokeAdminSessions(username: string): Promise<void> {
+  await prisma.adminUser.updateMany({
+    where: { username },
+    data: { tokenVersion: { increment: 1 } },
   });
 }
 

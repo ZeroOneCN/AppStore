@@ -127,7 +127,11 @@ export async function resetDeveloperPassword(id: string, newPassword: string): P
   await getDeveloperById(id);
   await prisma.developer.update({
     where: { id },
-    data: { passwordHash: await hashPassword(newPassword) },
+    data: {
+      passwordHash: await hashPassword(newPassword),
+      // 重置密码后强制所有旧会话下线
+      tokenVersion: { increment: 1 },
+    },
   });
 }
 
@@ -194,7 +198,11 @@ export async function changeDeveloperPassword(
 
   await prisma.developer.update({
     where: { id },
-    data: { passwordHash: await hashPassword(newPassword) },
+    data: {
+      passwordHash: await hashPassword(newPassword),
+      // 改密后所有已签发会话立即失效
+      tokenVersion: { increment: 1 },
+    },
   });
 }
 

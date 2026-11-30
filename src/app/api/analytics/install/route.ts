@@ -1,4 +1,5 @@
 import { clientIpFromRequest, recordInstall, type InstallType } from "@/server/services/analytics.service";
+import { normalizeShortText } from "@/server/http/analytics-schema";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 
 /**
@@ -36,7 +37,7 @@ export async function POST(request: Request): Promise<Response> {
     channel?: unknown;
   };
 
-  const packageName = typeof data.packageName === "string" ? data.packageName.trim() : "";
+  const packageName = normalizeShortText(data.packageName, 128);
   const versionCode = typeof data.versionCode === "number" ? data.versionCode : Number(data.versionCode);
   const installType = data.installType as InstallType;
 
@@ -58,9 +59,9 @@ export async function POST(request: Request): Promise<Response> {
     packageName,
     versionCode,
     installType,
-    deviceModel: typeof data.deviceModel === "string" ? data.deviceModel : "",
-    osVersion: typeof data.osVersion === "string" ? data.osVersion : "",
-    channel: typeof data.channel === "string" ? data.channel : "",
+    deviceModel: normalizeShortText(data.deviceModel, 120),
+    osVersion: normalizeShortText(data.osVersion, 80),
+    channel: normalizeShortText(data.channel, 64),
   });
 
   if (!matched) {

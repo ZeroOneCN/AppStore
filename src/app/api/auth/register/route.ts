@@ -37,6 +37,7 @@ export async function POST(request: Request): Promise<Response> {
     const token = await createDeveloperSessionToken({
       id: developer.id,
       username: developer.username,
+      tokenVersion: 0,
     });
     await logAudit(`dev:${developer.username}`, "dev.register", developer.username, "开发者自助注册");
 

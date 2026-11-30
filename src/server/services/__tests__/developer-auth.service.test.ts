@@ -40,20 +40,28 @@ describe("开发者会话", () => {
   });
 
   it("令牌载荷包含开发者角色并可通过校验", async () => {
-    const token = await createDeveloperSessionToken({ id: "dev_1", username: "alice" });
+    const token = await createDeveloperSessionToken({
+      id: "dev_1",
+      username: "alice",
+      tokenVersion: 0,
+    });
     const payload = await verifyDeveloperSessionToken(token);
-    expect(payload).toEqual({ sub: "dev_1", username: "alice", role: "developer" });
+    expect(payload).toEqual({ sub: "dev_1", username: "alice", role: "developer", ver: 0 });
   });
 
   it("管理员令牌不能通过开发者校验", async () => {
-    const adminToken = await createSessionToken("admin");
+    const adminToken = await createSessionToken("admin", 0);
     await expect(verifyDeveloperSessionToken(adminToken)).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
   });
 
   it("开发者令牌不能通过管理员校验", async () => {
-    const devToken = await createDeveloperSessionToken({ id: "dev_1", username: "alice" });
+    const devToken = await createDeveloperSessionToken({
+      id: "dev_1",
+      username: "alice",
+      tokenVersion: 0,
+    });
     await expect(verifySessionToken(devToken)).rejects.toBeInstanceOf(AppError);
   });
 
@@ -65,6 +73,7 @@ describe("开发者会话", () => {
       displayName: "爱丽丝",
       passwordHash,
       status: "ACTIVE",
+      tokenVersion: 0,
       createdAt: new Date(),
       updatedAt: new Date(),
     } as never);
@@ -80,6 +89,7 @@ describe("开发者会话", () => {
       displayName: "",
       passwordHash,
       status: "DISABLED",
+      tokenVersion: 0,
       createdAt: new Date(),
       updatedAt: new Date(),
     } as never);

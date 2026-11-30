@@ -40,19 +40,23 @@ describe("密码哈希", () => {
 });
 
 describe("会话令牌", () => {
+  const findUnique = vi.mocked(prisma.adminUser.findUnique);
+
   beforeEach(() => {
     resetEnvCache();
     for (const [key, value] of Object.entries(ENV)) process.env[key] = value;
+    findUnique.mockReset();
+    findUnique.mockResolvedValue({ tokenVersion: 0 } as never);
   });
 
   it("签发后可校验出用户名", async () => {
-    const token = await createSessionToken("admin");
+    const token = await createSessionToken("admin", 0);
     const payload = await verifySessionToken(token);
     expect(payload.username).toBe("admin");
   });
 
   it("篡改后的令牌校验失败", async () => {
-    const token = await createSessionToken("admin");
+    const token = await createSessionToken("admin", 0);
     const tampered = `${token.slice(0, -2)}aa`;
     await expect(verifySessionToken(tampered)).rejects.toBeInstanceOf(AppError);
   });
@@ -60,9 +64,16 @@ describe("会话令牌", () => {
   it("过期令牌校验失败", async () => {
     const expired = await createSessionToken(
       "admin",
+      0,
       Date.now() - (SESSION_TTL_SECONDS + 60) * 1000,
     );
     await expect(verifySessionToken(expired)).rejects.toBeInstanceOf(AppError);
+  });
+
+  it("会话版本变化后旧令牌立即失效", async () => {
+    const token = await createSessionToken("admin", 0);
+    findUnique.mockResolvedValue({ tokenVersion: 1 } as never);
+    await expect(verifySessionToken(token)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });
 
@@ -78,6 +89,7 @@ describe("登录限流", () => {
       id: "u1",
       username: "admin",
       passwordHash,
+      tokenVersion: 0,
       createdAt: new Date(),
     });
   });

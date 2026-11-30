@@ -16,6 +16,8 @@ model AdminUser {
   id           String   @id @default(cuid())
   username     String   @unique
   passwordHash String
+  /// 会话版本：注销或改密时自增，使已签发的旧令牌立即失效
+  tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
 }
 
@@ -27,6 +29,8 @@ model Developer {
   passwordHash String
   /// ACTIVE | DISABLED
   status       String   @default("ACTIVE")
+  /// 会话版本：注销、改密或管理员重置密码时自增，使旧令牌立即失效
+  tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   apps         App[]

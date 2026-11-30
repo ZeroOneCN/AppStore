@@ -11,6 +11,7 @@ export type DeveloperSessionPayload = {
   sub: string;
   username: string;
   role: "developer";
+  ver: number;
 };
 
 /** 开发者登录失败计数 */
@@ -130,16 +131,21 @@ function recordFailure(clientKey: string): void {
 
 /**
  * 签发开发者会话令牌。
- * @param developer 开发者标识与用户名
+ * @param developer 开发者标识、用户名与当前会话版本
  * @param now 当前毫秒时间戳，便于测试注入
  * @returns JWT 字符串
  */
 export async function createDeveloperSessionToken(
-  developer: { id: string; username: string },
+  developer: { id: string; username: string; tokenVersion: number },
   now = Date.now(),
 ): Promise<string> {
   const issuedAt = Math.floor(now / 1000);
-  return new SignJWT({ sub: developer.id, username: developer.username, role: "developer" })
+  return new SignJWT({
+    sub: developer.id,
+    username: developer.username,
+    role: "developer",
+    ver: developer.tokenVersion,
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(issuedAt)
     .setExpirationTime(issuedAt + SESSION_TTL_SECONDS)
@@ -147,7 +153,8 @@ export async function createDeveloperSessionToken(
 }
 
 /**
- * 校验开发者会话令牌。
+ * 校验开发者会话令牌签名。
+ * 会话版本需由调用方与数据库比对，以支持注销与改密后的即时失效。
  * @param token JWT 字符串
  * @returns 开发者会话载荷
  * @throws AppError 令牌无效、过期或角色不符时抛出 UNAUTHORIZED
@@ -159,11 +166,17 @@ export async function verifyDeveloperSessionToken(token: string): Promise<Develo
       payload.role !== "developer" ||
       typeof payload.sub !== "string" ||
       !payload.sub ||
-      typeof payload.username !== "string"
+      typeof payload.username !== "string" ||
+      typeof payload.ver !== "number"
     ) {
       throw new Error("invalid developer token");
     }
-    return { sub: payload.sub, username: payload.username, role: "developer" };
+    return {
+      sub: payload.sub,
+      username: payload.username,
+      role: "developer",
+      ver: payload.ver,
+    };
   } catch {
     throw new AppError("UNAUTHORIZED", "登录状态无效或已过期，请重新登录");
   }
@@ -201,13 +214,29 @@ export async function developerLogin(
   failures.delete(key);
   usernameFailures.delete(username.trim().toLowerCase());
   return {
-    token: await createDeveloperSessionToken({ id: developer.id, username: developer.username }),
+    token: await createDeveloperSessionToken({
+      id: developer.id,
+      username: developer.username,
+      tokenVersion: developer.tokenVersion,
+    }),
     developer: {
       id: developer.id,
       username: developer.username,
       displayName: developer.displayName,
     },
   };
+}
+
+/**
+ * 注销开发者的全部会话：自增会话版本使旧令牌立即失效。
+ * @param developerId 开发者 ID
+ * @returns 无
+ */
+export async function revokeDeveloperSessions(developerId: string): Promise<void> {
+  await prisma.developer.updateMany({
+    where: { id: developerId },
+    data: { tokenVersion: { increment: 1 } },
+  });
 }
 
 /**

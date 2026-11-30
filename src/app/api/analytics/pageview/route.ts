@@ -1,4 +1,10 @@
 import { clientIpFromRequest, recordPageView } from "@/server/services/analytics.service";
+import {
+  normalizeAppId,
+  normalizeReferrer,
+  normalizeReportPath,
+  normalizeShortText,
+} from "@/server/http/analytics-schema";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 
 /**
@@ -32,18 +38,17 @@ export async function POST(request: Request): Promise<Response> {
     channel?: unknown;
     referrer?: unknown;
   };
-  const path = typeof data.path === "string" ? data.path.trim() : "";
+  // 路径必须是站内地址且长度受限，避免脚本内容或超长数据入库
+  const path = normalizeReportPath(data.path);
   if (!path) return new Response(null, { status: 400 });
 
+  const referrer = normalizeReferrer(data.referrer);
   await recordPageView({
     request,
     path,
-    appId: typeof data.appId === "string" && data.appId ? data.appId : null,
-    channel: typeof data.channel === "string" ? data.channel : "",
-    referer:
-      typeof data.referrer === "string" && data.referrer
-        ? data.referrer
-        : request.headers.get("referer"),
+    appId: normalizeAppId(data.appId),
+    channel: normalizeShortText(data.channel, 64),
+    referer: referrer || normalizeReferrer(request.headers.get("referer")),
   });
 
   return new Response(null, { status: 204 });

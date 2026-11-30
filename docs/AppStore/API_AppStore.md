@@ -1,7 +1,7 @@
 # AppStore 接口说明
 
 公开浏览与更新检查无需登录；后台接口使用登录后下发的会话 Cookie（`appstore_session`）。
-完整机器可读描述见 `GET /api/openapi`（OpenAPI 3.1），本文补充调用示例与常见场景。
+完整机器可读描述见 `GET /api/openapi`（OpenAPI 3.1，匿名仅包含公开接口），本文补充调用示例与常见场景。
 
 - 基地址：`BASE_URL`（开发默认 `http://localhost:3000`）
 - 返回格式：除下载接口外均为 JSON，错误结构为 `{ "error": { "code": "...", "message": "..." } }`
@@ -166,8 +166,8 @@ curl -X POST "$BASE_URL/api/analytics/install" \
 | 方法与路径 | 说明 |
 |---|---|
 | `POST /api/auth/login` | 管理员与开发者统一登录：`{ "username", "password" }`，返回 `role` 与 `redirectTo`，连续失败会触发限流（429） |
-| `POST /api/auth/logout` | 清除统一会话 Cookie |
-| `POST /api/auth/password` | `{ "currentPassword", "newPassword" }`，按会话角色修改管理员或开发者密码，新密码至少 8 位 |
+| `POST /api/auth/logout` | 撤销服务端会话（旧令牌立即失效）并清除统一会话 Cookie |
+| `POST /api/auth/password` | `{ "currentPassword", "newPassword" }`，按会话角色修改管理员或开发者密码，新密码至少 8 位；改密后所有旧会话立即失效 |
 | `GET /api/admin/apps` | 全部应用（含私有与草稿） |
 | `POST /api/admin/apps` | 创建应用；`slug` 重复时自动追加序号，包名重复报 400 |
 | `PUT /api/admin/apps/{id}` | 更新应用，仅传需要修改的字段 |
@@ -236,7 +236,7 @@ curl -b cookies.txt -X POST "$BASE_URL/api/admin/apps/{id}/releases" \
 
 | 路径 | 说明 |
 |---|---|
-| `/api/openapi` | OpenAPI 3.1 描述，浏览器访问为可视化文档 |
+| `/api/openapi` | OpenAPI 3.1 描述，浏览器访问为可视化文档；匿名仅返回公开接口，管理员会话可查看管理与开发者接口 |
 | `/manifest.webmanifest` | PWA 清单（可添加到主屏） |
 | `/robots.txt` | 抓取规则，屏蔽 `/admin` 与 `/api` |
 | `/sitemap.xml` | 首页与公开应用详情 |

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { SESSION_COOKIE } from "@/server/infra/constants";
-import { AppError } from "@/server/infra/errors";
+import { AppError, isAppError } from "@/server/infra/errors";
 import { verifySessionToken, type SessionPayload } from "@/server/services/auth.service";
 import {
   verifyDeveloperSessionToken,
@@ -34,6 +34,18 @@ export async function getSession(): Promise<SessionInfo | null> {
 
   try {
     const payload = await verifyDeveloperSessionToken(token);
+    // 与数据库比对会话版本，注销或改密后的旧令牌立即失效
+    const developer = await prisma.developer.findUnique({
+      where: { id: payload.sub },
+      select: { tokenVersion: true, status: true },
+    });
+    if (
+      !developer ||
+      developer.tokenVersion !== payload.ver ||
+      developer.status !== "ACTIVE"
+    ) {
+      return null;
+    }
     return { role: "developer", sub: payload.sub, username: payload.username };
   } catch {
     return null;
@@ -41,36 +53,72 @@ export async function getSession(): Promise<SessionInfo | null> {
 }
 
 /**
- * 校验管理后台会话，未登录、令牌失效或角色不符时抛出 401。
+ * 校验管理后台会话，未登录、令牌失效或角色不符时抛出异常。
+ * 已登录但角色不符返回 403，未登录或令牌无效返回 401。
  * @returns 管理员会话载荷
- * @throws AppError 无 Cookie 或令牌无效时抛出 UNAUTHORIZED
+ * @throws AppError 无 Cookie、令牌无效时抛出 UNAUTHORIZED；角色不符时抛出 FORBIDDEN
  */
 export async function requireAdmin(): Promise<SessionPayload> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) throw new AppError("UNAUTHORIZED", "请先登录管理后台");
-  return verifySessionToken(token);
+
+  try {
+    return await verifySessionToken(token);
+  } catch (error) {
+    // 角色不符：令牌本身有效但属于开发者，返回 403 便于前端区分
+    try {
+      const payload = await verifyDeveloperSessionToken(token);
+      const developer = await prisma.developer.findUnique({
+        where: { id: payload.sub },
+        select: { tokenVersion: true, status: true },
+      });
+      if (developer && developer.tokenVersion === payload.ver && developer.status === "ACTIVE") {
+        throw new AppError("FORBIDDEN", "当前账号无管理后台权限，请使用管理员账号登录");
+      }
+    } catch (inner) {
+      if (isAppError(inner) && inner.code === "FORBIDDEN") throw inner;
+    }
+    throw error;
+  }
 }
 
 /**
- * 校验开发者会话：统一 Cookie 验签后回查账号，停用或删除后立即失效。
+ * 校验开发者会话：统一 Cookie 验签后回查账号与会话版本，停用、删除或注销后立即失效。
+ * 已登录但角色不符返回 403，未登录或令牌无效返回 401。
  * @returns 开发者会话载荷
- * @throws AppError 无 Cookie、令牌无效、角色不符、账号不存在或已停用时抛出 UNAUTHORIZED
+ * @throws AppError 无 Cookie、令牌无效时抛出 UNAUTHORIZED；角色不符或账号停用时抛出 FORBIDDEN
  */
 export async function requireDeveloper(): Promise<DeveloperSessionPayload> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) throw new AppError("UNAUTHORIZED", "请先登录开发者账号");
 
-  const payload = await verifyDeveloperSessionToken(token);
+  let payload: DeveloperSessionPayload;
+  try {
+    payload = await verifyDeveloperSessionToken(token);
+  } catch (error) {
+    // 管理员令牌访问开发者接口时返回 403，而非误导为登录失效
+    try {
+      await verifySessionToken(token);
+      throw new AppError("FORBIDDEN", "当前账号无开发者权限，请使用开发者账号登录");
+    } catch (inner) {
+      if (isAppError(inner) && inner.code === "FORBIDDEN") throw inner;
+    }
+    throw error;
+  }
+
   const developer = await prisma.developer.findUnique({
     where: { id: payload.sub },
-    select: { id: true, username: true, status: true },
+    select: { id: true, username: true, status: true, tokenVersion: true },
   });
-  if (!developer || developer.status !== "ACTIVE") {
-    throw new AppError("UNAUTHORIZED", "开发者账号不存在或已停用");
+  if (!developer || developer.tokenVersion !== payload.ver) {
+    throw new AppError("UNAUTHORIZED", "登录状态无效或已过期，请重新登录");
   }
-  return { sub: developer.id, username: developer.username, role: "developer" };
+  if (developer.status !== "ACTIVE") {
+    throw new AppError("FORBIDDEN", "开发者账号已停用，请联系管理员");
+  }
+  return { sub: developer.id, username: developer.username, role: "developer", ver: payload.ver };
 }
 
 /**
