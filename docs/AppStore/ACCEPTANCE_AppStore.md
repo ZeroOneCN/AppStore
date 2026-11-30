@@ -931,7 +931,7 @@ HTTP 冒烟实测明细（种子数据：`smoke-pack`，真实 APK 4026 版，�
 | F-01 会话撤销 | 通过 | 管理员与开发者增加 `tokenVersion`，注销、修改密码、管理员重置密码时自增；端到端验证注销后复用旧 Cookie 访问 `/api/dev/apps` 返回 401 |
 | F-02 角色语义 | 通过 | `requireAdmin` 识别开发者会话返回 `403 FORBIDDEN`「当前账号无管理后台权限」；`requireDeveloper` 对管理员会话同样返回 403；端到端验证 403 文案正确 |
 | F-03 上报校验 | 通过 | `path` 必须是站内路径且 ≤255 字符，`referrer` 仅保留 http/https 域名，渠道/设备字段按长度截断；实测 `<script>` 路径与超长路径返回 400 |
-| F-04 OpenAPI 收敛 | 通过 | 匿名访问 `/api/openapi` 返回公开接口，管理端与开发端路径数量均为 0；管理员会话可查看全部 |
+| F-04 OpenAPI 收敛 | 通过 | 匿名访问仅公开接口（admin/dev 路径 0）；开发者会话额外可见 `/api/dev/*`、不可见 `/api/admin/*`；管理员会话可见全部 |
 | I-01 影子 API | 通过 | OpenAPI 补齐 `/api/dev/apps`、`/api/dev/apps/{id}`、版本、资料等接口，与管理员接口共用会话校验与审计 |
 | F-05 安全头 | 部分通过 | HSTS 增加 `preload`，CSP 增加 `script-src-attr 'none'`；nginx 版本号、`x-nextjs-*` 头与 CSP nonce 属于部署侧改造，仓库内无 nginx 配置，未在本次修改 |
 | D-01 归档下载 | 设计确认 | 站点本身支持历史版本下载，归档版本可获取符合现有产品设计，未改动 |

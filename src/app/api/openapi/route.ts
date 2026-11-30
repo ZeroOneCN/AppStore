@@ -3,42 +3,49 @@ import { getSession } from "@/server/http/session";
 import { renderOpenApiHtml } from "./openapi-html";
 
 /**
- * 按访问者角色裁剪接口清单：匿名仅返回公开接口，管理员可看到全部。
+ * 按访问者角色裁剪接口清单：
+ * 匿名仅公开接口，开发者额外可见 /api/dev，管理员可见全部。
  * @param paths 完整接口清单
- * @param isAdmin 是否为管理员会话
+ * @param role 当前会话角色
  * @returns 裁剪后的接口清单
  */
 function filterPaths(
   paths: Record<string, unknown>,
-  isAdmin: boolean,
+  role: "admin" | "developer" | null,
 ): Record<string, unknown> {
-  if (isAdmin) return paths;
+  if (role === "admin") return paths;
   return Object.fromEntries(
-    Object.entries(paths).filter(
-      ([key]) => !key.startsWith("/api/admin") && !key.startsWith("/api/dev"),
-    ),
+    Object.entries(paths).filter(([key]) => {
+      if (key.startsWith("/api/admin")) return false;
+      if (key.startsWith("/api/dev")) return role === "developer";
+      return true;
+    }),
   );
 }
 
 /**
  * 输出 OpenAPI 3.1 描述：浏览器访问时渲染可视化文档，工具请求返回 JSON。
- * 未登录时仅暴露公开接口，管理员登录后可查看管理端与开发端接口。
+ * 匿名仅暴露公开接口，开发者额外可见开发端接口，管理员可查看全部。
  * @param request HTTP 请求，用于推导当前部署地址
  * @returns HTML 文档或 OpenAPI JSON
  */
 export async function GET(request: Request): Promise<Response> {
   const base = originFromRequest(request);
   const session = await getSession();
-  const isAdmin = session?.role === "admin";
+  const role = session?.role ?? null;
+  const description =
+    role === "admin"
+      ? "应用仓库的公开浏览、下载与更新检查接口，以及管理与开发者接口。"
+      : role === "developer"
+        ? "应用仓库的公开浏览、下载与更新检查接口，以及开发者接口。"
+        : "应用仓库的公开浏览、下载与更新检查接口。";
 
   const spec = {
     openapi: "3.1.0",
     info: {
       title: "应用仓库 API",
       version: "1.0.0",
-      description: isAdmin
-        ? "应用仓库的公开浏览、下载与更新检查接口，以及管理与开发者接口。"
-        : "应用仓库的公开浏览、下载与更新检查接口。",
+      description,
     },
     servers: [{ url: base, description: "当前部署" }],
     tags: (
@@ -50,7 +57,11 @@ export async function GET(request: Request): Promise<Response> {
         { name: "admin", description: "管理后台接口，需管理员会话 Cookie" },
         { name: "dev", description: "开发者接口，仅能访问本人数据" },
       ] as Array<{ name: string; description: string }>
-    ).filter((tag) => isAdmin || (tag.name !== "admin" && tag.name !== "dev")),
+    ).filter((tag) => {
+      if (tag.name === "admin") return role === "admin";
+      if (tag.name === "dev") return role === "admin" || role === "developer";
+      return true;
+    }),
     components: {
       securitySchemes: {
         sessionCookie: { type: "apiKey", in: "cookie", name: "appstore_session" },
@@ -512,7 +523,7 @@ export async function GET(request: Request): Promise<Response> {
         },
       },
     },
-      isAdmin,
+      role,
     ),
   };
 

@@ -1,7 +1,7 @@
 # AppStore 接口说明
 
 公开浏览与更新检查无需登录；后台接口使用登录后下发的会话 Cookie（`appstore_session`）。
-完整机器可读描述见 `GET /api/openapi`（OpenAPI 3.1，匿名仅包含公开接口），本文补充调用示例与常见场景。
+完整机器可读描述见 `GET /api/openapi`（OpenAPI 3.1；匿名仅公开接口，开发者额外包含 `/api/dev/*`，管理员包含全部），本文补充调用示例与常见场景。
 
 - 基地址：`BASE_URL`（开发默认 `http://localhost:3000`）
 - 返回格式：除下载接口外均为 JSON，错误结构为 `{ "error": { "code": "...", "message": "..." } }`
@@ -236,7 +236,7 @@ curl -b cookies.txt -X POST "$BASE_URL/api/admin/apps/{id}/releases" \
 
 | 路径 | 说明 |
 |---|---|
-| `/api/openapi` | OpenAPI 3.1 描述，浏览器访问为可视化文档；匿名仅返回公开接口，管理员会话可查看管理与开发者接口 |
+| `/api/openapi` | OpenAPI 3.1 描述，浏览器访问为可视化文档；匿名仅公开接口，开发者额外可见 `/api/dev/*`，管理员可查看全部 |
 | `/manifest.webmanifest` | PWA 清单（可添加到主屏） |
 | `/robots.txt` | 抓取规则，屏蔽 `/admin` 与 `/api` |
 | `/sitemap.xml` | 首页与公开应用详情 |
