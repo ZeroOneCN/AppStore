@@ -28,14 +28,14 @@ export function ConsoleShell({
   const initial = username.slice(0, 1).toUpperCase() || "A";
 
   return (
-    <div className="console-shell min-h-screen text-neutral-900 dark:text-neutral-50">
+    <div className="console-shell min-h-screen bg-canvas text-ink">
       {/* 桌面侧边栏 */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-black/[0.06] bg-white/70 backdrop-blur-xl md:flex dark:border-white/10 dark:bg-[#111113]/80">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-hairline bg-white md:flex">
         <div className="flex h-16 items-center gap-2.5 px-5">
-          <BrandLogo size={30} />
+          <BrandLogo size={28} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-tight">应用仓库</p>
-            <p className="truncate text-[11px] text-neutral-400">{consoleName}</p>
+            <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">应用仓库</p>
+            <p className="truncate text-[11px] text-ink-muted">{consoleName}</p>
           </div>
         </div>
 
@@ -43,14 +43,14 @@ export function ConsoleShell({
           <ConsoleNav items={items} />
         </div>
 
-        <div className="border-t border-black/[0.06] p-3 dark:border-white/10">
-          <div className="mb-3 flex items-center gap-2.5 rounded-xl bg-black/[0.03] px-3 py-2.5 dark:bg-white/[0.05]">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/12 text-[12px] font-semibold text-brand">
+        <div className="border-t border-hairline p-3">
+          <div className="mb-3 flex items-center gap-2.5 rounded-[11px] bg-parchment px-3 py-2.5">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-[12px] font-semibold text-brand">
               {initial}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{username}</p>
-              <p className="truncate text-[11px] text-neutral-400">{roleLabel}</p>
+              <p className="truncate text-[13px] font-medium">{username}</p>
+              <p className="truncate text-[11px] text-ink-muted">{roleLabel}</p>
             </div>
           </div>
 
@@ -59,11 +59,11 @@ export function ConsoleShell({
               href="/apps"
               target="_blank"
               rel="noreferrer"
-              className="btn-secondary min-h-9 px-3 py-2 text-xs"
+              className="btn-secondary min-h-9 px-3 text-[12px]"
             >
               浏览应用
             </Link>
-            <LogoutButton className="btn-secondary min-h-9 w-full px-3 py-2 text-xs" />
+            <LogoutButton className="btn-secondary min-h-9 w-full px-3 text-[12px]" />
           </div>
         </div>
       </aside>
@@ -73,14 +73,14 @@ export function ConsoleShell({
         <header className="glass-bar sticky top-0 z-20 md:hidden">
           <div className="flex h-14 items-center justify-between gap-3 px-4">
             <Link href={items[0]?.href ?? "/"} className="flex min-w-0 items-center gap-2">
-              <BrandLogo size={26} />
-              <span className="truncate text-sm font-semibold tracking-tight">{consoleName}</span>
+              <BrandLogo size={24} />
+              <span className="truncate text-[13px] font-semibold tracking-[-0.01em]">{consoleName}</span>
             </Link>
             <div className="flex shrink-0 items-center gap-1.5">
-              <LogoutButton className="btn-secondary min-h-8 px-2.5 py-1.5 text-xs" />
+              <LogoutButton className="btn-secondary min-h-8 px-2.5 text-[12px]" />
             </div>
           </div>
-          <div className="border-t border-black/[0.05] px-3 py-1.5 dark:border-white/[0.08]">
+          <div className="border-t border-hairline px-3 py-1.5">
             <ConsoleNav items={items} orientation="horizontal" />
           </div>
         </header>

@@ -122,25 +122,25 @@ export function VersionHistory({
 
   return (
     <>
-      <ul className="mt-2 divide-y divide-black/[0.05] text-sm dark:divide-white/[0.08]">
+      <ul className="mt-2 divide-y divide-hairline text-[14px]">
         {items.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => open(item.versionCode)}
-              className="group flex min-w-0 flex-1 items-center gap-2 rounded-lg py-2.5 text-left transition hover:text-brand"
+              className="group flex min-w-0 flex-1 items-center gap-2 rounded-[11px] py-3 text-left transition hover:text-brand"
               aria-label={`查看 v${item.versionName} 版本详情`}
             >
               <span className="shrink-0 font-medium">v{item.versionName}</span>
-              <span className="shrink-0 text-xs text-neutral-400">（{item.versionCode}）</span>
+              <span className="shrink-0 text-[11px] text-ink-muted">（{item.versionCode}）</span>
               {item.versionCode === currentVersionCode ? <span className="chip shrink-0">当前</span> : null}
               {item.status === "ARCHIVED" ? <span className="chip shrink-0">已归档</span> : null}
-              <span className="ml-auto hidden shrink-0 text-xs text-neutral-500 sm:inline dark:text-neutral-400">
+              <span className="ml-auto hidden shrink-0 text-[11px] text-ink-muted sm:inline">
                 {formatDateTime(item.publishedAt)}
               </span>
               <svg
                 viewBox="0 0 24 24"
-                className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:text-brand"
+                className="size-4 shrink-0 text-neutral-300 transition group-hover:text-brand"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={1.8}
@@ -174,17 +174,17 @@ export function VersionHistory({
             role="dialog"
             aria-modal="true"
             aria-label={`v${active.versionName} 版本详情`}
-            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-t-[22px] bg-white p-5 shadow-2xl sm:rounded-[22px] sm:p-7 dark:bg-[#141417]"
+            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-t-[18px] border border-hairline bg-white p-5 sm:rounded-[18px] sm:p-8"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold tracking-tight">v{active.versionName}</h3>
-                  <span className="text-xs text-neutral-400">（{active.versionCode}）</span>
+                  <h3 className="text-[20px] font-semibold tracking-[-0.018em]">v{active.versionName}</h3>
+                  <span className="text-[11px] text-ink-muted">（{active.versionCode}）</span>
                   {active.versionCode === currentVersionCode ? <span className="chip">当前版本</span> : null}
                 </div>
-                <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+                <p className="mt-2 text-[12px] text-ink-muted">
                   {[
                     active.publishedAt ? `发布于 ${formatDateTime(active.publishedAt)}` : null,
                     active.fileSize > 0 ? formatBytes(active.fileSize) : null,
@@ -198,7 +198,7 @@ export function VersionHistory({
                 type="button"
                 onClick={close}
                 autoFocus
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/[0.05] text-neutral-500 transition hover:bg-black/[0.09] hover:text-neutral-800 dark:bg-white/10 dark:text-neutral-300"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-parchment text-ink-muted transition hover:bg-[#ececee] hover:text-ink"
                 aria-label="关闭"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
@@ -209,14 +209,14 @@ export function VersionHistory({
 
             {screenshots.length > 0 ? (
               <div className="mt-5">
-                <p className="text-sm font-semibold">应用截图</p>
+                <p className="text-[15px] font-semibold">应用截图</p>
                 <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                   {screenshots.map((image) => (
                     <button
                       key={image}
                       type="button"
                       onClick={() => setPreview(image)}
-                      className="shrink-0 overflow-hidden rounded-xl border border-black/[0.06] transition hover:opacity-90 dark:border-white/10"
+                      className="shrink-0 overflow-hidden rounded-[11px] border border-hairline transition hover:opacity-90"
                       aria-label="查看大图"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -228,11 +228,11 @@ export function VersionHistory({
             ) : null}
 
             <div className="mt-5">
-              <p className="text-sm font-semibold">更新日志</p>
+              <p className="text-[15px] font-semibold">更新日志</p>
               {loading ? (
-                <p className="mt-2 text-sm text-neutral-400">正在加载版本信息…</p>
+                <p className="mt-2 text-[13px] text-ink-muted">正在加载版本信息…</p>
               ) : (
-                <p className="mt-2 whitespace-pre-line text-sm leading-7 text-neutral-700 dark:text-neutral-300">
+                <p className="mt-2 text-[14px] leading-7 whitespace-pre-line text-ink-muted">
                   {active.changelog || "该版本未填写更新日志"}
                 </p>
               )}
@@ -240,8 +240,8 @@ export function VersionHistory({
 
             {active.sha256 ? (
               <div className="mt-5">
-                <p className="text-[11px] text-neutral-400">SHA-256</p>
-                <p className="mt-1 break-all font-mono text-[11px] leading-5 text-neutral-500 dark:text-neutral-400">
+                <p className="text-[11px] text-ink-muted">SHA-256</p>
+                <p className="mt-1 font-mono text-[11px] leading-5 break-all text-ink-muted">
                   {active.sha256}
                 </p>
               </div>

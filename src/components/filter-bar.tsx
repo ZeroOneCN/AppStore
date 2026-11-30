@@ -93,7 +93,7 @@ export function FilterBar({
     Boolean(currentQuery) || Boolean(activeType) || Boolean(activeCategory) || Boolean(activeTag);
 
   return (
-    <div className="card-apple p-3.5 sm:p-4">
+    <div className="card-apple p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
           <span className="sr-only">搜索应用</span>
@@ -102,24 +102,24 @@ export function FilterBar({
             value={query}
             onChange={(event) => handleQueryChange(event.target.value)}
             placeholder="搜索应用名称或简介"
-            className="w-full rounded-xl border border-transparent bg-black/[0.04] px-3.5 py-2.5 pr-9 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-brand/40 focus:bg-white dark:bg-white/[0.06] dark:text-neutral-100 dark:focus:border-brand/50 dark:focus:bg-[#1c1c1e]"
+            className="w-full rounded-[11px] border border-transparent bg-parchment px-3.5 py-2.5 pr-9 text-[15px] text-ink outline-none transition placeholder:text-ink-muted focus:border-brand focus:bg-white"
           />
           {isPending ? (
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-brand">…</span>
+            <span className="absolute top-1/2 right-3 -translate-y-1/2 text-[12px] text-brand">…</span>
           ) : null}
         </label>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl bg-black/[0.05] p-0.5 dark:bg-white/[0.08]">
+          <div className="inline-flex rounded-full bg-parchment p-1">
             {typeOptions.map((option) => (
               <button
                 key={option.label}
                 type="button"
                 onClick={() => applyPatch({ type: option.value })}
-                className={`rounded-[10px] px-3 py-1.5 text-xs font-medium transition ${
+                className={`rounded-full px-3 py-1.5 text-[12px] whitespace-nowrap transition ${
                   activeType === option.value
-                    ? "bg-white text-neutral-900 shadow-sm dark:bg-white/15 dark:text-white"
-                    : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+                    ? "bg-white font-medium text-ink"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {option.label}
@@ -134,7 +134,7 @@ export function FilterBar({
             id="sort-select"
             value={activeSort}
             onChange={(event) => applyPatch({ sort: event.target.value === "recent" ? "" : event.target.value })}
-            className="rounded-xl border border-black/[0.06] bg-white/70 px-2.5 py-2 text-xs text-neutral-700 outline-none transition hover:bg-white focus:border-brand/40 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200"
+            className="rounded-full border border-hairline bg-white px-3 py-2 text-[12px] text-ink outline-none transition hover:border-neutral-400 focus:border-brand"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -146,7 +146,7 @@ export function FilterBar({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs text-neutral-400">分类</span>
+        <span className="mr-1 text-[12px] text-ink-muted">分类</span>
         <Chip active={!activeCategory} onClick={() => applyPatch({ category: "" })}>
           全部
         </Chip>
@@ -163,7 +163,7 @@ export function FilterBar({
 
       {tags.length > 0 ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs text-neutral-400">标签</span>
+          <span className="mr-1 text-[12px] text-ink-muted">标签</span>
           <Chip active={!activeTag} onClick={() => applyPatch({ tag: "" })}>
             全部
           </Chip>
@@ -187,7 +187,7 @@ export function FilterBar({
               setQuery("");
               applyPatch({ q: "", type: "", category: "", tag: "", sort: "" });
             }}
-            className="text-xs font-medium text-brand transition hover:text-brand-deep"
+            className="text-[12px] text-brand transition hover:text-brand-deep hover:underline"
           >
             清空筛选
           </button>
@@ -217,10 +217,10 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs transition duration-200 ${
+      className={`rounded-full px-3 py-1.5 text-[12px] whitespace-nowrap transition duration-200 ${
         active
-          ? "bg-brand text-white shadow-[0_6px_16px_-10px_rgba(30,81,238,0.9)]"
-          : "bg-black/[0.04] text-neutral-600 hover:bg-black/[0.07] dark:bg-white/[0.07] dark:text-neutral-300 dark:hover:bg-white/[0.12]"
+          ? "bg-brand text-white"
+          : "bg-parchment text-ink-muted hover:bg-[#ececee] hover:text-ink"
       }`}
     >
       {children}

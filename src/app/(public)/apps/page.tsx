@@ -81,11 +81,11 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
   const filtered = Boolean(filters.q || filters.type || filters.category || filters.tag);
 
   return (
-    <div className="page-shell flex flex-1 flex-col py-8 sm:py-10">
+    <div className="page-shell flex flex-1 flex-col py-10 sm:py-14">
       <PageViewTracker path="/apps" />
       <header className="page-header">
         <div className="min-w-0">
-          <p className="mb-2 text-[11px] font-medium tracking-[0.18em] text-brand uppercase">
+          <p className="mb-2 text-[11px] font-medium tracking-[0.16em] text-brand uppercase">
             {filtered ? "筛选结果" : "应用广场"}
           </p>
           <h1 className="page-title">{filtered ? "符合条件的应用" : "发现值得一试的作品"}</h1>
@@ -112,7 +112,7 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
         />
       </div>
 
-      <p className="mt-4 text-xs text-neutral-500 dark:text-neutral-400">
+      <p className="mt-4 text-[12px] text-ink-muted">
         共 {items.length} 个应用 · 累计下载 {downloads} 次
       </p>
 
@@ -150,11 +150,11 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
 function AppsSkeleton() {
   return (
     <div className="page-shell flex flex-1 animate-pulse flex-col py-8 sm:py-10">
-      <div className="h-20 w-full max-w-xl rounded-2xl bg-black/[0.05] dark:bg-white/[0.07]" />
-      <div className="mt-6 h-32 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+      <div className="h-20 w-full max-w-xl rounded-[18px] bg-black/[0.04]" />
+      <div className="mt-6 h-32 rounded-[18px] bg-black/[0.04]" />
       <div className="mt-4 grid flex-1 content-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
         {Array.from({ length: 8 }).map((_, index) => (
-          <div key={index} className="h-44 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div key={index} className="h-44 rounded-[18px] bg-black/[0.04]" />
         ))}
       </div>
     </div>

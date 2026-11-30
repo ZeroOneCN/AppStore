@@ -38,18 +38,18 @@ export function CodeTabs({ tabs }: { tabs: CodeTab[] }) {
   if (!active) return null;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-[#0b0d12] dark:border-white/10">
-      <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] px-2 py-1.5">
+    <div className="overflow-hidden rounded-[18px] bg-black">
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-2 py-1.5">
         <div className="flex items-center gap-1 overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveId(tab.id)}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] transition ${
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] transition ${
                 tab.id === active.id
-                  ? "bg-white/12 text-white"
-                  : "text-neutral-400 hover:bg-white/[0.06] hover:text-neutral-200"
+                  ? "bg-white/15 text-white"
+                  : "text-white/60 hover:bg-white/10 hover:text-white"
               }`}
             >
               {tab.label}
@@ -59,7 +59,7 @@ export function CodeTabs({ tabs }: { tabs: CodeTab[] }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="shrink-0 rounded-lg px-2.5 py-1 text-[11px] text-neutral-400 transition hover:bg-white/[0.06] hover:text-neutral-200"
+          className="shrink-0 rounded-full px-2.5 py-1 text-[11px] text-white/60 transition hover:bg-white/10 hover:text-white"
         >
           {copied ? "已复制" : "复制"}
         </button>

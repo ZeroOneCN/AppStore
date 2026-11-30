@@ -40,38 +40,35 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="relative w-full max-w-[420px]">
-      <div className="pointer-events-none absolute -inset-x-16 -top-24 h-64 rounded-full bg-brand/20 blur-[90px]" />
-
       <div className="relative">
         <div className="mb-8 flex flex-col items-center text-center">
           <BrandLogo size={64} />
-          <h1 className="mt-5 text-xl font-semibold tracking-tight">{siteName}</h1>
-          <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+          <h1 className="mt-5 text-[28px] leading-tight font-semibold tracking-[-0.022em] text-ink">
+            {siteName}
+          </h1>
+          <p className="mt-2 text-[13px] leading-6 text-ink-muted">
             管理员与开发者使用同一入口，登录后自动进入对应控制台
           </p>
         </div>
 
         <div className="card-apple p-6 sm:p-8">
-          <h2 className="mb-5 text-center text-base font-semibold tracking-tight">登录账号</h2>
+          <h2 className="mb-6 text-center text-[17px] font-semibold tracking-[-0.01em] text-ink">登录账号</h2>
           <LoginForm next={next} />
           {registrationMode !== "OFF" ? (
-            <p className="mt-5 border-t border-black/[0.06] pt-4 text-center text-xs text-neutral-500 dark:border-white/10 dark:text-neutral-400">
+            <p className="mt-5 border-t border-hairline pt-4 text-center text-[12px] text-ink-muted">
               还没有开发者账号？
-              <Link
-                href="/register"
-                className="ml-1 font-medium text-brand transition hover:text-brand-deep"
-              >
+              <Link href="/register" className="ml-1 text-link">
                 {registrationMode === "INVITE" ? "使用邀请码注册" : "立即注册"}
               </Link>
             </p>
           ) : null}
-          <p className="mt-5 text-center text-[11px] leading-5 text-neutral-400">
+          <p className="mt-5 text-center text-[11px] leading-5 text-ink-muted">
             连续输错 5 次将锁定 5 分钟
           </p>
         </div>
 
-        <div className="mt-6 flex items-center justify-center text-xs text-neutral-500">
-          <Link href="/" className="transition hover:text-brand">
+        <div className="mt-6 flex items-center justify-center text-[12px] text-ink-muted">
+          <Link href="/" className="transition hover:text-ink">
             ← 返回首页
           </Link>
         </div>
@@ -87,9 +84,9 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
 function LoginSkeleton() {
   return (
     <div className="w-full max-w-[420px] animate-pulse">
-      <div className="mx-auto h-16 w-16 rounded-[22%] bg-black/[0.06] dark:bg-white/10" />
-      <div className="mx-auto mt-5 h-5 w-40 rounded bg-black/[0.06] dark:bg-white/10" />
-      <div className="mt-8 h-72 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+      <div className="mx-auto h-16 w-16 rounded-[22%] bg-black/[0.05]" />
+      <div className="mx-auto mt-5 h-6 w-40 rounded bg-black/[0.05]" />
+      <div className="mt-8 h-72 rounded-[18px] bg-black/[0.04]" />
     </div>
   );
 }

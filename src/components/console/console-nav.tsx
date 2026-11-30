@@ -51,10 +51,10 @@ export function ConsoleNav({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center justify-center rounded-lg px-1 py-2 text-center text-sm whitespace-nowrap transition ${
+              className={`flex items-center justify-center rounded-[11px] px-1 py-2 text-center text-[13px] whitespace-nowrap transition ${
                 active
-                  ? "bg-brand/10 font-medium text-brand"
-                  : "text-neutral-600 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:bg-white/10"
+                  ? "bg-brand-soft font-medium text-brand"
+                  : "text-ink-muted hover:bg-parchment hover:text-ink"
               }`}
             >
               {item.label}
@@ -78,17 +78,17 @@ export function ConsoleNav({
         return (
           <div key={item.href}>
             {showGroup ? (
-              <p className="px-3 pt-4 pb-1.5 text-[10px] font-medium tracking-[0.16em] text-neutral-400 uppercase">
+              <p className="px-3 pt-4 pb-1.5 text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase">
                 {item.group}
               </p>
             ) : null}
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition ${
+              className={`flex w-full items-center gap-2.5 rounded-[11px] px-3 py-2.5 text-[13px] transition ${
                 active
-                  ? "bg-brand/10 font-medium text-brand"
-                  : "text-neutral-600 hover:bg-black/[0.04] hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                  ? "bg-brand-soft font-medium text-brand"
+                  : "text-ink-muted hover:bg-parchment hover:text-ink"
               }`}
             >
               <svg

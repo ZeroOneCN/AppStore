@@ -54,17 +54,17 @@ const VARIANT_STYLE: Record<
   { iconClass: string; barClass: string; path: string }
 > = {
   success: {
-    iconClass: "bg-gradient-to-br from-emerald-500 to-emerald-600",
-    barClass: "bg-emerald-500",
+    iconClass: "bg-emerald-600",
+    barClass: "bg-emerald-600",
     path: "M20 6 9 17l-5-5",
   },
   error: {
-    iconClass: "bg-gradient-to-br from-rose-500 to-rose-600",
-    barClass: "bg-rose-500",
+    iconClass: "bg-rose-600",
+    barClass: "bg-rose-600",
     path: "M12 8v5m0 3.5h.01M12 3l9 16H3l9-16Z",
   },
   info: {
-    iconClass: "bg-gradient-to-br from-brand to-brand-deep",
+    iconClass: "bg-brand",
     barClass: "bg-brand",
     path: "M12 11v5m0-8.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
   },
@@ -182,15 +182,15 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
               <div
                 key={toast.id}
                 role="status"
-                className="toast-enter pointer-events-auto relative w-full max-w-md overflow-hidden rounded-2xl border border-black/[0.07] bg-white/95 shadow-[0_24px_60px_-28px_rgba(10,22,60,0.5)] backdrop-blur-xl dark:border-white/10 dark:bg-[#1c1c1e]/95"
+                className="toast-enter pointer-events-auto relative w-full max-w-md overflow-hidden rounded-[18px] border border-hairline bg-white/95 backdrop-blur-xl"
               >
                 <div className="flex items-start gap-3 px-4 py-3.5">
                   <span
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-white shadow-sm ${style.iconClass}`}
+                    className={`grid size-8 shrink-0 place-items-center rounded-full text-white ${style.iconClass}`}
                   >
                     <svg
                       viewBox="0 0 24 24"
-                      className="h-4 w-4"
+                      className="size-4"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth={2}
@@ -201,14 +201,14 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                       <path d={style.path} />
                     </svg>
                   </span>
-                  <p className="min-w-0 flex-1 pt-1 text-sm leading-6 text-neutral-800 dark:text-neutral-100">
+                  <p className="min-w-0 flex-1 pt-1 text-[14px] leading-6 text-ink">
                     {toast.message}
                   </p>
                   <button
                     type="button"
                     onClick={() => dismiss(toast.id)}
                     aria-label="关闭提示"
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-neutral-400 transition hover:bg-black/[0.05] hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-neutral-200"
+                    className="grid size-7 shrink-0 place-items-center rounded-full text-ink-muted transition hover:bg-parchment hover:text-ink"
                   >
                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
                       <path d="M6 6l12 12M18 6 6 18" />
@@ -233,15 +233,13 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             onClick={() => finish(false)}
           >
             <div
-              className="confirm-panel w-full max-w-sm rounded-[22px] border border-black/[0.06] bg-white p-6 shadow-[0_30px_70px_-30px_rgba(10,22,60,0.55)] dark:border-white/10 dark:bg-[#1c1c1e]"
+              className="confirm-panel w-full max-w-sm rounded-[18px] border border-hairline bg-white p-6"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-start gap-3">
                 <span
-                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${
-                    request.danger
-                      ? "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"
-                      : "bg-brand/10 text-brand dark:bg-brand/20"
+                  className={`grid size-10 shrink-0 place-items-center rounded-full ${
+                    request.danger ? "bg-rose-50 text-rose-600" : "bg-brand-soft text-brand"
                   }`}
                 >
                   <svg
@@ -258,9 +256,9 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   </svg>
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-base font-semibold tracking-tight">{request.title}</h2>
+                  <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{request.title}</h2>
                   {request.description ? (
-                    <p className="mt-1.5 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+                    <p className="mt-1.5 text-[13px] leading-6 text-ink-muted">
                       {request.description}
                     </p>
                   ) : null}
@@ -276,7 +274,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   onClick={() => finish(true)}
                   className={
                     request.danger
-                      ? "inline-flex min-h-10 items-center justify-center rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_8px_20px_-12px_rgba(225,29,72,0.9)] transition hover:bg-rose-700 active:scale-[0.98]"
+                      ? "inline-flex min-h-11 items-center justify-center rounded-full bg-rose-600 px-5 text-[15px] leading-none font-normal text-white transition hover:bg-rose-700 active:scale-[0.96]"
                       : "btn-primary"
                   }
                 >

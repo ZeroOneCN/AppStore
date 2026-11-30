@@ -211,7 +211,7 @@ export function LoginForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="username" className="mb-1.5 block text-sm font-medium">
+        <label htmlFor="username" className="mb-1.5 block text-[13px] font-medium text-ink">
           用户名
         </label>
         <input
@@ -226,7 +226,7 @@ export function LoginForm({
       </div>
 
       <div>
-        <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
+        <label htmlFor="password" className="mb-1.5 block text-[13px] font-medium text-ink">
           密码
         </label>
         <input
@@ -244,22 +244,22 @@ export function LoginForm({
       {locked ? (
         <div
           role="alert"
-          className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10"
+          className="rounded-[11px] border border-amber-200 bg-amber-50 px-3.5 py-3"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-amber-800 dark:text-amber-200">
+            <span className="text-[13px] font-medium text-amber-800">
               登录尝试过多，已暂时锁定
             </span>
-            <span className="font-mono text-lg font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+            <span className="font-mono text-[17px] font-semibold text-amber-700 tabular-nums">
               {formatCountdown(remainingSeconds)}
             </span>
           </div>
-          <p className="mt-1 text-xs leading-6 text-amber-700/90 dark:text-amber-300/80">
+          <p className="mt-1 text-[11px] leading-6 text-amber-700/90">
             倒计时结束前无法提交；切换页面后再返回，剩余时间会按实际时间继续。
           </p>
         </div>
       ) : error ? (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+        <p role="alert" className="rounded-[11px] bg-rose-50 px-3 py-2 text-[13px] text-rose-700">
           {error}
         </p>
       ) : null}

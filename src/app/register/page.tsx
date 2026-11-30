@@ -23,13 +23,13 @@ async function RegisterContent() {
 
   return (
     <div className="relative w-full max-w-[440px]">
-      <div className="pointer-events-none absolute -inset-x-16 -top-24 h-64 rounded-full bg-brand/20 blur-[90px]" />
-
       <div className="relative">
         <div className="mb-8 flex flex-col items-center text-center">
           <BrandLogo size={64} />
-          <h1 className="mt-5 text-xl font-semibold tracking-tight">{siteName}</h1>
-          <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+          <h1 className="mt-5 text-[28px] leading-tight font-semibold tracking-[-0.022em] text-ink">
+            {siteName}
+          </h1>
+          <p className="mt-2 text-[13px] leading-6 text-ink-muted">
             {registrationMode === "INVITE"
               ? "当前为邀请码注册，填写管理员提供的邀请码即可创建开发者账号"
               : "注册开发者账号，创建并管理属于你的应用"}
@@ -39,8 +39,8 @@ async function RegisterContent() {
         <div className="card-apple p-6 sm:p-8">
           {registrationMode === "OFF" ? (
             <div className="text-center">
-              <h2 className="text-base font-semibold tracking-tight">暂未开放注册</h2>
-              <p className="mt-2 text-sm leading-6 text-neutral-500 dark:text-neutral-400">
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">暂未开放注册</h2>
+              <p className="mt-2 text-[13px] leading-6 text-ink-muted">
                 管理员尚未开放开发者注册，如需账号请联系站点管理员。
               </p>
               <div className="mt-6 space-y-3">
@@ -54,7 +54,7 @@ async function RegisterContent() {
             </div>
           ) : (
             <>
-              <h2 className="mb-5 text-center text-base font-semibold tracking-tight">
+              <h2 className="mb-6 text-center text-[17px] font-semibold tracking-[-0.01em] text-ink">
                 {registrationMode === "INVITE" ? "邀请码注册" : "注册开发者账号"}
               </h2>
               <RegisterForm inviteRequired={registrationMode === "INVITE"} />
@@ -62,12 +62,12 @@ async function RegisterContent() {
           )}
         </div>
 
-        <div className="mt-6 flex items-center justify-center gap-4 text-xs text-neutral-500">
-          <Link href="/" className="transition hover:text-brand">
+        <div className="mt-6 flex items-center justify-center gap-4 text-[12px] text-ink-muted">
+          <Link href="/" className="transition hover:text-ink">
             ← 返回首页
           </Link>
           {registrationMode !== "OFF" ? (
-            <Link href="/login" className="transition hover:text-brand">
+            <Link href="/login" className="transition hover:text-ink">
               已有账号
             </Link>
           ) : null}
@@ -84,9 +84,9 @@ async function RegisterContent() {
 function RegisterSkeleton() {
   return (
     <div className="w-full max-w-[440px] animate-pulse">
-      <div className="mx-auto h-16 w-16 rounded-[22%] bg-black/[0.06] dark:bg-white/10" />
-      <div className="mx-auto mt-5 h-5 w-40 rounded bg-black/[0.06] dark:bg-white/10" />
-      <div className="mt-8 h-96 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+      <div className="mx-auto h-16 w-16 rounded-[22%] bg-black/[0.05]" />
+      <div className="mx-auto mt-5 h-6 w-40 rounded bg-black/[0.05]" />
+      <div className="mt-8 h-96 rounded-[18px] bg-black/[0.04]" />
     </div>
   );
 }

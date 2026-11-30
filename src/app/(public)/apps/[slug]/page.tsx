@@ -62,8 +62,8 @@ export async function generateMetadata({ params }: { params: RouteParams }): Pro
  */
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-black/[0.05] py-2.5 text-[13px] last:border-0 dark:border-white/[0.08]">
-      <span className="shrink-0 text-neutral-500 dark:text-neutral-400">{label}</span>
+    <div className="flex items-start justify-between gap-3 border-b border-hairline py-2.5 text-[13px] last:border-0">
+      <span className="shrink-0 text-ink-muted">{label}</span>
       <span className="min-w-0 text-right font-medium break-words">{children}</span>
     </div>
   );
@@ -86,13 +86,10 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="surface p-5 sm:p-6">
+    <section className="surface p-5 sm:p-7">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-          <span aria-hidden className="h-4 w-1 rounded-full bg-brand" />
-          {title}
-        </h2>
-        {hint ? <span className="shrink-0 text-[11px] text-neutral-400">{hint}</span> : null}
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+        {hint ? <span className="shrink-0 text-[11px] text-ink-muted">{hint}</span> : null}
       </div>
       <div className="mt-4">{children}</div>
     </section>
@@ -119,9 +116,9 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
   const release = app.currentRelease;
 
   return (
-    <div className="page-shell flex flex-1 flex-col py-8 sm:py-10">
+    <div className="page-shell flex flex-1 flex-col py-10 sm:py-14">
       <PageViewTracker path={`/apps/${app.slug}`} appId={app.id} />
-      <nav className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400" aria-label="面包屑">
+      <nav className="flex items-center gap-1.5 text-[12px] text-ink-muted" aria-label="面包屑">
         <Link href="/" className="transition hover:text-brand">
           首页
         </Link>
@@ -130,16 +127,16 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
           应用广场
         </Link>
         <span aria-hidden>/</span>
-        <span className="truncate text-neutral-700 dark:text-neutral-200">{app.name}</span>
+        <span className="truncate text-ink">{app.name}</span>
       </nav>
 
       {/* 应用头部：图标、名称、简介与主操作 */}
-      <header className="surface mt-4 flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-8">
+      <header className="surface mt-4 flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
         <AppIcon name={app.name} iconUrl={app.iconUrl} size={92} />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="max-w-full break-words text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px]">
+            <h1 className="max-w-full text-[28px] leading-[1.1] font-semibold tracking-[-0.022em] break-words text-ink sm:text-[40px]">
               {app.name}
             </h1>
             {app.pinned ? <span className="chip">置顶</span> : null}
@@ -149,7 +146,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
             ) : null}
           </div>
 
-          <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-300">{app.summary}</p>
+          <p className="mt-3 text-[15px] leading-7 text-ink-muted">{app.summary}</p>
 
           {/* 开发者信息：头像/官方盾牌 + 名称，去掉 @用户名 与角色徽标，避免信息重复 */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -157,14 +154,14 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
             {app.developer ? (
               <span
                 aria-hidden
-                className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
+                className="grid size-6 shrink-0 place-items-center rounded-full bg-parchment text-[11px] font-semibold text-ink-muted"
               >
                 {(app.developer.displayName || app.developer.username).trim().charAt(0).toUpperCase()}
               </span>
             ) : (
               <span
                 aria-hidden
-                className="grid size-6 shrink-0 place-items-center rounded-full bg-brand/10 text-brand dark:bg-brand/20"
+                className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -180,12 +177,12 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
                 </svg>
               </span>
             )}
-            <span className="text-[13px] font-medium text-neutral-700 dark:text-neutral-200">
+            <span className="text-[13px] font-medium text-ink">
               {app.developer?.displayName || app.developer?.username || "平台官方"}
             </span>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-muted">
             <span>{app.category}</span>
             <span>更新于 {formatDateTime(release?.publishedAt ?? app.updatedAt)}</span>
             <span>{app.downloadCount} 次下载</span>
@@ -203,22 +200,22 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
           ) : null}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-2 sm:w-44">
+        <div className="flex shrink-0 flex-col gap-2 sm:w-48">
           {app.section.mode === "RELEASE" ? (
             release ? (
               <DownloadButton releaseId={release.id} className="w-full" />
             ) : (
-              <p className="text-center text-xs text-neutral-400">暂无可下载版本</p>
+              <p className="text-center text-[12px] text-ink-muted">暂无可下载版本</p>
             )
           ) : app.webUrl ? (
             <a href={app.webUrl} target="_blank" rel="noreferrer noopener" className="btn-primary w-full">
               打开作品
             </a>
           ) : (
-            <p className="text-center text-xs text-neutral-400">未配置访问链接</p>
+            <p className="text-center text-[12px] text-ink-muted">未配置访问链接</p>
           )}
           {app.section.mode === "RELEASE" && release ? (
-            <p className="text-center text-[11px] text-neutral-400">
+            <p className="text-center text-[11px] text-ink-muted">
               {formatBytes(release.fileSize)} · v{release.versionName}
             </p>
           ) : null}
@@ -228,7 +225,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
       <div className="mt-6 grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
           <Section title="应用介绍">
-            <p className="max-w-3xl whitespace-pre-line break-words text-sm leading-7 text-neutral-700 dark:text-neutral-300">
+            <p className="max-w-3xl text-[15px] leading-7 whitespace-pre-line break-words text-ink-muted">
               {app.description || "暂无详细介绍。"}
             </p>
           </Section>
@@ -241,7 +238,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
 
           {release?.changelog ? (
             <Section title={`更新日志 · v${release.versionName}`}>
-              <p className="whitespace-pre-line break-words text-sm leading-7 text-neutral-700 dark:text-neutral-300">
+              <p className="text-[15px] leading-7 whitespace-pre-line break-words text-ink-muted">
                 {release.changelog}
               </p>
             </Section>
@@ -249,7 +246,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
 
           {app.section.mode === "RELEASE" && app.releases.length > 0 ? (
             <Section title="历史版本" hint={`${app.releases.length} 个版本`}>
-              <p className="text-[11px] text-neutral-400">点击任意版本查看更新日志、截图与包信息</p>
+              <p className="text-[11px] text-ink-muted">点击任意版本查看更新日志、截图与包信息</p>
               <div className="mt-3">
                 <VersionHistory
                   slug={app.slug}
@@ -284,29 +281,29 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
 
             {release ? (
               <div className="mt-4">
-                <p className="text-[11px] text-neutral-400">SHA-256 校验值</p>
-                <p className="mt-1 break-all font-mono text-[11px] leading-5 text-neutral-500 dark:text-neutral-400">
+                <p className="text-[11px] text-ink-muted">SHA-256 校验值</p>
+                <p className="mt-1 font-mono text-[11px] leading-5 break-all text-ink-muted">
                   {release.sha256}
                 </p>
               </div>
             ) : null}
 
             {release?.forceUpdate ? (
-              <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+              <p className="mt-4 rounded-[11px] bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-700">
                 该版本为强制更新版本，客户端需升级后才能继续使用。
               </p>
             ) : null}
 
             <Link
               href="/docs"
-              className="mt-5 inline-flex text-xs font-medium text-brand transition hover:text-brand-deep"
+              className="mt-5 inline-flex text-[12px] text-brand transition hover:text-brand-deep hover:underline"
             >
               在客户端接入更新检查 →
             </Link>
           </Section>
 
           <Section title="加入分发">
-            <p className="text-xs leading-6 text-neutral-500 dark:text-neutral-400">
+            <p className="text-[13px] leading-6 text-ink-muted">
               开发者账号由管理员创建，登录后可上传 APK、管理版本与查看下载数据。
             </p>
             <Link href="/login" className="btn-secondary mt-4 w-full">
@@ -325,15 +322,15 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
  */
 function DetailSkeleton() {
   return (
-    <div className="page-shell flex flex-1 animate-pulse flex-col py-8 sm:py-10">
-      <div className="h-4 w-40 rounded bg-black/[0.06] dark:bg-white/10" />
-      <div className="mt-4 h-36 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+    <div className="page-shell flex flex-1 animate-pulse flex-col py-10 sm:py-14">
+      <div className="h-4 w-40 rounded bg-black/[0.05]" />
+      <div className="mt-4 h-36 rounded-[18px] bg-black/[0.04]" />
       <div className="mt-6 grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
-          <div className="h-44 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
-          <div className="h-56 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+          <div className="h-44 rounded-[18px] bg-black/[0.04]" />
+          <div className="h-56 rounded-[18px] bg-black/[0.04]" />
         </div>
-        <div className="h-64 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+        <div className="h-64 rounded-[18px] bg-black/[0.04]" />
       </div>
     </div>
   );

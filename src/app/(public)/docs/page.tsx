@@ -267,7 +267,7 @@ async function DocsContent({ embedded = false }: { embedded?: boolean }) {
       {embedded ? null : (
         <aside className="hidden lg:block">
         <div className="sticky top-24">
-          <p className="text-[11px] font-medium tracking-[0.18em] text-neutral-400 uppercase">目录</p>
+          <p className="text-[11px] font-medium tracking-[0.16em] text-ink-muted uppercase">目录</p>
           <nav className="mt-3 space-y-1" aria-label="文档目录">
             {TOC.map((item) => (
               <a
@@ -659,11 +659,11 @@ Content-Type: application/json
 function DocsSkeleton() {
   return (
     <div className="page-shell flex flex-1 animate-pulse gap-10 py-10 lg:grid-cols-[220px_minmax(0,1fr)]">
-      <div className="hidden h-64 rounded-2xl bg-black/[0.05] lg:block dark:bg-white/[0.07]" />
+      <div className="hidden h-64 rounded-[18px] bg-black/[0.04] lg:block" />
       <div className="min-w-0 space-y-4">
-        <div className="h-10 w-56 rounded-xl bg-black/[0.06] dark:bg-white/10" />
-        <div className="h-40 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
-        <div className="h-64 rounded-[22px] bg-black/[0.05] dark:bg-white/[0.07]" />
+        <div className="h-10 w-56 rounded-[11px] bg-black/[0.05]" />
+        <div className="h-40 rounded-[18px] bg-black/[0.04]" />
+        <div className="h-64 rounded-[18px] bg-black/[0.04]" />
       </div>
     </div>
   );
