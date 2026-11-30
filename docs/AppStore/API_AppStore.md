@@ -180,6 +180,7 @@ curl -X POST "$BASE_URL/api/analytics/install" \
 | `GET/POST /api/admin/developers` | 开发者列表（含应用数）/ 创建开发者 |
 | `PATCH /api/admin/developers/{id}` | `{ "status": "ACTIVE" \\| "DISABLED" }` 启停 |
 | `POST /api/admin/developers/{id}/reset-password` | 重置密码，明文仅在本次响应返回一次 |
+| `GET/PUT /api/admin/recommendations` | APP 首页推荐位：读取推荐位与公开应用选项 / 提交长度 4 的 `appIds` 数组（`null` 表示留空），仅管理员 |
 | `GET/POST /api/admin/achievements` | 成就列表（含解锁人数）/ 新建成就：名称、说明、图标、指标、阈值 |
 | `PATCH/DELETE /api/admin/achievements/{id}` | 更新成就配置 / 删除成就及解锁记录 |
 | `PATCH /api/admin/achievements/settings` | `{ "enabled": true }` 切换成就系统总开关 |

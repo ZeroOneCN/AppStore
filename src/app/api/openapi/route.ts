@@ -96,6 +96,7 @@ export async function GET(request: Request): Promise<Response> {
             packageName: { type: ["string", "null"] },
             visibility: { type: "string", enum: ["PUBLIC", "PRIVATE"] },
             pinned: { type: "boolean" },
+            recommendPosition: { type: ["integer", "null"], description: "APP 首页推荐位序号（1-4）" },
             downloadCount: { type: "integer" },
             updatedAt: { type: "string", format: "date-time" },
             currentVersion: {
@@ -419,6 +420,20 @@ export async function GET(request: Request): Promise<Response> {
           summary: "创建应用",
           security: [{ sessionCookie: [] }],
           responses: { "201": { description: "创建成功" }, "400": { description: "字段不合法" } },
+        },
+      },
+      "/api/admin/recommendations": {
+        get: {
+          tags: ["admin"],
+          summary: "APP 首页推荐位与可选应用",
+          security: [{ sessionCookie: [] }],
+          responses: { "200": { description: "推荐位与公开应用选项" }, "403": { description: "无管理员权限" } },
+        },
+        put: {
+          tags: ["admin"],
+          summary: "保存 APP 首页推荐位",
+          security: [{ sessionCookie: [] }],
+          responses: { "200": { description: "保存后的推荐位" }, "400": { description: "参数不合法" } },
         },
       },
       "/api/admin/apps/{id}": {

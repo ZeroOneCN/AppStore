@@ -132,6 +132,7 @@ class AppSummary {
     this.packageName,
     this.developer,
     required this.pinned,
+    this.recommendPosition,
     required this.downloadCount,
     required this.updatedAt,
     required this.currentVersion,
@@ -160,6 +161,7 @@ class AppSummary {
           ? AppDeveloper.fromJson(developer)
           : null,
       pinned: json['pinned'] as bool? ?? false,
+      recommendPosition: (json['recommendPosition'] as num?)?.toInt(),
       downloadCount: (json['downloadCount'] as num?)?.toInt() ?? 0,
       updatedAt: json['updatedAt'] as String?,
       currentVersion: version is Map<String, dynamic> ? VersionSummary.fromJson(version) : null,
@@ -201,6 +203,9 @@ class AppSummary {
 
   /// 是否置顶。
   final bool pinned;
+
+  /// APP 首页推荐位序号（1-4），null 表示由后台按置顶与下载量补齐。
+  final int? recommendPosition;
 
   /// 下载次数。
   final int downloadCount;
