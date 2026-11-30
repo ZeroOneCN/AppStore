@@ -85,6 +85,28 @@ describe("成就服务", () => {
     expect(adminItems[0]?.unlockCount).toBe(1);
   });
 
+  it("新建成就后自动补发已达标的开发者，无需开发者登录后台", async () => {
+    const developer = await createDeveloper();
+    await createTestApp(developer.id, 60);
+    await createAchievement({
+      name: "下载半百",
+      description: "累计下载达到 50",
+      icon: "download",
+      metric: "DOWNLOAD_TOTAL",
+      threshold: 50,
+    });
+
+    const rows = await prisma.developerAchievement.findMany({
+      where: { developerId: developer.id },
+      select: { source: true },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.source).toBe("SYSTEM");
+
+    const wall = await listAchievementsForDeveloper(developer.id);
+    expect(wall.items[0]?.unlocked).toBe(true);
+  });
+
   it("总开关关闭时停止判定并隐藏成就墙", async () => {
     const developer = await createDeveloper();
     await createTestApp(developer.id, 50);

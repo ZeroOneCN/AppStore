@@ -7,6 +7,7 @@ import { logger } from "@/server/infra/logger";
 import { resolveStoredPath } from "@/server/infra/paths";
 import { SIGN_TTL_SECONDS } from "@/server/infra/constants";
 import { getReleaseWithApp } from "@/server/services/release.service";
+import { syncAchievementsForApp } from "@/server/services/achievement.service";
 import { recordDownload } from "@/server/services/analytics.service";
 import { verifyDownloadSignature } from "@/server/services/signing.service";
 
@@ -185,13 +186,16 @@ function incrementDownloadCounters(appId: string, releaseId: string): void {
     // 使用原生 SQL 自增，避免 Prisma 自动刷新 App.updatedAt 导致「更新时间」跟着下载变动
     prisma.$executeRaw`UPDATE "App" SET "downloadCount" = "downloadCount" + 1 WHERE "id" = ${appId}`,
     prisma.release.update({ where: { id: releaseId }, data: { downloadCount: { increment: 1 } } }),
-  ]).catch((error: unknown) => {
-    logger.warn("下载计数更新失败", {
-      appId,
-      releaseId,
-      error: error instanceof Error ? error.message : String(error),
+  ])
+    // 计数写回后再判定成就，确保新下载量参与阈值比较
+    .then(() => syncAchievementsForApp(appId))
+    .catch((error: unknown) => {
+      logger.warn("下载计数更新失败", {
+        appId,
+        releaseId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     });
-  });
 }
 
 /**

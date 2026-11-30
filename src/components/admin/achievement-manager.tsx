@@ -81,8 +81,12 @@ export function AchievementManager({
   const [grantDeveloperId, setGrantDeveloperId] = useState("");
   const [granting, setGranting] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [reconciling, setReconciling] = useState(false);
 
   const activeDevelopers = developers.filter((item) => item.status === "ACTIVE");
+  const editingItem = editId ? items.find((item) => item.id === editId) ?? null : null;
+  const unlockedTotal = items.reduce((sum, item) => sum + item.unlockCount, 0);
+  const enabledCount = items.filter((item) => item.enabled).length;
 
   /**
    * 套用内置模板，填充新建表单。
@@ -122,6 +126,29 @@ export function AchievementManager({
       toast.error("网络异常，请稍后重试");
     } finally {
       setSwitching(false);
+    }
+  }
+
+  /**
+   * 手动触发全员判定，补齐历史数据已达标但未发放的成就。
+   * @returns 无
+   */
+  async function handleReconcile(): Promise<void> {
+    setReconciling(true);
+    try {
+      const response = await fetch("/api/admin/achievements/reconcile", { method: "POST" });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        toast.error(errorMessageOf(data, "判定失败"));
+        return;
+      }
+      const granted = (data as { granted?: number } | null)?.granted ?? 0;
+      toast.success(granted > 0 ? `已补发 ${granted} 个成就` : "所有达标开发者均已发放");
+      router.refresh();
+    } catch {
+      toast.error("网络异常，请稍后重试");
+    } finally {
+      setReconciling(false);
     }
   }
 
@@ -502,170 +529,118 @@ export function AchievementManager({
               className={inputClass}
             />
           </div>
-          <div className="flex items-end">
-            <button type="submit" disabled={creating} className="btn-primary w-full">
-              {creating ? "创建中…" : "新增成就"}
-            </button>
-          </div>
+        </div>
+        <div className="mt-4 flex items-center justify-end">
+          <button type="submit" disabled={creating} className="btn-primary btn-sm">
+            {creating ? "创建中…" : "新增成就"}
+          </button>
         </div>
       </form>
 
-      <section className="surface overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
-          <div>
+      <section className="surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold">成就列表</h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
+            <p className="mt-1 text-xs leading-5 text-ink-muted">
               停用后不在开发者端展示，解锁记录保留；修改阈值只影响后续判定。
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="chip">共 {items.length} 个</span>
+              <span className="chip">启用 {enabledCount} 个</span>
+              <span className="chip">累计解锁 {unlockedTotal} 次</span>
+            </div>
           </div>
-          <span className="shrink-0 text-xs text-ink-muted">共 {items.length} 个</span>
+          <button
+            type="button"
+            disabled={reconciling}
+            onClick={() => void handleReconcile()}
+            className="btn-quiet btn-sm shrink-0"
+          >
+            {reconciling ? "判定中…" : "立即判定"}
+          </button>
         </div>
 
         {items.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            还没有成就，请先新增一个。
+          <p className="mt-4 rounded-[14px] border border-dashed border-hairline bg-parchment/60 px-5 py-10 text-center text-sm text-ink-muted">
+            还没有成就，请先在上方新增一个。
           </p>
         ) : (
-          <ul className="divide-y divide-hairline">
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => {
-              const editing = editId === item.id;
               const busy = busyId === item.id;
               return (
-                <li key={item.id} className="px-5 py-4">
-                  <div className="flex flex-wrap items-center gap-3">
+                <li
+                  key={item.id}
+                  className="flex flex-col rounded-[16px] border border-hairline bg-white p-4"
+                >
+                  <div className="flex items-start gap-3">
                     <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand">
                       <AchievementIcon icon={item.icon} className="size-5" />
                     </span>
-
-                    {editing ? (
-                      <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                        <input
-                          value={editName}
-                          maxLength={20}
-                          onChange={(event) => setEditName(event.target.value)}
-                          className="input-apple h-9"
-                          aria-label="成就名称"
-                        />
-                        <input
-                          value={editDescription}
-                          maxLength={100}
-                          onChange={(event) => setEditDescription(event.target.value)}
-                          className="input-apple h-9"
-                          aria-label="达成说明"
-                        />
-                        <select
-                          value={editIcon}
-                          onChange={(event) => setEditIcon(event.target.value)}
-                          className="select-apple h-9"
-                          aria-label="图标"
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-center gap-2">
+                        <span className="truncate text-[15px] font-semibold">{item.name}</span>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] leading-4 ${
+                            item.enabled
+                              ? "bg-brand-soft text-brand"
+                              : "bg-parchment text-ink-muted"
+                          }`}
                         >
-                          {ACHIEVEMENT_ICONS.map((option) => (
-                            <option key={option} value={option}>
-                              {ACHIEVEMENT_ICON_LABEL[option]}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={editMetric}
-                          onChange={(event) => setEditMetric(event.target.value as AchievementMetric)}
-                          className="select-apple h-9"
-                          aria-label="指标"
-                        >
-                          {ACHIEVEMENT_METRICS.map((option) => (
-                            <option key={option} value={option}>
-                              {ACHIEVEMENT_METRIC_INFO[option].label}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="number"
-                          min={1}
-                          max={999999999}
-                          value={editThreshold}
-                          onChange={(event) => setEditThreshold(event.target.value)}
-                          className="input-apple h-9"
-                          aria-label="达成阈值"
-                        />
-                      </div>
-                    ) : (
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                          <span className="truncate">{item.name}</span>
-                          {!item.enabled ? (
-                            <span className="rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
-                              已停用
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="mt-0.5 text-xs text-ink-muted">
-                          {ACHIEVEMENT_METRIC_INFO[item.metric].label} ≥ {item.threshold} · 已解锁{" "}
-                          {item.unlockCount} 人
-                          {item.description ? ` · ${item.description}` : ""}
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                      {editing ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleSaveEdit(item)}
-                            className="btn-primary btn-xs"
-                          >
-                            保存
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditId(null)}
-                            className="btn-quiet btn-xs"
-                          >
-                            取消
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => void openDetail(item)}
-                            className="btn-quiet btn-xs"
-                          >
-                            明细 {item.unlockCount}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleToggle(item)}
-                            className="btn-quiet btn-xs"
-                          >
-                            {item.enabled ? "停用" : "启用"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditId(item.id);
-                              setEditName(item.name);
-                              setEditDescription(item.description);
-                              setEditIcon(item.icon);
-                              setEditMetric(item.metric);
-                              setEditThreshold(String(item.threshold));
-                            }}
-                            className="btn-ghost btn-xs"
-                          >
-                            编辑
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleDelete(item)}
-                            className="btn-danger btn-xs"
-                          >
-                            删除
-                          </button>
-                        </>
-                      )}
+                          {item.enabled ? "启用" : "停用"}
+                        </span>
+                      </p>
+                      <p className="mt-1 text-[12px] leading-5 text-ink-muted">
+                        {ACHIEVEMENT_METRIC_INFO[item.metric].label} ≥ {item.threshold}
+                      </p>
                     </div>
+                    <span className="shrink-0 rounded-full bg-parchment px-2.5 py-1 text-[11px] leading-4 tabular-nums text-ink-muted">
+                      {item.unlockCount} 人
+                    </span>
+                  </div>
+
+                  <p className="mt-3 line-clamp-2 min-h-[34px] text-[12px] leading-5 text-ink-muted">
+                    {item.description || ACHIEVEMENT_METRIC_INFO[item.metric].description}
+                  </p>
+
+                  <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-hairline pt-3">
+                    <button
+                      type="button"
+                      onClick={() => void openDetail(item)}
+                      className="btn-quiet btn-xs"
+                    >
+                      解锁明细
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditId(item.id);
+                        setEditName(item.name);
+                        setEditDescription(item.description);
+                        setEditIcon(item.icon);
+                        setEditMetric(item.metric);
+                        setEditThreshold(String(item.threshold));
+                      }}
+                      className="btn-ghost btn-xs"
+                    >
+                      编辑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleToggle(item)}
+                      className="btn-ghost btn-xs"
+                    >
+                      {item.enabled ? "停用" : "启用"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleDelete(item)}
+                      className="btn-danger btn-xs ml-auto"
+                    >
+                      删除
+                    </button>
                   </div>
                 </li>
               );
@@ -673,6 +648,138 @@ export function AchievementManager({
           </ul>
         )}
       </section>
+
+      {editingItem ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="编辑成就"
+          onClick={() => setEditId(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-t-[24px] bg-white p-5 sm:rounded-[24px]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] text-ink-muted">编辑成就</p>
+                <h2 className="mt-1 truncate text-[17px] font-semibold">{editingItem.name}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditId(null)}
+                aria-label="关闭"
+                className="btn-icon size-8"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden
+                >
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label htmlFor="edit-achievement-name" className={labelClass}>
+                  成就名称
+                </label>
+                <input
+                  id="edit-achievement-name"
+                  value={editName}
+                  maxLength={20}
+                  onChange={(event) => setEditName(event.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="edit-achievement-desc" className={labelClass}>
+                  达成说明
+                </label>
+                <input
+                  id="edit-achievement-desc"
+                  value={editDescription}
+                  maxLength={100}
+                  onChange={(event) => setEditDescription(event.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-achievement-icon" className={labelClass}>
+                  图标
+                </label>
+                <select
+                  id="edit-achievement-icon"
+                  value={editIcon}
+                  onChange={(event) => setEditIcon(event.target.value)}
+                  className="select-apple"
+                >
+                  {ACHIEVEMENT_ICONS.map((option) => (
+                    <option key={option} value={option}>
+                      {ACHIEVEMENT_ICON_LABEL[option]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="edit-achievement-threshold" className={labelClass}>
+                  达成阈值
+                </label>
+                <input
+                  id="edit-achievement-threshold"
+                  type="number"
+                  min={1}
+                  max={999999999}
+                  value={editThreshold}
+                  onChange={(event) => setEditThreshold(event.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="edit-achievement-metric" className={labelClass}>
+                  指标
+                </label>
+                <select
+                  id="edit-achievement-metric"
+                  value={editMetric}
+                  onChange={(event) => setEditMetric(event.target.value as AchievementMetric)}
+                  className="select-apple"
+                >
+                  {ACHIEVEMENT_METRICS.map((option) => (
+                    <option key={option} value={option}>
+                      {ACHIEVEMENT_METRIC_INFO[option].label} · {ACHIEVEMENT_METRIC_INFO[option].description}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditId(null)}
+                className="btn-quiet btn-sm"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={busyId === editingItem.id}
+                onClick={() => void handleSaveEdit(editingItem)}
+                className="btn-primary btn-sm"
+              >
+                保存修改
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {detailLoading ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 text-sm text-white">

@@ -10,6 +10,7 @@ import {
 } from "@/lib/achievements";
 import { prisma } from "../db";
 import { AppError } from "../infra/errors";
+import { logger } from "../infra/logger";
 import { getSiteSettings } from "./settings.service";
 
 /** 开发者维度指标值 */
@@ -90,7 +91,9 @@ function toAdminItem(
 
 /**
  * 计算开发者名下应用的核心指标。
- * 安装量取自安装上报事件（含首次安装与更新），与统计页口径一致。
+ * 安装量取自安装上报事件（含首次安装与更新），与统计页口径一致；
+ * 下载量取「应用累计下载计数」与「下载事件数」的较大值，
+ * 避免事件被定期清理或计数缺失时，开发者统计页已达标却判定不到成就。
  * @param developerId 开发者 ID
  * @returns 各指标当前值
  */
@@ -105,25 +108,38 @@ export async function computeDeveloperMetrics(developerId: string): Promise<Achi
   });
 
   const appIds = apps.map((app) => app.id);
-  const installCounts =
+  const [installCounts, downloadCounts] =
     appIds.length === 0
-      ? []
-      : await prisma.analyticsEvent.groupBy({
-          by: ["appId"],
-          where: { type: "install", appId: { in: appIds } },
-          _count: { _all: true },
-        });
+      ? [[], []]
+      : await Promise.all([
+          prisma.analyticsEvent.groupBy({
+            by: ["appId"],
+            where: { type: "install", appId: { in: appIds } },
+            _count: { _all: true },
+          }),
+          prisma.analyticsEvent.groupBy({
+            by: ["appId"],
+            where: { type: "download", appId: { in: appIds } },
+            _count: { _all: true },
+          }),
+        ]);
   const installMap = new Map(
     installCounts.map((item) => [item.appId ?? "", item._count._all]),
   );
+  const downloadEventMap = new Map(
+    downloadCounts.map((item) => [item.appId ?? "", item._count._all]),
+  );
 
   const installsByApp = apps.map((app) => installMap.get(app.id) ?? 0);
+  const downloadsByApp = apps.map((app) =>
+    Math.max(app.downloadCount, downloadEventMap.get(app.id) ?? 0),
+  );
   return {
-    DOWNLOAD_TOTAL: apps.reduce((sum, app) => sum + app.downloadCount, 0),
+    DOWNLOAD_TOTAL: downloadsByApp.reduce((sum, value) => sum + value, 0),
     INSTALL_TOTAL: installsByApp.reduce((sum, value) => sum + value, 0),
     APP_COUNT: apps.length,
     PUBLISHED_APP_COUNT: apps.filter((app) => app.releases.length > 0).length,
-    SINGLE_APP_DOWNLOAD: apps.reduce((max, app) => Math.max(max, app.downloadCount), 0),
+    SINGLE_APP_DOWNLOAD: downloadsByApp.reduce((max, value) => Math.max(max, value), 0),
     SINGLE_APP_INSTALL: installsByApp.reduce((max, value) => Math.max(max, value), 0),
   };
 }
@@ -160,7 +176,16 @@ export async function createAchievement(input: AchievementInput): Promise<AdminA
       sortOrder: (max._max.sortOrder ?? -1) + 1,
     },
   });
-  return toAdminItem(row, 0);
+  // 新建后立即补判一次，历史数据已达标但不曾登录后台的开发者也能拿到成就
+  await reconcileAchievements().catch((error: unknown) => {
+    logger.warn("新建成就后补判失败", {
+      achievementId: row.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { developers: 0, granted: 0 };
+  });
+  const unlockCount = await prisma.developerAchievement.count({ where: { achievementId: row.id } });
+  return toAdminItem(row, unlockCount);
 }
 
 /**
@@ -196,6 +221,14 @@ export async function updateAchievement(
       threshold: merged.threshold,
       enabled: merged.enabled,
     },
+  });
+  // 指标或阈值调整后重新判定，保证新阈值下已达标的开发者立即补发
+  await reconcileAchievements().catch((error: unknown) => {
+    logger.warn("更新成就后补判失败", {
+      achievementId: id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { developers: 0, granted: 0 };
   });
   const unlockCount = await prisma.developerAchievement.count({ where: { achievementId: id } });
   return toAdminItem(row, unlockCount);
@@ -354,6 +387,58 @@ export async function syncAchievements(
   }
 
   return listPendingAchievements(developerId);
+}
+
+/**
+ * 应用产生新下载或安装后，实时补判该应用所属开发者的成就。
+ * 失败只记录日志，不影响下载与上报本身。
+ * @param appId 应用 ID
+ * @returns 无
+ */
+export async function syncAchievementsForApp(appId: string): Promise<void> {
+  const app = await prisma.app.findUnique({
+    where: { id: appId },
+    select: { developerId: true },
+  });
+  if (!app?.developerId) return;
+  try {
+    await syncAchievements(app.developerId);
+  } catch (error) {
+    logger.warn("成就实时判定失败", {
+      appId,
+      developerId: app.developerId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
+/**
+ * 对全部启用中的开发者重新判定一次成就，用于补齐「数据已达标但未发放」的历史记录。
+ * 已在成就创建、修改后自动调用，管理员也可在成就管理页手动触发。
+ * @returns 参与判定的开发者数量与新发放的成就数量
+ */
+export async function reconcileAchievements(): Promise<{ developers: number; granted: number }> {
+  const settings = await getSiteSettings();
+  if (!settings.achievementEnabled) return { developers: 0, granted: 0 };
+
+  const developers = await prisma.developer.findMany({
+    where: { status: "ACTIVE" },
+    select: { id: true },
+  });
+  if (developers.length === 0) return { developers: 0, granted: 0 };
+
+  const before = await prisma.developerAchievement.count();
+  for (const developer of developers) {
+    await syncAchievements(developer.id).catch((error: unknown) => {
+      logger.warn("成就补判失败", {
+        developerId: developer.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return [];
+    });
+  }
+  const after = await prisma.developerAchievement.count();
+  return { developers: developers.length, granted: Math.max(0, after - before) };
 }
 
 /**

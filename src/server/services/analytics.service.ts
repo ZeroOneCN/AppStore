@@ -3,6 +3,7 @@ import { prisma } from "../db";
 import { logger } from "../infra/logger";
 import { lookupIpLocations } from "./ip-location.service";
 import { listApkSectionKeys } from "./section.service";
+import { syncAchievementsForApp } from "./achievement.service";
 
 /** 统计事件类型 */
 type AnalyticsEventType = "page_view" | "download" | "install";
@@ -377,6 +378,8 @@ export async function recordInstall(input: {
     installType: input.installType,
     versionCode: input.versionCode,
   });
+  // 安装事件写入后再判定成就，保证「累计安装」类成就不依赖开发者登录后台
+  void syncAchievementsForApp(app.id);
   return true;
 }
 
