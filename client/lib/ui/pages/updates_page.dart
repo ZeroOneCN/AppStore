@@ -194,6 +194,9 @@ class _UpdatesPageState extends State<UpdatesPage>
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.9),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,7 +250,7 @@ class _UpdatesPageState extends State<UpdatesPage>
   }
 }
 
-/// 单个更新项卡片。
+/// 单个更新项卡片：信息与更新按钮同排，按钮收在卡片内部。
 class _UpdateCard extends StatelessWidget {
   const _UpdateCard({required this.item, required this.onUpdate});
 
@@ -257,26 +260,27 @@ class _UpdateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final latest = item.latest;
 
     return Container(
       margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+          color: scheme.outlineVariant.withValues(alpha: 0.9),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              AppIcon(name: item.appName, iconUrl: item.iconUrl, size: 44),
-              const SizedBox(width: 10),
+              AppIcon(name: item.appName, iconUrl: item.iconUrl, size: 46),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,7 +290,10 @@ class _UpdateCard extends StatelessWidget {
                         Flexible(
                           child: Text(
                             item.appName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall?.copyWith(
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -296,7 +303,28 @@ class _UpdateCard extends StatelessWidget {
                           Text(
                             '商店自身',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.primary,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ],
+                        if (item.forceUpdate) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.errorContainer,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '强制',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 9.5,
+                                color: scheme.onErrorContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
@@ -304,62 +332,53 @@ class _UpdateCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '已安装 ${item.installedVersionCode} → 最新 v${latest?.versionName ?? ''}（${latest?.versionCode ?? ''}）',
+                      '已安装 ${item.installedVersionCode} → v${latest?.versionName ?? ''}（${latest?.versionCode ?? ''}）'
+                      '${latest != null ? ' · ${formatBytes(latest.fileSize)}' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.outline,
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    if (latest != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        formatBytes(latest.fileSize),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.outline,
-                        ),
-                      ),
-                    ],
                   ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                height: 32,
+                child: FilledButton(
+                  onPressed: onUpdate,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(64, 32),
+                    fixedSize: const Size(64, 32),
+                    padding: EdgeInsets.zero,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  child: Text(item.forceUpdate ? '立即' : '更新'),
                 ),
               ),
             ],
           ),
           if (latest != null && latest.changelog.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               latest.changelog,
-              maxLines: 3,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 11.5,
+                height: 1.45,
+                color: scheme.outline,
+              ),
             ),
           ],
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              if (item.forceUpdate)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '强制更新',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onErrorContainer,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              const Spacer(),
-              FilledButton(
-                onPressed: onUpdate,
-                child: Text(item.forceUpdate ? '立即更新' : '更新'),
-              ),
-            ],
-          ),
         ],
       ),
     );

@@ -219,37 +219,43 @@ class _HomePageState extends State<HomePage> {
         itemBuilder: (context, index) {
           final item = items[index];
           final selected = _sectionKey == item.key;
-          return InkWell(
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () {
               if (selected) return;
               setState(() => _sectionKey = item.key);
             },
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  style: TextStyle(
-                    fontSize: selected ? 16 : 14.5,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    letterSpacing: selected ? -0.3 : -0.1,
-                    color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    style: TextStyle(
+                      fontSize: selected ? 16 : 14.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      letterSpacing: selected ? -0.3 : -0.1,
+                      color: selected
+                          ? scheme.onSurface
+                          : scheme.onSurfaceVariant,
+                    ),
+                    child: Text(item.label),
                   ),
-                  child: Text(item.label),
-                ),
-                const SizedBox(height: 5),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  width: selected ? 18 : 0,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  const SizedBox(height: 5),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    width: selected ? 18 : 0,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },

@@ -147,22 +147,26 @@ class _RankPageState extends State<RankPage> {
     );
   }
 
-  /// 榜单头部：Apple 深色 tile，展示收录数量、累计下载与当前榜单说明。
+  /// 榜单头部：白色卡片，展示收录数量、累计下载与当前榜单说明。
   Widget _buildHeader() {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       decoration: BoxDecoration(
-        color: AppColors.tileDark,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.9),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.emoji_events_rounded, size: 20, color: Colors.white),
+              Icon(Icons.emoji_events_rounded, size: 20, color: scheme.primary),
               const SizedBox(width: 8),
               Text(
                 '应用仓库排行榜',
@@ -170,23 +174,23 @@ class _RankPageState extends State<RankPage> {
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.3,
-                  color: Colors.white,
+                  color: scheme.onSurface,
                 ),
               ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: scheme.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
                   'TOP ${_apps.length < 3 ? _apps.length : 3}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.06,
-                    color: Colors.white,
+                    color: scheme.primary,
                   ),
                 ),
               ),
@@ -200,7 +204,7 @@ class _RankPageState extends State<RankPage> {
                 width: 1,
                 height: 26,
                 margin: const EdgeInsets.symmetric(horizontal: 18),
-                color: Colors.white.withValues(alpha: 0.18),
+                color: scheme.outlineVariant,
               ),
               _HeaderStat(
                 label: '累计下载',
@@ -214,7 +218,7 @@ class _RankPageState extends State<RankPage> {
             style: TextStyle(
               fontSize: 11.5,
               height: 1.4,
-              color: Colors.white.withValues(alpha: 0.62),
+              color: scheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -291,24 +295,26 @@ class _HeaderStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           value,
-          style: const TextStyle(
+          style: theme.textTheme.titleLarge?.copyWith(
             fontSize: 20,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.4,
-            color: Colors.white,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           label,
-          style: TextStyle(
+          style: theme.textTheme.labelSmall?.copyWith(
             fontSize: 10.5,
-            color: Colors.white.withValues(alpha: 0.62),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ],
