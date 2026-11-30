@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
 import '../../core/formatters.dart';
-import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
-import '../../services/install_service.dart';
+import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/state_views.dart';
 import 'download_install_page.dart';
 
-/// 更新页：读取已安装版本、检测更新并支持单个或全部更新。
+/// 更新页：自动检测商店自身与仓库内全部已安装应用的可更新版本。
 class UpdatesPage extends StatefulWidget {
   /// 创建更新页。
   const UpdatesPage({super.key});
@@ -21,8 +19,10 @@ class UpdatesPage extends StatefulWidget {
   State<UpdatesPage> createState() => _UpdatesPageState();
 }
 
-class _UpdatesPageState extends State<UpdatesPage> {
+class _UpdatesPageState extends State<UpdatesPage>
+    with WidgetsBindingObserver {
   bool _loading = true;
+  bool _scanning = false;
   String? _error;
   List<UpdateItem> _items = const [];
   String _selfVersionName = '';
@@ -32,14 +32,22 @@ class _UpdatesPageState extends State<UpdatesPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     AppConfig.instance.addListener(_onConfigChanged);
     _load();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     AppConfig.instance.removeListener(_onConfigChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 从系统安装器返回时重新检测，避免刚更新完仍显示可更新
+    if (state == AppLifecycleState.resumed) _load();
   }
 
   /// 基地址变化后重新检测更新。
@@ -47,90 +55,22 @@ class _UpdatesPageState extends State<UpdatesPage> {
     if (mounted) _load();
   }
 
-  /// 读取商店自身与已安装应用的版本，逐个检查更新。
+  /// 扫描可更新项：商店自身与仓库内全部已安装应用共用统一扫描逻辑。
   Future<void> _load() async {
+    if (_scanning) return;
+    _scanning = true;
     setState(() {
       _loading = true;
       _error = null;
     });
 
     try {
-      final info = await PackageInfo.fromPlatform();
-      final ownCode = int.tryParse(info.buildNumber.split('.').first) ?? 0;
-      _selfVersionName = info.version;
-      _selfVersionCode = ownCode;
-
-      final items = <UpdateItem>[];
-
-      // 商店自身的更新（自更新）
-      if (ownCode > 0) {
-        final ownCheck = await UpdateRepository.instance.check(
-          info.packageName,
-          ownCode,
-        );
-        if (ownCheck.hasUpdate) {
-          items.add(
-            UpdateItem(
-              appName: '应用仓库',
-              packageName: info.packageName,
-              installedVersionCode: ownCode,
-              check: ownCheck,
-              isSelf: true,
-            ),
-          );
-        }
-      }
-
-      // 已安装的其他应用
-      final apps = await AppRepository.instance.listApps();
-      final candidates = apps
-          .where(
-            (app) =>
-                app.isReleaseSection &&
-                app.packageName != null &&
-                app.packageName!.isNotEmpty &&
-                app.packageName != info.packageName,
-          )
-          .toList(growable: false);
-      final installed = await InstallService.instance.installedVersionCodes(
-        candidates.map((app) => app.packageName!).toList(),
-      );
-
-      for (final app in candidates) {
-        final installedCode = installed[app.packageName!];
-        if (installedCode == null) continue;
-
-        final current = app.currentVersion;
-        if (current != null && current.versionCode <= installedCode) continue;
-
-        final check = await UpdateRepository.instance.check(
-          app.packageName!,
-          installedCode,
-        );
-        if (check.hasUpdate) {
-          items.add(
-            UpdateItem(
-              appName: app.name,
-              packageName: app.packageName!,
-              installedVersionCode: installedCode,
-              check: check,
-              slug: app.slug,
-              iconUrl: app.iconUrl,
-            ),
-          );
-        }
-        // 控制请求频率，避免一次性冲击服务端
-        await Future<void>.delayed(const Duration(milliseconds: 320));
-      }
-
-      items.sort((a, b) {
-        if (a.forceUpdate != b.forceUpdate) return a.forceUpdate ? -1 : 1;
-        return a.appName.compareTo(b.appName);
-      });
-
+      final result = await UpdateScanner.instance.scan(force: true);
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _items = result.items;
+        _selfVersionName = result.selfVersionName;
+        _selfVersionCode = result.selfVersionCode;
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -145,6 +85,8 @@ class _UpdatesPageState extends State<UpdatesPage> {
         _loading = false;
         _error = '检测更新失败：$error';
       });
+    } finally {
+      _scanning = false;
     }
   }
 
@@ -171,7 +113,10 @@ class _UpdatesPageState extends State<UpdatesPage> {
         ),
       ),
     );
-    if (mounted) _load();
+    // 安装器拉起后安装尚未完成，稍后再检测；回到前台时也会自动重新检测
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (mounted) _load();
+    });
   }
 
   /// 依次更新全部可更新项。

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import '../data/models.dart';
 import '../data/update_repository.dart';
+import '../services/update_scanner.dart';
 import 'pages/download_install_page.dart';
 import 'pages/home_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/updates_page.dart';
 
-/// 主框架：底部导航承载应用墙、更新与设置，并在启动时检测商店自身更新。
+/// 主框架：底部导航承载应用墙、更新与设置，并在启动与回到前台时检测全部更新。
 class HomeShell extends StatefulWidget {
   /// 创建主框架。
   const HomeShell({super.key});
@@ -17,36 +17,58 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
-  bool _selfUpdateChecked = false;
+  bool _selfPrompted = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // 首帧渲染后检测更新，避免阻塞启动
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSelfUpdate());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _refreshUpdates(promptSelf: true),
+    );
   }
 
-  /// 检测商店自身是否有更新；强制更新时弹窗不可关闭。
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 回到前台时重新扫描，安装完新版本后角标与更新列表同步刷新
+    if (state == AppLifecycleState.resumed) {
+      _refreshUpdates(promptSelf: true);
+    }
+  }
+
+  /// 扫描全部可更新项并刷新角标；商店自身有更新时弹窗提示一次。
   ///
   /// 检测失败不打扰用户，可到「更新」页手动重试。
-  Future<void> _checkSelfUpdate() async {
-    if (_selfUpdateChecked) return;
-    _selfUpdateChecked = true;
-
+  Future<void> _refreshUpdates({required bool promptSelf}) async {
     try {
-      final info = await PackageInfo.fromPlatform();
-      final ownCode = int.tryParse(info.buildNumber.split('.').first) ?? 0;
-      if (ownCode <= 0) return;
+      final result = await UpdateScanner.instance.scan();
+      if (!mounted) return;
 
-      final check = await UpdateRepository.instance.check(
-        info.packageName,
-        ownCode,
-      );
-      if (!check.hasUpdate || check.latest == null || !mounted) return;
+      UpdateItem? self;
+      for (final item in result.items) {
+        if (item.isSelf) {
+          self = item;
+          break;
+        }
+      }
 
-      await _showSelfUpdateDialog(check, ownCode, info.packageName);
+      if (promptSelf && self != null && !_selfPrompted) {
+        _selfPrompted = true;
+        await _showSelfUpdateDialog(
+          self.check,
+          self.installedVersionCode,
+          self.packageName,
+        );
+      }
     } catch (_) {
       // 启动自更新检测失败时静默忽略
     }
@@ -138,28 +160,60 @@ class _HomeShellState extends State<HomeShell> {
             ),
           ),
         ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (index) => setState(() => _index = index),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.apps_rounded),
-              selectedIcon: Icon(Icons.apps_rounded),
-              label: '应用',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.system_update_alt_outlined),
-              selectedIcon: Icon(Icons.system_update_alt_rounded),
-              label: '更新',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings_rounded),
-              label: '设置',
-            ),
-          ],
+        child: ValueListenableBuilder<int>(
+          valueListenable: UpdateScanner.updateCount,
+          builder: (context, count, _) {
+            return NavigationBar(
+              selectedIndex: _index,
+              onDestinationSelected: (index) =>
+                  setState(() => _index = index),
+              destinations: [
+                const NavigationDestination(
+                  icon: Icon(Icons.apps_rounded),
+                  selectedIcon: Icon(Icons.apps_rounded),
+                  label: '应用',
+                ),
+                NavigationDestination(
+                  icon: _UpdateBadge(
+                    count: count,
+                    child: const Icon(Icons.system_update_alt_outlined),
+                  ),
+                  selectedIcon: _UpdateBadge(
+                    count: count,
+                    child: const Icon(Icons.system_update_alt_rounded),
+                  ),
+                  label: '更新',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings_rounded),
+                  label: '设置',
+                ),
+              ],
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+/// 更新图标角标：可更新数量为 0 时不显示。
+class _UpdateBadge extends StatelessWidget {
+  const _UpdateBadge({required this.count, required this.child});
+
+  /// 可更新数量。
+  final int count;
+
+  /// 原始图标。
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count <= 0) return child;
+    return Badge(
+      label: Text(count > 99 ? '99+' : '$count'),
+      child: child,
     );
   }
 }
