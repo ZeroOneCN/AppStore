@@ -26,6 +26,11 @@ class _HomePageState extends State<HomePage> {
 
   List<AppSummary> _apps = const [];
   List<String> _categories = const [];
+  List<AppSection> _sections = const [
+    AppSection(key: 'ANDROID', name: 'Android', mode: 'RELEASE'),
+    AppSection(key: 'WEB', name: '网页作品', mode: 'WEB'),
+  ];
+  bool _sectionsLoaded = false;
   bool _loading = true;
   String? _error;
   String _type = '';
@@ -79,11 +84,26 @@ class _HomePageState extends State<HomePage> {
               ..sort();
       }
 
+      // 分区由后台动态维护，加载成功后替换默认的 Android / 网页作品
+      List<AppSection>? sections;
+      if (!_sectionsLoaded) {
+        try {
+          final fetched = await AppRepository.instance.listSections();
+          if (fetched.isNotEmpty) sections = fetched;
+        } catch (_) {
+          // 分区接口失败时沿用默认分区，不影响应用列表展示
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _apps = apps;
         _loading = false;
         if (categories != null) _categories = categories;
+        if (sections != null) {
+          _sections = sections;
+          _sectionsLoaded = true;
+        }
       });
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -161,21 +181,17 @@ class _HomePageState extends State<HomePage> {
                   _load();
                 },
               ),
-              _FilterChip(
-                label: 'Android',
-                selected: _type == 'ANDROID',
-                onSelected: () {
-                  setState(() => _type = _type == 'ANDROID' ? '' : 'ANDROID');
-                  _load();
-                },
-              ),
-              _FilterChip(
-                label: '网页',
-                selected: _type == 'WEB',
-                onSelected: () {
-                  setState(() => _type = _type == 'WEB' ? '' : 'WEB');
-                  _load();
-                },
+              ..._sections.map(
+                (section) => _FilterChip(
+                  label: section.name,
+                  selected: _type == section.key,
+                  onSelected: () {
+                    setState(
+                      () => _type = _type == section.key ? '' : section.key,
+                    );
+                    _load();
+                  },
+                ),
               ),
             ],
           ),

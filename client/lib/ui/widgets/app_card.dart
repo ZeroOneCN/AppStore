@@ -100,7 +100,10 @@ class AppWallCard extends StatelessWidget {
                       const SizedBox(height: 7),
                       Row(
                         children: [
-                          _TypeBadge(isAndroid: app.isAndroid),
+                          _SectionBadge(
+                            label: app.section.name,
+                            isWeb: app.isWeb,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -156,24 +159,27 @@ class AppWallCard extends StatelessWidget {
   }
 }
 
-/// 应用类型徽标。
-class _TypeBadge extends StatelessWidget {
-  const _TypeBadge({required this.isAndroid});
+/// 分区徽标：展示后台维护的分区名称，配色按分发方式区分。
+class _SectionBadge extends StatelessWidget {
+  const _SectionBadge({required this.label, required this.isWeb});
 
-  final bool isAndroid;
+  final String label;
+  final bool isWeb;
 
   @override
   Widget build(BuildContext context) {
-    final color = isAndroid ? const Color(0xFF059669) : const Color(0xFF0284C7);
+    final color = isWeb ? const Color(0xFF0284C7) : const Color(0xFF059669);
     return Container(
+      constraints: const BoxConstraints(maxWidth: 84),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        isAndroid ? 'Android' : '网页',
+        label,
         maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 10,
           color: color,

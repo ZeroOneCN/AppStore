@@ -78,6 +78,44 @@ class AppDeveloper {
       displayName.isEmpty ? '@$username' : '$displayName @$username';
 }
 
+/// 应用分区（后台可维护，取代原先写死的 Android / 网页类型）。
+class AppSection {
+  /// 创建分区信息。
+  const AppSection({
+    required this.key,
+    required this.name,
+    required this.mode,
+  });
+
+  /// 从接口 JSON 解析分区信息。
+  factory AppSection.fromJson(Map<String, dynamic> json) {
+    return AppSection(
+      key: json['key'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      mode: json['mode'] as String? ?? 'RELEASE',
+    );
+  }
+
+  /// 旧接口缺少 section 字段时，按 type 推导兼容分区。
+  factory AppSection.fromType(String type) {
+    return type == 'WEB'
+        ? const AppSection(key: 'WEB', name: '网页作品', mode: 'WEB')
+        : AppSection(key: type, name: 'Android', mode: 'RELEASE');
+  }
+
+  /// 分区标识，用于筛选参数 type。
+  final String key;
+
+  /// 分区名称，用于界面展示。
+  final String name;
+
+  /// 分发方式：RELEASE 安装包应用 / WEB 网页作品。
+  final String mode;
+
+  /// 是否为网页作品分区。
+  bool get isWeb => mode == 'WEB';
+}
+
 /// 应用卡片数据。
 class AppSummary {
   /// 创建应用卡片。
@@ -87,6 +125,7 @@ class AppSummary {
     required this.name,
     required this.summary,
     required this.type,
+    required this.section,
     required this.category,
     required this.tags,
     required this.iconUrl,
@@ -102,12 +141,17 @@ class AppSummary {
   factory AppSummary.fromJson(Map<String, dynamic> json) {
     final version = json['currentVersion'];
     final developer = json['developer'];
+    final section = json['section'];
+    final type = json['type'] as String? ?? 'ANDROID';
     return AppSummary(
       id: json['id'] as String? ?? '',
       slug: json['slug'] as String? ?? '',
       name: json['name'] as String? ?? '',
       summary: json['summary'] as String? ?? '',
-      type: json['type'] as String? ?? 'ANDROID',
+      type: type,
+      section: section is Map<String, dynamic>
+          ? AppSection.fromJson(section)
+          : AppSection.fromType(type),
       category: json['category'] as String? ?? '',
       tags: (json['tags'] as List?)?.whereType<String>().toList(growable: false) ?? const [],
       iconUrl: json['iconUrl'] as String?,
@@ -134,8 +178,11 @@ class AppSummary {
   /// 一句话简介。
   final String summary;
 
-  /// 类型：ANDROID / WEB。
+  /// 类型标识，对应分区 key。
   final String type;
+
+  /// 所属分区信息。
+  final AppSection section;
 
   /// 分类。
   final String category;
@@ -164,8 +211,11 @@ class AppSummary {
   /// 当前版本摘要。
   final VersionSummary? currentVersion;
 
-  /// 是否为 Android 应用。
-  bool get isAndroid => type == 'ANDROID';
+  /// 是否为网页作品（按分区分发方式判断）。
+  bool get isWeb => section.isWeb;
+
+  /// 是否需要通过安装包发布（安装包应用分区）。
+  bool get isReleaseSection => !section.isWeb;
 }
 
 /// 单个可下载版本。

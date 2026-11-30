@@ -11,7 +11,7 @@ class AppRepository {
 
   /// 查询公开应用列表。
   ///
-  /// [type] 可取 ANDROID / WEB，[sort] 可取 recent / name / downloads。
+  /// [type] 取分区 key（由后台动态维护），[sort] 可取 recent / name / downloads。
   Future<List<AppSummary>> listApps({
     String? q,
     String? type,
@@ -38,6 +38,20 @@ class AppRepository {
     return items
         .whereType<Map<String, dynamic>>()
         .map(AppSummary.fromJson)
+        .toList(growable: false);
+  }
+
+  /// 查询公开应用的启用分区列表，供类型筛选与标签展示。
+  Future<List<AppSection>> listSections() async {
+    final data = await ApiClient.instance.getJson('/api/public/sections');
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('分区列表返回格式异常');
+    }
+    final items = data['items'];
+    if (items is! List) return const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(AppSection.fromJson)
         .toList(growable: false);
   }
 

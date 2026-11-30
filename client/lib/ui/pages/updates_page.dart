@@ -82,10 +82,11 @@ class _UpdatesPageState extends State<UpdatesPage> {
       }
 
       // 已安装的其他应用
-      final apps = await AppRepository.instance.listApps(type: 'ANDROID');
+      final apps = await AppRepository.instance.listApps();
       final candidates = apps
           .where(
             (app) =>
+                app.isReleaseSection &&
                 app.packageName != null &&
                 app.packageName!.isNotEmpty &&
                 app.packageName != info.packageName,

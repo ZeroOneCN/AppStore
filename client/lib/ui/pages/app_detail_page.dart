@@ -354,10 +354,10 @@ class _AppDetailPageState extends State<AppDetailPage> {
                 runSpacing: 6,
                 children: [
                   _Badge(
-                    text: app.isAndroid ? 'Android' : '网页',
-                    color: app.isAndroid
-                        ? const Color(0xFF059669)
-                        : const Color(0xFF0284C7),
+                    text: app.section.name,
+                    color: app.isWeb
+                        ? const Color(0xFF0284C7)
+                        : const Color(0xFF059669),
                   ),
                   _Badge(text: app.category, color: theme.colorScheme.primary),
                   if (app.pinned)
@@ -381,7 +381,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
               ),
               const SizedBox(height: 6),
               Text(
-                '更新于 ${formatDateTime(app.updatedAt)} · ${app.downloadCount} 次下载',
+                '更新于 ${formatDateTime(app.currentVersion?.publishedAt ?? app.updatedAt)} · ${app.downloadCount} 次下载',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -519,8 +519,28 @@ class _AppDetailPageState extends State<AppDetailPage> {
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
         ),
       ),
-      child: detail.app.isAndroid
-          ? (release == null
+      child: detail.app.isWeb
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '这是一个网页作品，点击下方按钮在浏览器中打开。',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: detail.webUrl == null
+                        ? null
+                        : () => _openWeb(detail.webUrl!),
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    label: const Text('打开作品'),
+                  ),
+                ),
+              ],
+            )
+          : (release == null
                 ? Text(
                     '暂无可下载版本，请等待管理员发布安装包。',
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -568,27 +588,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
                         ),
                       ),
                     ],
-                  ))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '这是一个网页作品，点击下方按钮在浏览器中打开。',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: detail.webUrl == null
-                        ? null
-                        : () => _openWeb(detail.webUrl!),
-                    icon: const Icon(Icons.open_in_new_rounded),
-                    label: const Text('打开作品'),
-                  ),
-                ),
-              ],
-            ),
+                  )),
     );
   }
 }
