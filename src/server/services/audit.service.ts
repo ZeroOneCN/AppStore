@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { logger } from "../infra/logger";
 import { lookupIpLocations } from "./ip-location.service";
@@ -122,21 +123,57 @@ export async function logAudit(
   }
 }
 
+/** 审计日志查询条件 */
+export interface AuditLogQuery {
+  /** 页码，从 1 开始 */
+  page?: number;
+  /** 每页条数 */
+  pageSize?: number;
+  /** 仅看某个操作者的记录（开发者为 `dev:用户名`） */
+  actor?: string;
+  /** 操作类型精确匹配，取值见 AUDIT_ACTION_LABEL 的键 */
+  action?: string;
+  /** 关键词，匹配对象、说明、操作者与来源 IP */
+  keyword?: string;
+  /** 起始时间（含） */
+  from?: Date;
+  /** 结束时间（含） */
+  to?: Date;
+}
+
 /**
- * 分页查询审计日志。
- * @param page 页码，从 1 开始
- * @param pageSize 每页条数
- * @param actor 可选的操作者过滤值，用于开发者只查看自己的记录
+ * 分页查询审计日志，支持按操作者、操作类型、关键词与时间范围筛选。
+ * @param query 查询条件
  * @returns 分页结果（时间倒序）
  */
-export async function listAuditLogs(
-  page = 1,
-  pageSize = 20,
-  actor?: string,
-): Promise<AuditLogPage> {
-  const safePage = Math.max(1, Math.floor(page));
-  const safeSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
-  const where = actor ? { actor } : undefined;
+export async function listAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogPage> {
+  const safePage = Math.max(1, Math.floor(query.page ?? 1));
+  const safeSize = Math.min(100, Math.max(1, Math.floor(query.pageSize ?? 20)));
+  const keyword = (query.keyword ?? "").trim();
+
+  const where: Prisma.AuditLogWhereInput = {
+    ...(query.actor ? { actor: query.actor } : {}),
+    ...(query.action ? { action: query.action } : {}),
+    ...(keyword
+      ? {
+          OR: [
+            { target: { contains: keyword } },
+            { detail: { contains: keyword } },
+            { actor: { contains: keyword } },
+            { ip: { contains: keyword } },
+          ],
+        }
+      : {}),
+    ...(query.from || query.to
+      ? {
+          createdAt: {
+            ...(query.from ? { gte: query.from } : {}),
+            ...(query.to ? { lte: query.to } : {}),
+          },
+        }
+      : {}),
+  };
+
   const total = await prisma.auditLog.count({ where });
   const totalPages = Math.max(1, Math.ceil(total / safeSize));
   const current = Math.min(safePage, totalPages);

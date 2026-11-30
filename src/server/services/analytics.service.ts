@@ -112,6 +112,8 @@ interface ResolvedRange {
 const PAGE_VIEW_DEDUPE_MS = 60_000;
 /** 安装上报去重窗口（毫秒） */
 const INSTALL_DEDUPE_MS = 5 * 60_000;
+/** 有设备标识时的安装去重窗口：覆盖客户端重试，又不吞掉真正的重新安装 */
+const INSTALL_DEVICE_DEDUPE_MS = 24 * 60 * 60_000;
 /** 允许的预设天数 */
 const PRESET_DAYS = [7, 30, 90, 365];
 /** 自定义范围最长时间（天） */
@@ -347,6 +349,8 @@ export async function recordInstall(input: {
   deviceModel?: string;
   osVersion?: string;
   channel?: string;
+  /** 客户端持久化的设备标识，用于精确去重与独立设备统计 */
+  deviceId?: string;
 }): Promise<boolean> {
   const app = await prisma.app.findFirst({
     where: { packageName: input.packageName, type: { in: await listApkSectionKeys() } },
@@ -360,8 +364,28 @@ export async function recordInstall(input: {
   });
 
   const ctx = buildContext(input.request, input.channel ?? "", null);
-  const key = `install:${ctx.ipHash}:${app.id}:${input.versionCode}:${input.installType}`;
-  if (isDuplicate(key, INSTALL_DEDUPE_MS)) return true;
+  const deviceId = (input.deviceId ?? "").trim().slice(0, 64);
+
+  if (deviceId) {
+    // 设备标识可用时按「设备 + 版本 + 类型」查库去重，跨进程与重启后依然有效，
+    // 也不会因为多名用户共享出口 IP 而互相吞掉上报
+    const duplicate = await prisma.analyticsEvent.findFirst({
+      where: {
+        type: "install",
+        appId: app.id,
+        versionCode: input.versionCode,
+        installType: input.installType,
+        visitorId: deviceId,
+        createdAt: { gte: new Date(Date.now() - INSTALL_DEVICE_DEDUPE_MS) },
+      },
+      select: { id: true },
+    });
+    if (duplicate) return true;
+  } else {
+    // 老客户端没有设备标识，退回短窗口 + IP + 机型指纹的进程内去重
+    const key = `install:${ctx.ipHash}:${app.id}:${input.versionCode}:${input.installType}:${(input.deviceModel ?? "").slice(0, 40)}:${(input.osVersion ?? "").slice(0, 24)}`;
+    if (isDuplicate(key, INSTALL_DEDUPE_MS)) return true;
+  }
 
   await insertEvent({
     type: "install",
@@ -371,7 +395,7 @@ export async function recordInstall(input: {
     channel: ctx.channel,
     ip: ctx.ip,
     ipHash: ctx.ipHash,
-    visitorId: ctx.visitorId,
+    visitorId: deviceId || ctx.visitorId,
     userAgent: ctx.userAgent,
     deviceModel: (input.deviceModel ?? "").slice(0, 120),
     osVersion: (input.osVersion ?? "").slice(0, 80),
@@ -616,6 +640,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       channel: true,
       refererHost: true,
       ip: true,
+      ipHash: true,
       visitorId: true,
       deviceModel: true,
       osVersion: true,
@@ -639,7 +664,10 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       if (point) point.installs += 1;
       if (event.installType === "update") updates += 1;
       else newInstalls += 1;
-      if (event.visitorId) deviceSet.add(event.visitorId);
+      // 有设备标识时按设备统计；老数据没有标识，退回「IP 哈希 + 机型」近似设备指纹
+      const deviceKey =
+        event.visitorId || `${event.ipHash}:${event.deviceModel || "unknown"}`;
+      if (deviceKey) deviceSet.add(deviceKey);
       const deviceName = event.deviceModel || "未知设备";
       const systemName = event.osVersion || "未知系统";
       deviceMap.set(deviceName, (deviceMap.get(deviceName) ?? 0) + 1);

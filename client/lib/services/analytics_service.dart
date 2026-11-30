@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,8 +21,32 @@ class AnalyticsService {
   /// 待上报队列的本地存储键。
   static const String _pendingKey = 'pending_install_reports';
 
+  /// 设备标识的本地存储键，服务端用它做安装去重与独立设备统计。
+  static const String _deviceIdKey = 'analytics.device_id';
+
   /// 设备信息缓存，避免每次上报都跨平台通道查询。
   Map<String, String>? _deviceInfoCache;
+
+  /// 设备标识缓存。
+  String? _deviceIdCache;
+
+  /// 读取或生成持久化设备标识，卸载重装前保持不变。
+  Future<String> _deviceId() async {
+    final cached = _deviceIdCache;
+    if (cached != null) return cached;
+
+    final prefs = await SharedPreferences.getInstance();
+    var stored = prefs.getString(_deviceIdKey);
+    if (stored == null || stored.isEmpty) {
+      final random = Random.secure();
+      stored = List<int>.generate(16, (_) => random.nextInt(256))
+          .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+          .join();
+      await prefs.setString(_deviceIdKey, stored);
+    }
+    _deviceIdCache = stored;
+    return stored;
+  }
 
   /// 读取设备型号与系统版本，原生不可用时回退到 dart:io 系统信息。
   Future<Map<String, String>> _deviceInfo() async {
@@ -148,6 +173,7 @@ class AnalyticsService {
           'deviceModel': device['deviceModel'],
           'osVersion': device['osVersion'],
           'channel': 'appstore-client',
+          'deviceId': await _deviceId(),
         },
       );
       return response.statusCode == 200;

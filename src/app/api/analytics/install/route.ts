@@ -9,7 +9,8 @@ import { enforceRateLimit } from "@/server/http/rate-limit";
  * @returns 成功或应用不存在的 JSON 结果
  */
 export async function POST(request: Request): Promise<Response> {
-  const limit = enforceRateLimit(`install:${clientIpFromRequest(request)}`, 30, 60_000);
+  // 同一出口 IP 可能对应大量设备（移动网络 NAT），阈值放宽避免正常上报被限流丢失
+  const limit = enforceRateLimit(`install:${clientIpFromRequest(request)}`, 120, 60_000);
   if (!limit.allowed) {
     return Response.json(
       { error: { code: "RATE_LIMITED", message: "上报过于频繁，请稍后再试" } },
@@ -35,6 +36,8 @@ export async function POST(request: Request): Promise<Response> {
     deviceModel?: unknown;
     osVersion?: unknown;
     channel?: unknown;
+    visitorId?: unknown;
+    deviceId?: unknown;
   };
 
   const packageName = normalizeShortText(data.packageName, 128);
@@ -62,6 +65,7 @@ export async function POST(request: Request): Promise<Response> {
     deviceModel: normalizeShortText(data.deviceModel, 120),
     osVersion: normalizeShortText(data.osVersion, 80),
     channel: normalizeShortText(data.channel, 64),
+    deviceId: normalizeShortText(data.deviceId ?? data.visitorId, 64),
   });
 
   if (!matched) {

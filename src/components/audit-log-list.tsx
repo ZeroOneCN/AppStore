@@ -9,6 +9,7 @@ import { AUDIT_ACTION_LABEL, type AuditEntry } from "@/server/services/audit.ser
  * @param props.page 当前页码
  * @param props.totalPages 总页数
  * @param props.basePath 分页链接的基础路径
+ * @param props.query 需要随分页保留的筛选查询串（不含 page）
  * @param props.compactActor 是否去掉 `dev:` 前缀，仅展示账号名称
  * @returns 日志列表
  */
@@ -17,14 +18,25 @@ export function AuditLogList({
   page,
   totalPages,
   basePath,
+  query = "",
   compactActor = false,
 }: {
   items: AuditEntry[];
   page: number;
   totalPages: number;
   basePath: string;
+  query?: string;
   compactActor?: boolean;
 }) {
+  /**
+   * 拼接分页链接，保留当前筛选条件。
+   * @param target 目标页码
+   * @returns 完整链接
+   */
+  function pageHref(target: number): string {
+    const search = query ? `${query}&page=${target}` : `page=${target}`;
+    return `${basePath}?${search}`;
+  }
   /**
    * 格式化操作者展示文本。
    * @param actor 日志中的操作者
@@ -117,7 +129,7 @@ export function AuditLogList({
         </span>
         <div className="flex items-center gap-2">
           {page > 1 ? (
-            <Link href={`${basePath}?page=${page - 1}`} className="btn-secondary btn-sm">
+            <Link href={pageHref(page - 1)} className="btn-secondary btn-sm">
               上一页
             </Link>
           ) : (
@@ -126,7 +138,7 @@ export function AuditLogList({
             </span>
           )}
           {page < totalPages ? (
-            <Link href={`${basePath}?page=${page + 1}`} className="btn-secondary btn-sm">
+            <Link href={pageHref(page + 1)} className="btn-secondary btn-sm">
               下一页
             </Link>
           ) : (
