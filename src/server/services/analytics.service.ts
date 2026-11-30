@@ -251,6 +251,7 @@ async function insertEvent(data: {
   type: AnalyticsEventType;
   appId?: string | null;
   releaseId?: string | null;
+  bytes?: number;
   path?: string;
   channel?: string;
   refererHost?: string;
@@ -306,13 +307,14 @@ export async function recordPageView(input: {
 
 /**
  * 记录一次安装包下载事件。
- * @param input 应用、版本与请求
+ * @param input 应用、版本、传输字节数与请求
  * @returns 无
  */
 export async function recordDownload(input: {
   request: Request;
   appId: string;
   releaseId: string;
+  bytes?: number;
   referer?: string | null;
 }): Promise<void> {
   const ctx = buildContext(input.request, "", input.referer ?? null);
@@ -320,6 +322,7 @@ export async function recordDownload(input: {
     type: "download",
     appId: input.appId,
     releaseId: input.releaseId,
+    bytes: Math.max(0, Math.round(input.bytes ?? 0)),
     path: new URL(input.request.url).pathname.slice(0, 200),
     channel: ctx.channel,
     refererHost: ctx.refererHost,
