@@ -6,6 +6,7 @@ import '../../core/app_sort.dart';
 import '../../core/design.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
+import '../../services/installed_apps_service.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/feature_carousel.dart';
@@ -87,6 +88,10 @@ class _HomePageState extends State<HomePage> {
           _sectionKey = null;
         }
       });
+      // 同步本机安装状态，已安装应用的按钮显示「打开」
+      InstalledAppsService.instance.refreshFrom(
+        apps.map((app) => app.packageName),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {

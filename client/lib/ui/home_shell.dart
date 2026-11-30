@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/update_repository.dart';
+import '../services/installed_apps_service.dart';
 import '../services/update_scanner.dart';
 import 'pages/category_page.dart';
 import 'pages/download_install_page.dart';
@@ -44,6 +45,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // 回到前台时重新扫描，安装完新版本后角标与更新列表同步刷新
     if (state == AppLifecycleState.resumed) {
       _refreshUpdates(promptSelf: true);
+      // 安装完成或从其他应用返回时重新检测本机安装状态
+      InstalledAppsService.instance.refreshLast();
     }
   }
 

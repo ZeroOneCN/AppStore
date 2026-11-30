@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
+import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
 
@@ -65,12 +66,23 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
     });
   }
 
-  /// 直接在卡片内发起安装，避免先跳详情多一步。
-  Future<void> _install(AppSummary app) async {
+  /// 卡片按钮：已安装应用直接打开，未安装进入下载页，网页作品打开链接。
+  Future<void> _handleAction(AppSummary app) async {
     if (_installing != null) return;
+    final packageName = app.packageName;
+
+    if (packageName != null &&
+        packageName.isNotEmpty &&
+        InstalledAppsService.instance.isInstalled(packageName)) {
+      final opened = await InstalledAppsService.instance.launch(packageName);
+      if (!opened && mounted) openAppDetail(context, app);
+      return;
+    }
+
     setState(() => _installing = app.slug);
     try {
       await installApp(context, app);
+      await InstalledAppsService.instance.markInstalled(app.packageName);
     } finally {
       if (mounted) setState(() => _installing = null);
     }
@@ -98,7 +110,7 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
                 child: _FeatureCard(
                   app: app,
                   busy: _installing == app.slug,
-                  onInstall: () => _install(app),
+                  onAction: () => _handleAction(app),
                   onTap: () => openAppDetail(context, app),
                 ),
               );
@@ -145,13 +157,13 @@ class _FeatureCard extends StatelessWidget {
   const _FeatureCard({
     required this.app,
     required this.busy,
-    required this.onInstall,
+    required this.onAction,
     required this.onTap,
   });
 
   final AppSummary app;
   final bool busy;
-  final VoidCallback onInstall;
+  final VoidCallback onAction;
   final VoidCallback onTap;
 
   @override
@@ -283,10 +295,20 @@ class _FeatureCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    _InstallPill(
-                      busy: busy,
-                      isWeb: app.isWeb,
-                      onPressed: onInstall,
+                    ValueListenableBuilder<Set<String>>(
+                      valueListenable: InstalledAppsService.instance.packages,
+                      builder: (context, installedPackages, _) {
+                        final packageName = app.packageName;
+                        final installed =
+                            packageName != null &&
+                            packageName.isNotEmpty &&
+                            installedPackages.contains(packageName);
+                        return _InstallPill(
+                          busy: busy,
+                          label: (installed || app.isWeb) ? '打开' : '安装',
+                          onPressed: onAction,
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -303,12 +325,12 @@ class _FeatureCard extends StatelessWidget {
 class _InstallPill extends StatelessWidget {
   const _InstallPill({
     required this.busy,
-    required this.isWeb,
+    required this.label,
     required this.onPressed,
   });
 
   final bool busy;
-  final bool isWeb;
+  final String label;
   final VoidCallback onPressed;
 
   @override
@@ -341,7 +363,7 @@ class _InstallPill extends StatelessWidget {
                   color: Colors.white,
                 ),
               )
-            : Text(isWeb ? '打开' : '安装'),
+            : Text(label),
       ),
     );
   }

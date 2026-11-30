@@ -4,6 +4,7 @@ import '../core/api_exception.dart';
 import '../data/app_repository.dart';
 import '../data/models.dart';
 import '../services/install_service.dart';
+import '../services/installed_apps_service.dart';
 import 'pages/app_detail_page.dart';
 import 'pages/download_install_page.dart';
 
@@ -62,6 +63,10 @@ Future<void> installApp(BuildContext context, AppSummary app) async {
           },
         ),
       ),
+    );
+    // 安装页返回后确认是否已安装，让列表按钮立即切换为「打开」
+    await InstalledAppsService.instance.markInstalled(
+      detail.packageName ?? app.packageName,
     );
   } on ApiException catch (error) {
     messenger.showSnackBar(SnackBar(content: Text(error.message)));
