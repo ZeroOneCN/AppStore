@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
+import '../../core/app_sort.dart';
+import '../../core/design.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
-import '../widgets/app_grid_item.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/feature_carousel.dart';
 import '../widgets/section_header.dart';
-import '../widgets/sort_menu.dart';
+import '../widgets/store_dropdown.dart';
 import '../widgets/state_views.dart';
 import 'search_page.dart';
 
@@ -101,48 +102,20 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// 按当前排序方式返回新列表：最近更新、下载最多、名称排序。
-  List<AppSummary> _sorted(Iterable<AppSummary> source) {
-    final list = List<AppSummary>.from(source);
-    switch (_sort) {
-      case 'downloads':
-        list.sort((a, b) => b.downloadCount.compareTo(a.downloadCount));
-      case 'name':
-        list.sort((a, b) => a.name.compareTo(b.name));
-      default:
-        list.sort((a, b) => _publishedAt(b).compareTo(_publishedAt(a)));
-    }
-    return list;
-  }
-
-  /// 取版本发布时间，缺失时回退到应用更新时间。
-  String _publishedAt(AppSummary app) {
-    final published = app.currentVersion?.publishedAt;
-    if (published != null && published.isNotEmpty) return published;
-    return app.updatedAt ?? '';
-  }
-
   /// 轮播数据：置顶应用优先，其余按下载量补齐，最多 4 张。
   List<AppSummary> get _featured {
-    final pinned = _sorted(_apps.where((app) => app.pinned));
-    final rest = _sorted(_apps.where((app) => !app.pinned));
+    final sorted = sortApps(_apps, 'downloads');
+    final pinned = sorted.where((app) => app.pinned);
+    final rest = sorted.where((app) => !app.pinned);
     return [...pinned, ...rest].take(4).toList(growable: false);
   }
 
-  /// 精品推荐：置顶优先，其余按下载量排序，最多 9 个。
-  List<AppSummary> get _curated {
-    final pinned = _sorted(_apps.where((app) => app.pinned));
-    final rest = List<AppSummary>.from(_apps.where((app) => !app.pinned))
-      ..sort((a, b) => b.downloadCount.compareTo(a.downloadCount));
-    return [...pinned, ...rest].take(9).toList(growable: false);
-  }
+  /// 精品推荐：统一按卡片排序（置顶优先，其余按下载量）。
+  List<AppSummary> get _curated => sortApps(_apps, 'downloads');
 
-  /// 热门榜单：按下载量取前 5 个应用。
-  List<AppSummary> get _hottest {
-    final list = List<AppSummary>.from(_apps)
-      ..sort((a, b) => b.downloadCount.compareTo(a.downloadCount));
-    return list.take(5).toList(growable: false);
-  }
+  /// 热门榜单：按下载量取前 5 个应用，置顶仍在最前。
+  List<AppSummary> get _hottest =>
+      sortApps(_apps, 'downloads').take(5).toList(growable: false);
 
   /// 打开搜索页。
   void _openSearch() {
@@ -170,33 +143,33 @@ class _HomePageState extends State<HomePage> {
 
   /// 顶部栏：品牌标志、搜索入口与刷新按钮。
   Widget _buildTopBar() {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+      padding: const EdgeInsets.fromLTRB(16, 6, 8, 2),
       child: Row(
         children: [
           const BrandMark(size: 26),
           const SizedBox(width: 8),
           Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppRadius.pearl),
               onTap: _openSearch,
               child: Container(
-                height: 37,
+                height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.45),
-                  ),
+                  color: theme.brightness == Brightness.dark
+                      ? const Color(0xFF1C1C1E)
+                      : AppColors.parchment,
+                  borderRadius: BorderRadius.circular(AppRadius.pearl),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.search_rounded,
-                      size: 18,
+                      size: 17,
                       color: scheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 6),
@@ -206,7 +179,8 @@ class _HomePageState extends State<HomePage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
+                          letterSpacing: -0.1,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
@@ -218,7 +192,7 @@ class _HomePageState extends State<HomePage> {
           ),
           IconButton(
             onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(Icons.refresh_rounded, size: 20),
             tooltip: '刷新',
             visualDensity: VisualDensity.compact,
           ),
@@ -227,7 +201,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// 分区标签：推荐 + 后台维护的分区。
+  /// 分区标签：推荐 + 后台维护的分区，选中态平滑过渡。
   Widget _buildSectionTabs() {
     final scheme = Theme.of(context).colorScheme;
     final items = <({String? key, String label})>[
@@ -236,38 +210,43 @@ class _HomePageState extends State<HomePage> {
     ];
 
     return SizedBox(
-      height: 42,
+      height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: items.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 18),
+        separatorBuilder: (context, index) => const SizedBox(width: 20),
         itemBuilder: (context, index) {
           final item = items[index];
           final selected = _sectionKey == item.key;
           return InkWell(
-            onTap: () => setState(() => _sectionKey = item.key),
+            onTap: () {
+              if (selected) return;
+              setState(() => _sectionKey = item.key);
+            },
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  item.label,
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
                   style: TextStyle(
-                    fontSize: selected ? 15.5 : 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected
-                        ? scheme.onSurface
-                        : scheme.onSurfaceVariant,
+                    fontSize: selected ? 16 : 14.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    letterSpacing: selected ? -0.3 : -0.1,
+                    color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
                   ),
+                  child: Text(item.label),
                 ),
                 const SizedBox(height: 5),
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: selected ? 16 : 0,
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  width: selected ? 18 : 0,
                   height: 3,
                   decoration: BoxDecoration(
                     color: scheme.primary,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),
               ],
@@ -305,9 +284,31 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: _sectionKey == null ? _buildRecommend() : _buildSectionList(),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.015),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: _sectionKey == null
+          ? RefreshIndicator(
+              key: const ValueKey('recommend'),
+              onRefresh: _load,
+              child: _buildRecommend(),
+            )
+          : RefreshIndicator(
+              key: ValueKey('section-$_sectionKey'),
+              onRefresh: _load,
+              child: _buildSectionList(),
+            ),
     );
   }
 
@@ -316,7 +317,7 @@ class _HomePageState extends State<HomePage> {
     final featured = _featured;
     final curated = _curated;
     final hottest = _hottest;
-    final latest = _sorted(_apps);
+    final latest = sortApps(_apps, 'recent');
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -324,28 +325,20 @@ class _HomePageState extends State<HomePage> {
       children: [
         if (featured.isNotEmpty) ...[
           FeatureCarousel(apps: featured),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
         ],
         _buildQuickEntries(),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
         SectionHeader(
           title: '精品推荐',
-          subtitle: '共 ${curated.length} 款精选作品',
+          subtitle: '${curated.length} 款 · 置顶优先',
         ),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          mainAxisSpacing: 2,
-          crossAxisSpacing: 2,
-          childAspectRatio: 0.78,
-          children: [
-            for (final app in curated) AppGridItem(app: app),
-          ],
-        ),
+        for (var i = 0; i < curated.length; i++) ...[
+          AppTile(app: curated[i]),
+          if (i != curated.length - 1) const SizedBox(height: 8),
+        ],
         if (hottest.isNotEmpty) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           SectionHeader(
             title: '热门榜单',
             subtitle: '按累计下载量排序',
@@ -364,10 +357,10 @@ class _HomePageState extends State<HomePage> {
             if (i != hottest.length - 1) const SizedBox(height: 8),
           ],
         ],
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
         SectionHeader(
           title: '最近更新',
-          subtitle: '共 ${latest.length} 款 · 按发布时间排序',
+          subtitle: '共 ${latest.length} 款 · 置顶优先',
         ),
         for (var i = 0; i < latest.length; i++) ...[
           AppTile(app: latest[i]),
@@ -389,17 +382,16 @@ class _HomePageState extends State<HomePage> {
 
   /// 金刚区：排行榜、分类、更新与网页作品的快捷入口。
   Widget _buildQuickEntries() {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final webSections = _sections.where((item) => item.isWeb).toList();
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
+          color: scheme.outlineVariant.withValues(alpha: 0.9),
         ),
       ),
       child: Row(
@@ -445,12 +437,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// 分区列表：分区内应用按当前排序展示。
+  /// 分区列表：分区内应用按当前排序展示，置顶始终在最前。
   Widget _buildSectionList() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final apps = _sorted(
+    final apps = sortApps(
       _apps.where((app) => app.section.key == _sectionKey),
+      _sort,
     );
     var name = '全部应用';
     for (final item in _sections) {
@@ -468,10 +461,7 @@ class _HomePageState extends State<HomePage> {
           children: [
             Text(
               name,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
+              style: theme.textTheme.titleLarge?.copyWith(fontSize: 20),
             ),
             const SizedBox(width: 8),
             Text(
@@ -481,9 +471,15 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             const Spacer(),
-            SortMenu(
+            StoreDropdown<String>(
               value: _sort,
+              options: [
+                for (final option in appSortOptions)
+                  StoreDropdownOption(value: option.key, label: option.label),
+              ],
               onChanged: (value) => setState(() => _sort = value),
+              icon: Icons.swap_vert_rounded,
+              tooltip: '排序方式',
             ),
           ],
         ),
@@ -516,7 +512,7 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// 金刚区单项：圆角浅色图标 + 文案。
+/// 金刚区单项：浅色圆角图标 + 文案。
 class _QuickEntry extends StatelessWidget {
   const _QuickEntry({
     required this.icon,
@@ -537,7 +533,7 @@ class _QuickEntry extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -545,18 +541,19 @@ class _QuickEntry extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(14),
+                color: scheme.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(icon, size: 21, color: scheme.primary),
+              child: Icon(icon, size: 20, color: scheme.primary),
             ),
             const SizedBox(height: 6),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
+              style: TextStyle(
                 fontSize: 11.5,
+                letterSpacing: -0.06,
                 color: scheme.onSurfaceVariant,
               ),
             ),

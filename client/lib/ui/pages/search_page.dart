@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_sort.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../widgets/app_tile.dart';
@@ -121,7 +122,8 @@ class _SearchPageState extends State<SearchPage> {
       final apps = await AppRepository.instance.listApps(q: keyword);
       if (!mounted) return;
       setState(() {
-        _results = apps;
+        // 保持服务端相关度顺序，仅把置顶应用提到最前
+        _results = pinnedFirst(apps);
         _loading = false;
       });
     } on ApiException catch (error) {

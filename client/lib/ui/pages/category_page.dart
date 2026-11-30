@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/app_sort.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/section_header.dart';
-import '../widgets/sort_menu.dart';
 import '../widgets/state_views.dart';
+import '../widgets/store_dropdown.dart';
 
 /// 分类页：按分区与应用分类两个维度浏览全部作品。
 class CategoryPage extends StatefulWidget {
@@ -425,7 +426,8 @@ class _CategoryAppsPageState extends State<CategoryAppsPage> {
       );
       if (!mounted) return;
       setState(() {
-        _apps = apps;
+        // 服务端已按排序键返回，这里再统一置顶前置
+        _apps = pinnedFirst(apps);
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -485,12 +487,18 @@ class _CategoryAppsPageState extends State<CategoryAppsPage> {
                 ),
               ),
               const Spacer(),
-              SortMenu(
+              StoreDropdown<String>(
                 value: _sort,
+                options: [
+                  for (final option in appSortOptions)
+                    StoreDropdownOption(value: option.key, label: option.label),
+                ],
                 onChanged: (value) {
                   setState(() => _sort = value);
                   _load();
                 },
+                icon: Icons.swap_vert_rounded,
+                tooltip: '排序方式',
               ),
             ],
           ),

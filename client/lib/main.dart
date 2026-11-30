@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_config.dart';
+import 'core/design.dart';
 import 'services/analytics_service.dart';
 import 'ui/home_shell.dart';
 
@@ -27,34 +28,34 @@ Future<void> main() async {
   runApp(const AppStoreApp());
 }
 
-/// 品牌主色，与新 LOGO 保持一致。
-const Color _brand = Color(0xFF1E51EE);
-
-/// 构建 Apple 风格主题：系统字体、克制阴影、大圆角与品牌蓝。
+/// 构建 Apple 风格主题：单一交互蓝、米白画布、发丝线卡片与胶囊按钮。
 ///
 /// [brightness] 为浅色或深色模式，返回对应配色。
 ThemeData _buildTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
-  // fromSeed 会按色调映射出偏灰的主色，这里显式覆盖，保证与 LOGO 完全一致
   final scheme = ColorScheme.fromSeed(
-    seedColor: _brand,
+    seedColor: AppColors.primary,
     brightness: brightness,
   ).copyWith(
-    primary: isDark ? const Color(0xFF8FA9FF) : _brand,
-    onPrimary: isDark ? const Color(0xFF00174F) : Colors.white,
-    primaryContainer: isDark ? const Color(0xFF1A3AA8) : const Color(0xFFDCE5FF),
-    onPrimaryContainer: isDark ? const Color(0xFFDCE5FF) : const Color(0xFF0B2470),
+    primary: isDark ? AppColors.primaryOnDark : AppColors.primary,
+    onPrimary: isDark ? const Color(0xFF001428) : Colors.white,
+    secondary: isDark ? AppColors.primaryOnDark : AppColors.primary,
+    onSurface: isDark ? const Color(0xFFF5F5F7) : AppColors.ink,
+    surface: isDark ? const Color(0xFF1C1C1E) : AppColors.canvas,
+    outline: isDark ? const Color(0xFF8E8E93) : AppColors.inkMuted,
+    outlineVariant: isDark ? Colors.white24 : AppColors.hairline,
   );
-  final surface = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+
+  final surface = isDark ? const Color(0xFF1C1C1E) : AppColors.canvas;
   final hairline = isDark
-      ? Colors.white.withValues(alpha: 0.09)
-      : Colors.black.withValues(alpha: 0.06);
+      ? Colors.white.withValues(alpha: 0.12)
+      : AppColors.hairline;
 
   final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F7),
+    scaffoldBackgroundColor: isDark ? Colors.black : AppColors.parchment,
   );
 
   final textTheme = base.textTheme.apply(
@@ -64,14 +65,42 @@ ThemeData _buildTheme(Brightness brightness) {
 
   return base.copyWith(
     textTheme: textTheme.copyWith(
+      displaySmall: textTheme.displaySmall?.copyWith(
+        fontSize: 32,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.6,
+        height: 1.1,
+      ),
       headlineSmall: textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.4,
+        fontSize: 26,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.5,
+        height: 1.15,
       ),
       titleLarge: textTheme.titleLarge?.copyWith(
+        fontSize: 21,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.36,
+      ),
+      titleMedium: textTheme.titleMedium?.copyWith(
+        fontSize: 17,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
       ),
+      titleSmall: textTheme.titleSmall?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.16,
+      ),
+      bodyLarge: textTheme.bodyLarge?.copyWith(fontSize: 16, height: 1.47),
+      bodyMedium: textTheme.bodyMedium?.copyWith(fontSize: 15, height: 1.47),
+      bodySmall: textTheme.bodySmall?.copyWith(fontSize: 13, height: 1.4),
+      labelLarge: textTheme.labelLarge?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+      ),
+      labelMedium: textTheme.labelMedium?.copyWith(fontSize: 13),
+      labelSmall: textTheme.labelSmall?.copyWith(fontSize: 11),
     ),
     appBarTheme: AppBarThemeData(
       backgroundColor: Colors.transparent,
@@ -79,32 +108,34 @@ ThemeData _buildTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleSpacing: 16,
-      titleTextStyle: textTheme.titleLarge?.copyWith(fontSize: 20),
-      iconTheme: IconThemeData(color: scheme.onSurface, size: 22),
-      // 状态栏透明，图标颜色跟随主题：浅色用深色图标，深色用浅色图标
-      systemOverlayStyle: (isDark
-              ? SystemUiOverlayStyle.light
-              : SystemUiOverlayStyle.dark)
-          .copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
+      titleSpacing: 20,
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.32,
       ),
+      iconTheme: IconThemeData(color: scheme.onSurface, size: 21),
+      // 状态栏透明，图标颜色跟随主题：浅色用深色图标，深色用浅色图标
+      systemOverlayStyle:
+          (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: Colors.transparent,
+                systemNavigationBarIconBrightness: isDark
+                    ? Brightness.light
+                    : Brightness.dark,
+              ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: isDark
-          ? const Color(0xFF0B0B0C)
-          : Colors.white.withValues(alpha: 0.94),
+      backgroundColor: isDark ? const Color(0xFF0B0B0C) : AppColors.canvas,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       height: 64,
-      indicatorColor: scheme.primary.withValues(alpha: 0.12),
+      indicatorColor: Colors.transparent,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          size: 24,
+          size: 23,
           color: states.contains(WidgetState.selected)
               ? scheme.primary
               : scheme.onSurfaceVariant,
@@ -112,10 +143,11 @@ ThemeData _buildTheme(Brightness brightness) {
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
-          fontSize: 11,
+          fontSize: 10.5,
+          letterSpacing: -0.02,
           fontWeight: states.contains(WidgetState.selected)
               ? FontWeight.w600
-              : FontWeight.w500,
+              : FontWeight.w400,
           color: states.contains(WidgetState.selected)
               ? scheme.primary
               : scheme.onSurfaceVariant,
@@ -128,7 +160,7 @@ ThemeData _buildTheme(Brightness brightness) {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         side: BorderSide(color: hairline),
       ),
     ),
@@ -137,74 +169,84 @@ ThemeData _buildTheme(Brightness brightness) {
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
         elevation: 0,
-        minimumSize: const Size(0, 46),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          letterSpacing: -0.16,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: scheme.onSurface,
-        minimumSize: const Size(0, 46),
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        side: BorderSide(color: hairline),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+        foregroundColor: scheme.primary,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        side: BorderSide(color: scheme.primary, width: 1),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          letterSpacing: -0.16,
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: scheme.primary),
+      style: TextButton.styleFrom(
+        foregroundColor: scheme.primary,
+        textStyle: const TextStyle(fontSize: 14, letterSpacing: -0.12),
+      ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+      fillColor: isDark ? const Color(0xFF1C1C1E) : AppColors.parchment,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       hintStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
       prefixIconColor: scheme.onSurfaceVariant,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: hairline),
+        borderRadius: BorderRadius.circular(AppRadius.pearl),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: hairline),
+        borderRadius: BorderRadius.circular(AppRadius.pearl),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: scheme.primary.withValues(alpha: 0.55),
-          width: 1.4,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.pearl),
+        borderSide: BorderSide(color: scheme.primary, width: 1.5),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: isDark
           ? Colors.white.withValues(alpha: 0.08)
-          : Colors.black.withValues(alpha: 0.04),
+          : AppColors.parchment,
       selectedColor: scheme.primary,
       side: BorderSide.none,
       shape: const StadiumBorder(),
       showCheckmark: false,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       labelStyle: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
       titleTextStyle: textTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w600,
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: isDark
-          ? const Color(0xFF2C2C2E)
-          : const Color(0xFF1D1D1F),
+      backgroundColor: isDark ? const Color(0xFF2C2C2E) : AppColors.ink,
       contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.pearl),
+      ),
     ),
     dividerTheme: DividerThemeData(color: hairline, thickness: 1, space: 1),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
