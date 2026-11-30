@@ -48,11 +48,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Android 签名与密钥文件（禁止提交）
+# Android 签名与密钥文件（禁止提交，改为本地/CI 注入）
 *.jks
 *.keystore
 client/android/key.properties
-
-# 固定发布签名随仓库分发（客户端 release 构建依赖），显式放行
-!client/android/key.properties
-!client/android/app/*.jks
