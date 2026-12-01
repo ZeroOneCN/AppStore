@@ -123,12 +123,13 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
           ))}
         </div>
 
-        {canGoPrev ? (
+        {pageCount > 1 ? (
           <button
             type="button"
             onClick={() => turnPage(-1)}
+            disabled={!canGoPrev}
             aria-label="上一组截图"
-            className="absolute top-1/2 left-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink transition hover:bg-white"
+            className="absolute top-1/2 left-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white/90"
           >
             <svg
               viewBox="0 0 24 24"
@@ -145,12 +146,13 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
           </button>
         ) : null}
 
-        {canGoNext ? (
+        {pageCount > 1 ? (
           <button
             type="button"
             onClick={() => turnPage(1)}
+            disabled={!canGoNext}
             aria-label="下一组截图"
-            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink transition hover:bg-white"
+            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white/90"
           >
             <svg
               viewBox="0 0 24 24"
