@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { checkApkFile } from "@/lib/apk-file";
 import { formatBytes } from "@/lib/format";
 import { HelpTip } from "./help-tip";
@@ -93,6 +93,48 @@ export function PublishWizard({
   const bodyRef = useRef<HTMLDivElement | null>(null);
   /** 发布完成面板：成功后拉回视野，避免停留在页面底部的空白区 */
   const successRef = useRef<HTMLDivElement | null>(null);
+  /** 图标单行轨道：横向滚动，两端按是否还有内容显示遮罩与箭头 */
+  const iconTrackRef = useRef<HTMLDivElement | null>(null);
+  const [iconEdge, setIconEdge] = useState({ left: false, right: false });
+
+  /**
+   * 重新判断图标轨道两端是否还有未展示的图标。
+   * @returns 无
+   */
+  const measureIcons = useCallback(() => {
+    const track = iconTrackRef.current;
+    if (!track) return;
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    setIconEdge({
+      left: track.scrollLeft > 2,
+      right: maxScroll - track.scrollLeft > 2,
+    });
+  }, []);
+
+  /**
+   * 图标轨道向左或向右翻一屏（到头即停，不循环）。
+   * @param direction -1 向左，1 向右
+   * @returns 无
+   */
+  function scrollIcons(direction: -1 | 1): void {
+    const track = iconTrackRef.current;
+    if (!track) return;
+    track.scrollTo({
+      left: track.scrollLeft + Math.round(track.clientWidth * 0.8) * direction,
+      behavior: "smooth",
+    });
+  }
+
+  // 图标轨道在第二步才挂载，进入该步或图标数量变化时重新测量两端状态
+  useEffect(() => {
+    if (step !== 2) return;
+    measureIcons();
+    const track = iconTrackRef.current;
+    if (!track || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measureIcons);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [measureIcons, step, staged?.icons.length, appIconUrl]);
 
   useEffect(() => {
     if (success) {
@@ -429,49 +471,113 @@ export function PublishWizard({
                   {appIconUrl ? staged.icons.length + 1 : staged.icons.length} 个可选
                 </span>
               </p>
-              {/* 单行横向滚动：图标再多也不撑高页面，避免为选图来回滚动 */}
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                {appIconUrl ? (
-                  <label
-                    className={`flex w-[74px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] border p-1.5 text-center transition ${
-                      iconId === ""
-                        ? "border-brand bg-brand-soft"
-                        : "border-hairline hover:bg-parchment"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="wizard-icon"
-                      checked={iconId === ""}
-                      onChange={() => setIconId("")}
-                      className="sr-only"
+              {/* 单行横向滚动：图标再多也不撑高页面，两端给遮罩与箭头提示还有内容 */}
+              <div className="relative">
+                <div
+                  ref={iconTrackRef}
+                  onScroll={measureIcons}
+                  className="no-scrollbar flex scroll-smooth gap-2 overflow-x-auto pb-1"
+                >
+                  {appIconUrl ? (
+                    <label
+                      className={`flex w-[84px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] border p-1.5 text-center transition ${
+                        iconId === ""
+                          ? "border-brand bg-brand-soft"
+                          : "border-hairline hover:bg-parchment"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="wizard-icon"
+                        checked={iconId === ""}
+                        onChange={() => setIconId("")}
+                        className="sr-only"
+                      />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={appIconUrl} alt="当前图标" className="size-12 rounded-[10px] object-cover" />
+                      <span className="w-full truncate text-[10px] text-ink-muted">保留当前图标</span>
+                    </label>
+                  ) : null}
+                  {staged.icons.map((icon) => (
+                    <label
+                      key={icon.id}
+                      className={`flex w-[84px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] border p-1.5 text-center transition ${
+                        iconId === icon.id
+                          ? "border-brand bg-brand-soft"
+                          : "border-hairline hover:bg-parchment"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="wizard-icon"
+                        checked={iconId === icon.id}
+                        onChange={() => setIconId(icon.id)}
+                        className="sr-only"
+                      />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={icon.dataUrl} alt={icon.label} className="size-12 rounded-[10px] object-cover" />
+                      <span className="w-full truncate text-[10px] text-ink-muted">{icon.label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                {iconEdge.left ? (
+                  <>
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-y-0 left-0 w-9 bg-gradient-to-r from-white via-white/80 to-transparent"
                     />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={appIconUrl} alt="当前图标" className="size-11 rounded-[10px] object-cover" />
-                    <span className="w-full truncate text-[10px] text-ink-muted">保留当前图标</span>
-                  </label>
+                    <button
+                      type="button"
+                      onClick={() => scrollIcons(-1)}
+                      aria-label="向左查看更多图标"
+                      title="向左"
+                      className="absolute top-1/2 left-0.5 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/95 text-ink shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition hover:bg-white active:scale-95"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="size-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        <path d="m15 6-6 6 6 6" />
+                      </svg>
+                    </button>
+                  </>
                 ) : null}
-                {staged.icons.map((icon) => (
-                  <label
-                    key={icon.id}
-                    className={`flex w-[74px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] border p-1.5 text-center transition ${
-                      iconId === icon.id
-                        ? "border-brand bg-brand-soft"
-                        : "border-hairline hover:bg-parchment"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="wizard-icon"
-                      checked={iconId === icon.id}
-                      onChange={() => setIconId(icon.id)}
-                      className="sr-only"
+
+                {iconEdge.right ? (
+                  <>
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-white via-white/80 to-transparent"
                     />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={icon.dataUrl} alt={icon.label} className="size-11 rounded-[10px] object-cover" />
-                    <span className="w-full truncate text-[10px] text-ink-muted">{icon.label}</span>
-                  </label>
-                ))}
+                    <button
+                      type="button"
+                      onClick={() => scrollIcons(1)}
+                      aria-label="向右查看更多图标"
+                      title="向右"
+                      className="absolute top-1/2 right-0.5 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/95 text-ink shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition hover:bg-white active:scale-95"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="size-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </button>
+                  </>
+                ) : null}
               </div>
               {staged.icons.length === 0 ? (
                 <p className="mt-2 text-xs text-ink-muted">
