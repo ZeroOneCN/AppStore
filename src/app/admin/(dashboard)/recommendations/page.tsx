@@ -17,16 +17,20 @@ async function RecommendationContent() {
   await requireAdminPage("/admin/recommendations");
 
   const [lists, options] = await Promise.all([getRankingBoard(), listRecommendationOptions()]);
+  // 编辑精选仅用于客户端 App，Web 不展示也不在后台提供配置入口
+  const webLists = lists.filter((list) => list.key !== "EDITOR");
+  const featuredCount = webLists.find((list) => list.key === "FEATURED")?.count ?? 6;
+  const hotCount = webLists.find((list) => list.key === "HOT")?.count ?? 10;
 
   return (
     <div className="w-full">
       <PageHeader
         title="推荐位管理"
-        description="精品推荐、热门榜单与编辑精选分别配置，支持人工干预排序，留空位置按算法补齐"
+        description="精品推荐与热门榜单分别配置，支持人工干预排序，留空位置按算法补齐"
       />
 
       <RecommendationManager
-        initialLists={lists.map((list) => ({
+        initialLists={webLists.map((list) => ({
           key: list.key,
           title: list.title,
           description: list.description,
@@ -45,7 +49,7 @@ async function RecommendationContent() {
       />
 
       <div className="mt-4 space-y-1 text-[11px] leading-5 text-ink-muted">
-        <p>· 精品推荐对应 APP 首页轮播，共 6 位；热门榜单共 10 位，按下载量兜底；编辑精选共 6 位。</p>
+        <p>· 精品推荐对应 APP 首页轮播，共 {featuredCount} 位；热门榜单共 {hotCount} 位，按下载量兜底。</p>
         <p>· 同一榜单内同一应用只能占一个位置，跨榜单可以重复出现。</p>
         <p>· 保存推荐位只写榜单序号，不会改动应用的上传与更新时间，应用管理排序保持不变。</p>
         <p>· 仅公开应用可入榜；私有应用不会出现在 APP 与公开接口中。</p>
