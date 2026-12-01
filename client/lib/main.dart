@@ -25,6 +25,8 @@ Future<void> main() async {
   await AppConfig.instance.load();
   // 后台确认上次拉起安装的应用是否已安装完成并上报统计，不阻塞首屏
   unawaited(AnalyticsService.instance.flushPendingInstalls());
+  // 扫描本机已安装版本并上报，供后台统计各版本还有多少设备在用
+  unawaited(AnalyticsService.instance.reportInstalledVersions());
   runApp(const AppStoreApp());
 }
 

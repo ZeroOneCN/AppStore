@@ -13,6 +13,7 @@ import { formatDateTime } from "@/lib/format";
 import { isAppError } from "@/server/infra/errors";
 import { getAppById, listAdminFacets, parseJsonArray } from "@/server/services/app.service";
 import { cleanupExpiredDrafts, listAllReleases } from "@/server/services/release.service";
+import { getAppVersionUsage } from "@/server/services/device-version.service";
 import { listDevelopers } from "@/server/services/developer.service";
 import { listSections } from "@/server/services/section.service";
 import { requireAdminPage } from "@/server/http/guards";
@@ -72,11 +73,12 @@ async function AdminAppContent({
   // 打开应用详情时顺带清理超时未发布的草稿，避免遗留安装包长期占用磁盘
   await cleanupExpiredDrafts();
 
-  const [releases, facets, developers, sections] = await Promise.all([
+  const [releases, facets, developers, sections, versionUsage] = await Promise.all([
     listAllReleases(id),
     listAdminFacets(),
     listDevelopers(),
     listSections(),
+    getAppVersionUsage(id),
   ]);
 
   const section = sections.find((item) => item.key === record.type);
@@ -223,6 +225,7 @@ async function AdminAppContent({
             appId={app.id}
             sectionMode={app.sectionMode}
             releases={releaseData}
+            versionUsage={versionUsage}
             appIconUrl={app.iconUrl}
             appUrl={`/apps/${app.slug}`}
           />

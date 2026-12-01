@@ -13,6 +13,7 @@ import { isAppError } from "@/server/infra/errors";
 import { getAppById, parseJsonArray } from "@/server/services/app.service";
 import { assertDeveloperApp } from "@/server/services/developer.service";
 import { cleanupExpiredDrafts, listAllReleases } from "@/server/services/release.service";
+import { getAppVersionUsage } from "@/server/services/device-version.service";
 import { listSections } from "@/server/services/section.service";
 
 /** 动态路由参数 */
@@ -71,7 +72,11 @@ async function DeveloperAppContent({
   // 打开应用详情时顺带清理超时未发布的草稿，避免遗留安装包长期占用磁盘
   await cleanupExpiredDrafts();
 
-  const [releases, sections] = await Promise.all([listAllReleases(id), listSections()]);
+  const [releases, sections, versionUsage] = await Promise.all([
+    listAllReleases(id),
+    listSections(),
+    getAppVersionUsage(id),
+  ]);
   const section = sections.find((item) => item.key === record.type);
 
   const app: AdminAppData = {
@@ -207,6 +212,7 @@ async function DeveloperAppContent({
             appId={app.id}
             sectionMode={app.sectionMode}
             releases={releaseData}
+            versionUsage={versionUsage}
             apiBase="/api/dev"
             appIconUrl={app.iconUrl}
             appUrl={`/apps/${app.slug}`}

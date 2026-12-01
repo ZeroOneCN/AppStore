@@ -1,5 +1,6 @@
 import { clientIpFromRequest, recordInstall, type InstallType } from "@/server/services/analytics.service";
 import { normalizeShortText } from "@/server/http/analytics-schema";
+import { recordDeviceApps } from "@/server/services/device-version.service";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 
 /**
@@ -73,6 +74,19 @@ export async function POST(request: Request): Promise<Response> {
       { error: { code: "NOT_FOUND", message: "未找到对应应用，请确认包名是否正确" } },
       { status: 404 },
     );
+  }
+
+  // 安装完成后顺带刷新设备版本快照，老客户端无需改造也能进入版本分布统计
+  const deviceId = normalizeShortText(data.deviceId ?? data.visitorId, 64);
+  if (deviceId) {
+    await recordDeviceApps({
+      deviceId,
+      apps: [{ packageName, versionCode }],
+      deviceModel: normalizeShortText(data.deviceModel, 120),
+      osVersion: normalizeShortText(data.osVersion, 80),
+      channel: normalizeShortText(data.channel, 64),
+      client: "appstore-client",
+    });
   }
 
   return Response.json({ ok: true });

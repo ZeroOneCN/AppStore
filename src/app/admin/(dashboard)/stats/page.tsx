@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { AnalyticsDashboard } from "@/components/analytics/analytics-dashboard";
 import { getAdminStats, listAdminApps } from "@/server/services/app.service";
 import { getAnalyticsOverview } from "@/server/services/analytics.service";
+import { getVersionInsights } from "@/server/services/device-version.service";
 import { requireAdminPage } from "@/server/http/guards";
 
 /** 查询参数 */
@@ -64,7 +65,7 @@ async function StatsContent({ searchParams }: { searchParams: SearchParams }) {
   const apps = await listAdminApps();
   const rawAppId = Array.isArray(params.app) ? params.app[0] : params.app;
   const selectedAppId = apps.some((app) => app.id === rawAppId) ? (rawAppId ?? null) : null;
-  const [analytics, stats] = await Promise.all([
+  const [analytics, stats, versions] = await Promise.all([
     getAnalyticsOverview({
       days: range.days,
       start: range.start,
@@ -72,6 +73,7 @@ async function StatsContent({ searchParams }: { searchParams: SearchParams }) {
       appId: selectedAppId,
     }),
     getAdminStats(),
+    getVersionInsights({ days: range.days, appId: selectedAppId }),
   ]);
 
   return (
@@ -80,6 +82,7 @@ async function StatsContent({ searchParams }: { searchParams: SearchParams }) {
 
       <AnalyticsDashboard
         data={analytics}
+        versions={versions}
         appHrefBase="/admin/apps"
         rangeBasePath="/admin/stats"
         preset={range.preset}

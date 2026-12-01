@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_config.dart';
+import '../data/app_repository.dart';
 import 'install_service.dart';
 
 /// 安装统计上报：记录待上报任务，在下次启动确认安装成功后上报。
@@ -23,6 +24,12 @@ class AnalyticsService {
 
   /// 设备标识的本地存储键，服务端用它做安装去重与独立设备统计。
   static const String _deviceIdKey = 'analytics.device_id';
+
+  /// 版本扫描上报时间的本地存储键，按天节流。
+  static const String _scanReportedKey = 'analytics.version_reported_at';
+
+  /// 两次版本扫描上报的最小间隔。
+  static const Duration _scanInterval = Duration(hours: 20);
 
   /// 设备信息缓存，避免每次上报都跨平台通道查询。
   Map<String, String>? _deviceInfoCache;
@@ -148,6 +155,65 @@ class AnalyticsService {
     }
 
     await prefs.setStringList(_pendingKey, remaining);
+  }
+
+  /// 扫描仓库内应用的当前安装版本并上报。
+  ///
+  /// 服务端据此统计每个历史版本还有多少设备在用，用于判断哪些旧版本可以淘汰。
+  /// 启动时调用，成功一次后 20 小时内不再重复上报；失败留到下次启动重试。
+  Future<void> reportInstalledVersions() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final last = prefs.getInt(_scanReportedKey) ?? 0;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (now - last < _scanInterval.inMilliseconds) return;
+
+      final apps = await AppRepository.instance.listApps();
+      final packageNames = apps
+          .map((item) => item.packageName)
+          .whereType<String>()
+          .where((item) => item.isNotEmpty)
+          .toSet()
+          .toList();
+      if (packageNames.isEmpty) return;
+
+      final installed = await InstallService.instance.installedVersionCodes(
+        packageNames,
+      );
+      final entries = installed.entries
+          .where((item) => item.key.isNotEmpty && item.value > 0)
+          .map((item) => {
+                'packageName': item.key,
+                'versionCode': item.value,
+              })
+          .toList();
+      if (entries.isEmpty) return;
+
+      final device = await _deviceInfo();
+      final reportedAt = DateTime.now().millisecondsSinceEpoch;
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
+        ),
+      );
+      final response = await dio.postUri(
+        AppConfig.instance.resolve('/api/analytics/devices'),
+        data: {
+          'deviceId': await _deviceId(),
+          'apps': entries,
+          'deviceModel': device['deviceModel'],
+          'osVersion': device['osVersion'],
+          'channel': 'appstore-client',
+          'client': 'appstore-client',
+        },
+      );
+      if (response.statusCode == 200) {
+        await prefs.setInt(_scanReportedKey, reportedAt);
+      }
+    } catch (_) {
+      // 上报失败不打扰用户，下次启动自动重试
+    }
   }
 
   /// 调用服务端安装上报接口，携带设备型号与系统版本，失败时返回 false 以便下次重试。

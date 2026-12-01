@@ -34,6 +34,7 @@ const KEEP_LATEST = 10;
  * @param props.appId 应用 ID
  * @param props.sectionMode 所属分区的分发方式
  * @param props.releases 版本列表
+ * @param props.versionUsage 各版本近 30 天活跃设备数，键为 versionCode
  * @param props.apiBase 接口前缀，默认管理员接口
  * @param props.appIconUrl 当前应用图标，用于图标选择时保留原图
  * @param props.appUrl 应用前台页面地址，发布成功后可跳转
@@ -44,6 +45,7 @@ export function ReleaseManager({
   appId,
   sectionMode,
   releases,
+  versionUsage = {},
   apiBase = "/api/admin",
   appIconUrl,
   appUrl,
@@ -52,6 +54,7 @@ export function ReleaseManager({
   appId: string;
   sectionMode: "RELEASE" | "WEB";
   releases: AdminReleaseData[];
+  versionUsage?: Record<string, { devices: number; share: number; suggestRetire: boolean }>;
   apiBase?: string;
   appIconUrl?: string | null;
   appUrl?: string | null;
@@ -373,12 +376,26 @@ export function ReleaseManager({
                         当前版本
                       </span>
                     ) : null}
+                    {versionUsage[String(release.versionCode)]?.suggestRetire ? (
+                      <span className="rounded-full bg-[#fdf2f1] px-2 py-0.5 text-[11px] font-medium text-[#c0392b]">
+                        建议淘汰
+                      </span>
+                    ) : null}
                   </div>
                   <p className="mt-1 text-xs text-ink-muted">
                     {formatBytes(release.fileSize)} ·{" "}
                     {release.publishedAt
                       ? `发布于 ${formatDateTime(release.publishedAt)}`
                       : `创建于 ${formatDateTime(release.createdAt)}`}
+                    {" · "}
+                    近 30 天活跃{" "}
+                    <span className="tabular-nums text-ink">
+                      {versionUsage[String(release.versionCode)]?.devices ?? 0}
+                    </span>{" "}
+                    台
+                    {versionUsage[String(release.versionCode)]?.devices
+                      ? `（占比 ${versionUsage[String(release.versionCode)].share}%）`
+                      : ""}
                   </p>
                   {release.changelog ? (
                     <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs text-ink-muted">

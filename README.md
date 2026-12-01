@@ -141,6 +141,7 @@
 | B91 | 图标行箭头与渐隐：图标轨道包进 `relative` 容器，新增 `iconTrackRef`、`iconEdge` 与 `useCallback(measureIcons)`（`scrollLeft > 2` 判左侧、`maxScroll - scrollLeft > 2` 判右侧），两端按需渲染 36px 白色渐变遮罩（`pointer-events-none`）与 28px 圆形箭头按钮，`scrollIcons` 每次滚动约 80% 屏宽且到头即停；`ResizeObserver` 与 `onScroll` 同步重测；图标卡片 74 → 84px、缩略图 44 → 48px 提升可点性与识别度 | 已完成 |
 | B92 | 统计页排行双重卡片修复：「应用表现排行」外层已是 `surface` 圆角卡片，内部表格又套了 `.table-shell`（自带 18px 圆角、描边与 `bg-parchment/80` 表头），形成两个表头两层卡片；改为纯 `overflow-x-auto` 容器，列头与内容直接铺在外层卡片内 | 已完成 |
 | B93 | 同类双重卡片一并收掉：版本历史 `<ul class="table-shell">` 改为 `divide-y divide-hairline px-4`，圆角交给外层 `surface`；开发者列表由「独立 h2 + `table-shell` 卡片」改为 `surface overflow-hidden` + 标题栏（`全部开发者` / `共 N 个`）+ `divide-y` 列表，`li` 内边距对齐为 `px-5 py-3.5`，与统计排行同一套结构 | 已完成 |
+| B94 | 旧版本在用设备可见：新增 `DeviceAppState` 表（`appId + deviceId` 唯一，记 versionCode / client / channel / deviceModel / osVersion / lastSeenAt，索引 `appId+versionCode+lastSeenAt`）与迁移；新增 `device-version.service`（`recordDeviceApps` 批量 upsert ≤200 条、`getVersionInsights` 按 `lastSeenAt ≥ 窗口` 聚合版本设备数、占比、最新版本覆盖率、`suggestRetire`＝非当前版本且占比 <2% 且发布超 30 天、`getAppVersionUsage`）；新增 `POST /api/analytics/devices`（限流 60/分钟/IP，deviceId ≥8 字符，apps 校验后忽略未登记包名），安装上报成功后顺带刷新快照；统计页新增「版本分布」卡（活跃设备 / 最新版本 / 仍用旧版 + 逐版本条形 + 升级覆盖），版本历史行显示「近 30 天活跃 N 台（占比 x%）」与「建议淘汰」标签；Flutter 客户端 `reportInstalledVersions()` 启动扫描上报并 20 小时节流；/docs、OpenAPI、changelog 同步 | 已完成 |
 
 ## 四、约定
 

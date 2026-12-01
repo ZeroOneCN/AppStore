@@ -325,6 +325,70 @@ export async function GET(request: Request): Promise<Response> {
           },
         },
       },
+      "/api/analytics/devices": {
+        post: {
+          tags: ["analytics"],
+          summary: "设备版本快照上报（可选）",
+          description:
+            "客户端启动扫描本机已安装的仓库应用后批量上报包名与版本号，用于统计每个历史版本当前还有多少设备在用；同一设备同一应用只保留一条记录。单 IP 每分钟最多 60 次，超出返回 429。",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["deviceId", "apps"],
+                  properties: {
+                    deviceId: { type: "string", minLength: 8, maxLength: 64 },
+                    apps: {
+                      type: "array",
+                      maxItems: 200,
+                      items: {
+                        type: "object",
+                        required: ["packageName", "versionCode"],
+                        properties: {
+                          packageName: { type: "string" },
+                          versionCode: { type: "integer", minimum: 1 },
+                        },
+                      },
+                    },
+                    deviceModel: { type: "string" },
+                    osVersion: { type: "string" },
+                    channel: { type: "string" },
+                    client: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "上报成功：{ ok: true, reported, matched }",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      ok: { type: "boolean" },
+                      reported: { type: "integer" },
+                      matched: { type: "integer" },
+                    },
+                  },
+                },
+              },
+            },
+            "400": {
+              description: "参数缺失或 apps 中没有有效记录",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+            },
+            "429": {
+              description: "同一 IP 每分钟超过 60 次上报",
+              headers: { "Retry-After": { $ref: "#/components/headers/RetryAfter" } },
+              content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+            },
+          },
+        },
+      },
       "/api/analytics/pageview": {
         post: {
           tags: ["analytics"],

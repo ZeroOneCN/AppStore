@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AnalyticsDashboard } from "@/components/analytics/analytics-dashboard";
 import { PageHeader } from "@/components/page-header";
 import { getAnalyticsOverview } from "@/server/services/analytics.service";
+import { getVersionInsights } from "@/server/services/device-version.service";
 import { listDeveloperApps } from "@/server/services/developer.service";
 import { requireDeveloperPage } from "@/server/http/guards";
 
@@ -54,12 +55,18 @@ async function DeveloperAnalyticsContent({ searchParams }: { searchParams: Searc
     developerId: session.sub,
     appId: selectedAppId,
   });
+  const versions = await getVersionInsights({
+    days: range.days,
+    appId: selectedAppId,
+    developerId: session.sub,
+  });
 
   return (
     <div className="w-full">
       <PageHeader title="数据统计" description="你的应用流量、下载来源、安装与设备分布" />
       <AnalyticsDashboard
         data={data}
+        versions={versions}
         appHrefBase="/developer/apps"
         rangeBasePath="/developer/analytics"
         preset={range.preset}

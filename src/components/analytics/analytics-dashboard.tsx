@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppFilterSelect } from "@/components/analytics/app-filter-select";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import type { AnalyticsBreakdown, AnalyticsOverview, AnalyticsPoint } from "@/server/services/analytics.service";
+import type { VersionInsights } from "@/server/services/device-version.service";
 
 /**
  * 指标卡片。
@@ -203,8 +204,108 @@ function InstallSplit({ overview }: { overview: AnalyticsOverview }) {
 }
 
 /**
- * 统计仪表盘：KPI、趋势、安装构成、渠道与设备分布、应用排行。
+ * 版本分布卡片：统计各版本当前还有多少设备在用，并给出淘汰与升级建议。
+ * @param props.insights 版本分布数据
+ * @returns 版本分布卡片
+ */
+function VersionCard({ insights }: { insights: VersionInsights }) {
+  const max = Math.max(1, ...insights.rows.map((row) => row.devices));
+
+  return (
+    <section className="surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">版本分布</h2>
+        <span className="text-[11px] text-ink-muted">近 {insights.days} 天客户端上报</span>
+      </div>
+
+      {!insights.hasData ? (
+        <p className="mt-6 text-center text-xs leading-6 text-ink-muted">
+          客户端扫描本机已安装版本后会上报，这里显示每个旧版本还有多少设备在用
+        </p>
+      ) : (
+        <>
+          <dl className="mt-4 grid grid-cols-3 gap-2 rounded-[14px] bg-parchment/60 px-3 py-3 text-center">
+            <div>
+              <dt className="text-[10px] text-ink-muted">活跃设备</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">{insights.activeDevices}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] text-ink-muted">最新版本</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums text-brand">
+                {insights.latestEntries}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[10px] text-ink-muted">仍用旧版</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">{insights.staleEntries}</dd>
+            </div>
+          </dl>
+
+          <ul className="mt-4 space-y-3">
+            {insights.rows.map((row) => (
+              <li key={`${row.appId}:${row.versionCode}`}>
+                <div className="flex items-start justify-between gap-3 text-xs">
+                  <span className="min-w-0">
+                    <span className="block truncate">
+                      <span className="text-ink">{row.appName}</span>
+                      <span className="ml-1.5 text-ink-muted">v{row.versionName}</span>
+                      {row.suggestRetire ? (
+                        <span className="ml-1.5 rounded-full bg-[#fdf2f1] px-1.5 py-0.5 text-[10px] text-[#c0392b]">
+                          建议淘汰
+                        </span>
+                      ) : row.isCurrent ? (
+                        <span className="ml-1.5 rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] text-brand">
+                          最新
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-ink-muted">
+                      占比 {row.share}% · 版本号 {row.versionCode}
+                    </span>
+                  </span>
+                  <span className="shrink-0 tabular-nums text-ink-muted">{row.devices} 台</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-parchment">
+                  <div
+                    className={`h-full rounded-full ${
+                      row.suggestRetire ? "bg-[#c0392b]/60" : row.isCurrent ? "bg-brand/70" : "bg-[#e8b93f]"
+                    }`}
+                    style={{ width: `${Math.max(4, (row.devices / max) * 100)}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {insights.apps.length > 0 ? (
+            <div className="mt-5 border-t border-hairline pt-4">
+              <p className="text-xs font-medium">升级覆盖</p>
+              <ul className="mt-2 space-y-1.5">
+                {insights.apps.map((app) => (
+                  <li key={app.appId} className="flex items-center justify-between gap-3 text-[11px]">
+                    <span className="min-w-0 truncate text-ink-muted">{app.appName}</span>
+                    <span className="shrink-0 tabular-nums text-ink-muted">
+                      最新版本 {app.latestShare}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <p className="mt-3 text-[11px] leading-5 text-ink-muted">
+            占比低于 2% 且发布超过 30 天的旧版本标记为「建议淘汰」，清理前请确认没有强制回滚需求。
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * 统计仪表盘：KPI、趋势、安装构成、渠道与设备分布、版本分布、应用排行。
  * @param props.data 概览数据
+ * @param props.versions 版本分布数据
  * @param props.appHrefBase 应用详情链接前缀，如 /admin/apps
  * @param props.rangeBasePath 时间范围切换的基础路径
  * @param props.preset 当前预设天数，自定义区间为 null
@@ -214,6 +315,7 @@ function InstallSplit({ overview }: { overview: AnalyticsOverview }) {
  */
 export function AnalyticsDashboard({
   data,
+  versions,
   appHrefBase,
   rangeBasePath,
   preset,
@@ -221,6 +323,7 @@ export function AnalyticsDashboard({
   selectedAppId,
 }: {
   data: AnalyticsOverview;
+  versions: VersionInsights;
   appHrefBase: string;
   rangeBasePath: string;
   preset: number | null;
@@ -307,6 +410,8 @@ export function AnalyticsDashboard({
       <p className="text-xs leading-6 text-ink-muted">
         访问 IP 为访客网络出口地址，归属地由 IP 库解析，可能与真实位置存在偏差，仅用于排查异常流量。
       </p>
+
+      <VersionCard insights={versions} />
 
       <section className="surface overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">

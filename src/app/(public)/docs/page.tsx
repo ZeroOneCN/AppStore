@@ -14,6 +14,7 @@ const TOC = [
   { id: "examples", label: "多语言示例" },
   { id: "download", label: "下载与校验" },
   { id: "install-report", label: "安装上报（可选）" },
+  { id: "version-report", label: "版本扫描上报（可选）" },
   { id: "public-apis", label: "其他公开接口" },
   { id: "errors", label: "错误码与限流" },
   { id: "faq", label: "常见问题" },
@@ -34,6 +35,7 @@ const ERROR_CODES = [
 const RATE_LIMITS = [
   ["GET /api/update/check", "120 次 / 分钟 / IP", "超出返回 429"],
   ["POST /api/analytics/install", "30 次 / 分钟 / IP", "超出返回 429，Retry-After 给出等待秒数"],
+  ["POST /api/analytics/devices", "60 次 / 分钟 / IP", "超出返回 429，客户端下次启动重试"],
   ["POST /api/analytics/pageview", "60 次 / 分钟 / IP", "超出返回 429，前台信标自动丢弃"],
   ["POST /api/auth/login", "连续失败 5 次", "锁定 5 分钟，返回 429"],
 ];
@@ -534,6 +536,66 @@ Content-Type: application/json
           </ul>
         </section>
 
+        <section id="version-report" className="surface scroll-mt-24 p-6 sm:p-8">
+          <h2 className="text-lg font-semibold">版本扫描上报（可选）</h2>
+          <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
+            安装上报只记录「安装那一刻」，无法反映老版本是否还有人用。客户端启动时扫描本机已安装的仓库应用，
+            批量上报包名与版本号，后台即可统计每个历史版本的活跃设备数，并标记长期无人使用的版本。
+          </p>
+          <pre className="code-block mt-3">{`POST ${base}/api/analytics/devices
+Content-Type: application/json
+
+{
+  "deviceId": "9f2c4e7a1b8d5c60",
+  "apps": [
+    { "packageName": "com.example.app", "versionCode": 12 },
+    { "packageName": "com.example.player", "versionCode": 4 }
+  ],
+  "deviceModel": "Pixel 8",
+  "osVersion": "Android 15",
+  "client": "appstore-client"
+}`}</pre>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-[13px]">
+              <thead className="text-xs text-neutral-500 dark:text-neutral-400">
+                <tr className="border-b border-black/[0.06] dark:border-white/[0.08]">
+                  <th className="py-2 pr-4 font-medium">字段</th>
+                  <th className="py-2 pr-4 font-medium">类型</th>
+                  <th className="py-2 pr-4 font-medium">必填</th>
+                  <th className="py-2 font-medium">说明</th>
+                </tr>
+              </thead>
+              <tbody className="text-neutral-600 dark:text-neutral-300">
+                {[
+                  ["deviceId", "string", "是", "设备持久标识，至少 8 字符，与安装上报的 deviceId 保持一致"],
+                  ["apps", "array", "是", "已安装应用数组，单次最多 200 条，包名需与后台记录一致"],
+                  ["apps[].packageName", "string", "是", "应用包名，未登记的包名会被忽略"],
+                  ["apps[].versionCode", "integer", "是", "本机当前安装的版本号，需大于 0"],
+                  ["deviceModel", "string", "否", "设备型号，用于设备分布"],
+                  ["osVersion", "string", "否", "系统版本，用于系统分布"],
+                  ["client", "string", "否", "上报端标识，如 appstore-client"],
+                ].map(([field, type, required, desc]) => (
+                  <tr key={field} className="border-b border-black/[0.04] last:border-0 dark:border-white/[0.06]">
+                    <td className="py-2 pr-4 font-mono text-xs">{field}</td>
+                    <td className="py-2 pr-4 text-neutral-500 dark:text-neutral-400">{type}</td>
+                    <td className="py-2 pr-4">{required}</td>
+                    <td className="py-2 text-neutral-500 dark:text-neutral-400">{desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            <li>· 成功返回 {`{"ok":true,"reported":2,"matched":2}`}，matched 为匹配到仓库应用的条数。</li>
+            <li>· 同一设备同一应用只保留一条记录，重复上报仅更新版本号与最近上报时间。</li>
+            <li>· 后台以「最近上报时间」判断活跃：默认看近 30 天，可切换 7 / 90 天窗口。</li>
+            <li>· 占比低于 2% 且发布超过 30 天的旧版本会标记「建议淘汰」，删除前请确认无回滚需求。</li>
+            <li>· 未接入时版本分布为空，页面会提示需要客户端上报。</li>
+          </ul>
+        </section>
+
         <section id="public-apis" className="surface scroll-mt-24 p-6 sm:p-8">
           <h2 className="text-lg font-semibold">其他公开接口</h2>
           <div className="mt-3 divide-y divide-black/[0.05] text-[13px] dark:divide-white/[0.08]">
@@ -543,6 +605,7 @@ Content-Type: application/json
               ["GET /api/public/apps/{slug}/releases", "应用已发布的版本列表"],
               ["GET /api/public/releases/{id}/download-ticket", "获取带时效签名的下载短链"],
               ["POST /api/analytics/install", "安装/更新上报（可选），记录首次安装、设备与渠道"],
+              ["POST /api/analytics/devices", "设备版本快照上报（可选），统计旧版本还有多少设备在用"],
               ["POST /api/analytics/pageview", "页面浏览上报，由前台页面自动调用"],
               ["GET /api/health", "健康检查，返回数据库与存储目录状态（正常 200 / 异常 503）"],
               ["GET /api/openapi", "可视化接口文档；加 ?format=json 获取 OpenAPI 3.1 描述"],
