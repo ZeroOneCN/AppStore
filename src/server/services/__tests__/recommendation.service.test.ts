@@ -36,10 +36,10 @@ describe("APP 首页推荐位", () => {
     const first = await createTestApp("rec-a", "应用 A");
     const second = await createTestApp("rec-b", "应用 B");
 
-    await setRecommendationSlots([first.id, null, second.id, null]);
+    await setRecommendationSlots([first.id, null, second.id, null, null, null]);
     const slots = await getRecommendationSlots();
 
-    expect(slots).toHaveLength(4);
+    expect(slots).toHaveLength(6);
     expect(slots[0]?.app?.id).toBe(first.id);
     expect(slots[1]?.app).toBeNull();
     expect(slots[2]?.app?.id).toBe(second.id);
@@ -60,8 +60,8 @@ describe("APP 首页推荐位", () => {
     const first = await createTestApp("rec-c", "应用 C");
     const second = await createTestApp("rec-d", "应用 D");
 
-    await setRecommendationSlots([first.id, second.id, null, null]);
-    await setRecommendationSlots([null, null, null, second.id]);
+    await setRecommendationSlots([first.id, second.id, null, null, null, null]);
+    await setRecommendationSlots([null, null, null, second.id, null, null]);
 
     const slots = await getRecommendationSlots();
     expect(slots[0]?.app).toBeNull();
@@ -76,14 +76,16 @@ describe("APP 首页推荐位", () => {
   it("拒绝重复应用、数量不符与不存在的应用", async () => {
     const app = await createTestApp("rec-e", "应用 E");
 
-    await expect(setRecommendationSlots([app.id, app.id, null, null])).rejects.toMatchObject({
+    await expect(
+      setRecommendationSlots([app.id, app.id, null, null, null, null]),
+    ).rejects.toMatchObject({
       code: "VALIDATION_FAILED",
     });
     await expect(setRecommendationSlots([app.id, null, null])).rejects.toMatchObject({
       code: "VALIDATION_FAILED",
     });
     await expect(
-      setRecommendationSlots(["not-exist", null, null, null]),
+      setRecommendationSlots(["not-exist", null, null, null, null, null]),
     ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
@@ -99,7 +101,7 @@ describe("APP 首页推荐位", () => {
     });
 
     await expect(
-      setRecommendationSlots([privateApp.id, null, null, null]),
+      setRecommendationSlots([privateApp.id, null, null, null, null, null]),
     ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
@@ -144,7 +146,7 @@ describe("APP 首页推荐位", () => {
     const before = await prisma.app.findUnique({ where: { id: first.id } });
     await new Promise((resolve) => setTimeout(resolve, 10));
 
-    await setRankingSlots("FEATURED", [first.id, null, null, null]);
+    await setRankingSlots("FEATURED", [first.id, null, null, null, null, null]);
     await setRankingSlots("HOT", [second.id, null, null, null, null, null, null, null, null, null]);
     await setRankingSlots("EDITOR", [first.id, null, null, null, null, null]);
 

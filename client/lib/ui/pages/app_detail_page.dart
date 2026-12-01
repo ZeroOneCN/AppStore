@@ -6,6 +6,7 @@ import '../../core/formatters.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../services/install_service.dart';
+import '../../services/installed_apps_service.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/section_header.dart';
 import '../widgets/state_views.dart';
@@ -60,6 +61,14 @@ class _AppDetailPageState extends State<AppDetailPage> {
         _releases = releases;
         _loading = false;
       });
+      // 详情页需要按本机安装状态切换按钮，加载完成后补一次检测
+      try {
+        await InstalledAppsService.instance.refreshFrom([
+          detail.app.packageName,
+        ]);
+      } catch (_) {
+        // 非 Android 环境或原生通道不可用时忽略，按钮保持下载入口
+      }
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -99,6 +108,23 @@ class _AppDetailPageState extends State<AppDetailPage> {
         ),
       ),
     );
+    // 安装页返回后重新确认安装状态，按钮立即切换为「打开」
+    try {
+      await InstalledAppsService.instance.markInstalled(detail.app.packageName);
+    } catch (_) {
+      // 忽略检测失败，下次进入详情页会重新判定
+    }
+  }
+
+  /// 打开本机已安装的应用，缺少启动入口时给出提示。
+  Future<void> _openInstalledApp(String? packageName) async {
+    if (packageName == null || packageName.isEmpty) return;
+    final opened = await InstalledAppsService.instance.launch(packageName);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('未找到应用启动入口')));
+    }
   }
 
   /// 使用系统浏览器打开网页作品。
@@ -598,43 +624,58 @@ class _AppDetailPageState extends State<AppDetailPage> {
                       color: theme.colorScheme.outline,
                     ),
                   )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: _downloadAndInstall,
-                          icon: const Icon(Icons.download_rounded),
-                          label: const Text('下载并安装'),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        release.minSdk != null
-                            ? '最低 Android API ${release.minSdk} · 安装前会校验 SHA-256'
-                            : '安装前会校验 SHA-256，下载支持断点续传',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.outline,
-                        ),
-                      ),
-                      if (release.sha256.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          'SHA-256',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.outline,
+                : ValueListenableBuilder<Set<String>>(
+                    valueListenable: InstalledAppsService.instance.packages,
+                    builder: (context, installed, _) {
+                      final packageName = detail.app.packageName;
+                      final isInstalled = installed.contains(packageName);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: isInstalled
+                                  ? () => _openInstalledApp(packageName)
+                                  : _downloadAndInstall,
+                              icon: Icon(
+                                isInstalled
+                                    ? Icons.open_in_new_rounded
+                                    : Icons.download_rounded,
+                              ),
+                              label: Text(isInstalled ? '打开' : '下载并安装'),
+                            ),
                           ),
-                        ),
-                        SelectableText(
-                          release.sha256,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
-                            color: theme.colorScheme.outline,
+                          const SizedBox(height: 10),
+                          Text(
+                            isInstalled
+                                ? '已安装在本机，点击直接打开'
+                                : release.minSdk != null
+                                ? '最低 Android API ${release.minSdk} · 安装前会校验 SHA-256'
+                                : '安装前会校验 SHA-256，下载支持断点续传',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.outline,
+                            ),
                           ),
-                        ),
-                      ],
-                    ],
+                          if (release.sha256.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'SHA-256',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.outline,
+                              ),
+                            ),
+                            SelectableText(
+                              release.sha256,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontFamily: 'monospace',
+                                color: theme.colorScheme.outline,
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
                   )),
     );
   }

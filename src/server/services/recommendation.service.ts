@@ -24,14 +24,14 @@ export interface RankingConfig {
 }
 
 /** APP 首页精品推荐位数量，与客户端轮播卡片数一致 */
-export const RECOMMEND_SLOT_COUNT = 4;
+export const RECOMMEND_SLOT_COUNT = 6;
 
 /** 三个榜单的固定配置 */
 export const RANKING_LISTS: RankingConfig[] = [
   {
     key: "FEATURED",
     title: "精品推荐",
-    description: "APP 首页轮播位，客户端展示 4 张卡片",
+    description: "APP 首页轮播位，客户端展示 6 张卡片",
     count: RECOMMEND_SLOT_COUNT,
     field: "recommendPosition",
     algorithm: "留空位按「置顶优先、下载量高」自动补齐",
@@ -265,7 +265,7 @@ export async function getRecommendationSlots(): Promise<RecommendationSlot[]> {
 
 /**
  * 保存 APP 首页推荐位，保留给旧接口使用（等同精品推荐）。
- * @param appIds 长度为 4 的应用 ID 数组，元素可为 null
+ * @param appIds 长度为 6 的应用 ID 数组，元素可为 null
  * @returns 保存后的推荐位
  */
 export async function setRecommendationSlots(

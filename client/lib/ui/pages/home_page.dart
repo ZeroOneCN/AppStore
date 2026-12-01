@@ -107,7 +107,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// 轮播数据：后台推荐位优先且按序号排列，其余置顶应用次之，再按下载量补齐，最多 4 张。
+  /// 轮播数据：后台推荐位优先且按序号排列，其余置顶应用次之，再按下载量补齐，最多 6 张。
   List<AppSummary> get _featured {
     final sorted = sortApps(_apps, 'downloads');
     final recommended = sorted.where((app) => app.recommendPosition != null).toList()
@@ -118,7 +118,7 @@ class _HomePageState extends State<HomePage> {
     final rest = sorted.where(
       (app) => app.recommendPosition == null && !app.pinned,
     );
-    return [...recommended, ...pinned, ...rest].take(4).toList(growable: false);
+    return [...recommended, ...pinned, ...rest].take(6).toList(growable: false);
   }
 
   /// 精品推荐：统一按卡片排序（置顶优先，其余按下载量）。
