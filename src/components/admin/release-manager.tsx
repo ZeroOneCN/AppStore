@@ -65,6 +65,7 @@ export function ReleaseManager({
 
   const currentRelease = releases.find((release) => release.isCurrent) ?? null;
   const drafts = releases.filter((release) => release.status === "DRAFT");
+  const publishedCount = releases.filter((release) => release.status === "PUBLISHED").length;
   // 上一已发布版本：用于一键回滚，取版本号低于当前版本的最新一条
   const previousRelease = currentRelease
     ? releases.find(
@@ -210,69 +211,91 @@ export function ReleaseManager({
 
   return (
     <div className="space-y-5">
-      {currentRelease ? (
-        <div className="tile-dark p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
+      {/* 当前线上版本与发布新版本合并为同一区块：左栏概览线上版本，右栏三步发布向导 */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:items-start">
+        <div className="space-y-3">
+          {currentRelease ? (
+            <div className="tile-dark p-5">
               <p className="text-xs font-medium text-white/70">当前线上版本</p>
               <p className="mt-1 text-2xl font-semibold tracking-tight">v{currentRelease.versionName}</p>
-              <p className="mt-1 text-sm text-white/70">
+              <p className="mt-1 text-xs leading-5 text-white/60">
                 版本号 {currentRelease.versionCode} · {formatBytes(currentRelease.fileSize)}
-                {currentRelease.publishedAt
-                  ? ` · 发布于 ${formatDateTime(currentRelease.publishedAt)}`
-                  : ""}
+              </p>
+              {currentRelease.publishedAt ? (
+                <p className="text-xs leading-5 text-white/60">
+                  发布于 {formatDateTime(currentRelease.publishedAt)}
+                </p>
+              ) : null}
+
+              {currentRelease.changelog ? (
+                <p className="mt-3 line-clamp-4 whitespace-pre-line border-t border-white/20 pt-3 text-[13px] leading-6 text-white/80">
+                  {currentRelease.changelog}
+                </p>
+              ) : null}
+
+              {showDownload || previousRelease ? (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  {previousRelease ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleRollback()}
+                      disabled={acting === `${previousRelease.id}:set-current`}
+                      className="btn-on-dark btn-sm"
+                    >
+                      回滚到 v{previousRelease.versionName}
+                    </button>
+                  ) : null}
+                  {showDownload ? (
+                    <DownloadButton releaseId={currentRelease.id} label="下载当前版本" variant="ghost" />
+                  ) : null}
+                </div>
+              ) : null}
+
+              <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-white/20 pt-3 text-center">
+                <div>
+                  <dt className="text-[10px] text-white/60">全部版本</dt>
+                  <dd className="mt-0.5 text-sm font-semibold">{releases.length}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] text-white/60">已发布</dt>
+                  <dd className="mt-0.5 text-sm font-semibold">{publishedCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] text-white/60">草稿</dt>
+                  <dd className="mt-0.5 text-sm font-semibold">{drafts.length}</dd>
+                </div>
+              </dl>
+            </div>
+          ) : (
+            <div className="rounded-[18px] border border-dashed border-hairline px-5 py-6">
+              <p className="text-sm font-medium">尚未发布任何版本</p>
+              <p className="mt-1 text-xs leading-5 text-ink-muted">
+                按三步向导上传安装包、填写内容并发布，即可生成首个线上版本。
               </p>
             </div>
-            {showDownload || previousRelease ? (
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {previousRelease ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleRollback()}
-                    disabled={acting === `${previousRelease.id}:set-current`}
-                    className="btn-on-dark btn-sm"
-                  >
-                    回滚到 v{previousRelease.versionName}
-                  </button>
-                ) : null}
-                {showDownload ? (
-                  <DownloadButton releaseId={currentRelease.id} label="下载当前版本" variant="ghost" />
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-          {currentRelease.changelog ? (
-            <p className="mt-3 whitespace-pre-line border-t border-white/20 pt-3 text-sm leading-6 text-white/80">
-              {currentRelease.changelog}
-            </p>
-          ) : null}
+          )}
         </div>
-      ) : (
-        <div className="rounded-[18px] border border-dashed border-hairline px-5 py-6">
-          <p className="text-sm font-medium">尚未发布任何版本</p>
-          <p className="mt-1 text-xs leading-5 text-ink-muted">
-            按下方三步向导上传安装包、填写内容并发布，即可生成首个线上版本。
-          </p>
-        </div>
-      )}
 
-      {sectionMode === "RELEASE" ? (
-        <PublishWizard
-          appId={appId}
-          apiBase={apiBase}
-          releases={releases}
-          appIconUrl={appIconUrl}
-          appUrl={appUrl}
-          onDone={(message) => {
-            toast.success(message);
-            router.refresh();
-          }}
-        />
-      ) : (
-        <p className="rounded-[18px] border border-dashed border-hairline px-4 py-6 text-center text-sm text-ink-muted">
-          网页作品无需上传安装包，更新方式为直接修改访问链接。
-        </p>
-      )}
+        <div className="min-w-0 xl:border-l xl:border-hairline xl:pl-6">
+          {sectionMode === "RELEASE" ? (
+            <PublishWizard
+              appId={appId}
+              apiBase={apiBase}
+              releases={releases}
+              appIconUrl={appIconUrl}
+              appUrl={appUrl}
+              onDone={(message) => {
+                toast.success(message);
+                router.refresh();
+              }}
+            />
+          ) : (
+            <p className="rounded-[18px] border border-dashed border-hairline px-4 py-6 text-center text-sm text-ink-muted">
+              网页作品无需上传安装包，更新方式为直接修改访问链接。
+            </p>
+          )}
+        </div>
+      </div>
 
       {drafts.length > 0 ? (
         <section className="rounded-[18px] border border-[#f0d9a8] bg-[#fff9ec] p-4">

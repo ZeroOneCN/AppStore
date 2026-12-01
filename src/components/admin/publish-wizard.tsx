@@ -220,9 +220,9 @@ export function PublishWizard({
   // 提交成功后展示完成页：明确告知结果，并提供查看前台页面与继续发布的入口
   if (success) {
     return (
-      <section
+      <div
         role="status"
-        className="surface p-5"
+        className="rounded-[14px] border border-hairline p-4"
       >
         <div className="flex items-start gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-base font-semibold text-white">
@@ -250,12 +250,12 @@ export function PublishWizard({
             继续发布新版本
           </button>
         </div>
-      </section>
+      </div>
     );
   }
 
   return (
-    <section className="rounded-[18px] border border-hairline p-5">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">发布新版本</h3>
         <p className="text-xs text-ink-muted">
@@ -263,40 +263,36 @@ export function PublishWizard({
         </p>
       </div>
 
-      <ol className="mt-4 grid gap-2 sm:grid-cols-3">
+      <ol className="mt-3 flex flex-wrap items-center gap-1.5">
         {STEP_LABELS.map((item) => {
           const active = step === item.step;
           const done = step > item.step;
           return (
             <li
               key={item.step}
-              className={`flex items-center gap-2.5 rounded-[14px] border px-3 py-2.5 ${
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium transition ${
                 active
-                  ? "border-brand bg-brand-soft"
-                  : "border-hairline"
+                  ? "border-brand bg-brand-soft text-brand"
+                  : done
+                    ? "border-hairline text-ink"
+                    : "border-hairline text-ink-muted"
               }`}
             >
               <span
-                className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                  done
-                    ? "bg-brand text-white"
-                    : active
-                      ? "bg-brand-soft text-brand"
-                      : "bg-parchment text-ink-muted"
+                className={`flex size-[18px] shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                  active || done ? "bg-brand text-white" : "bg-parchment text-ink-muted"
                 }`}
               >
                 {done ? "✓" : item.step}
               </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{item.title}</span>
-                <span className="block truncate text-[11px] text-ink-muted">
-                  {item.hint}
-                </span>
-              </span>
+              <span className="whitespace-nowrap">{item.title}</span>
             </li>
           );
         })}
       </ol>
+      <p className="mt-2 text-xs text-ink-muted">
+        {STEP_LABELS.find((item) => item.step === step)?.hint}
+      </p>
 
       {error ? (
         <p role="alert" className="mt-3 rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
@@ -520,6 +516,6 @@ export function PublishWizard({
           </div>
         </div>
       ) : null}
-    </section>
+    </div>
   );
 }
