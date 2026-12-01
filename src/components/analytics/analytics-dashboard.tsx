@@ -355,7 +355,8 @@ export function AnalyticsDashboard({
             ))}
           </div>
 
-          <div className="table-shell hidden overflow-x-auto md:block">
+          {/* 表格直接铺在外层卡片里：table-shell 会再套一层圆角描边与灰底表头，形成双重卡片 */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[520px] text-sm">
               <thead className="text-xs text-ink-muted">
                 <tr className="border-b border-hairline">
