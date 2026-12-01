@@ -12,7 +12,7 @@ import { requireDeveloperPage } from "@/server/http/guards";
 import { isAppError } from "@/server/infra/errors";
 import { getAppById, parseJsonArray } from "@/server/services/app.service";
 import { assertDeveloperApp } from "@/server/services/developer.service";
-import { listAllReleases } from "@/server/services/release.service";
+import { cleanupExpiredDrafts, listAllReleases } from "@/server/services/release.service";
 import { listSections } from "@/server/services/section.service";
 
 /** 动态路由参数 */
@@ -67,6 +67,9 @@ async function DeveloperAppContent({
     if (isAppError(error) && (error.code === "NOT_FOUND" || error.code === "FORBIDDEN")) notFound();
     throw error;
   }
+
+  // 打开应用详情时顺带清理超时未发布的草稿，避免遗留安装包长期占用磁盘
+  await cleanupExpiredDrafts();
 
   const [releases, sections] = await Promise.all([listAllReleases(id), listSections()]);
   const section = sections.find((item) => item.key === record.type);

@@ -6,6 +6,7 @@ import { AppError } from "../infra/errors";
 import { storagePath } from "../infra/paths";
 import { extractScreenshotCandidates } from "./apk-screenshot.service";
 import { assertZipMagic, parseApk, streamApkToTemp } from "./apk.service";
+import { cleanupExpiredDrafts } from "./release.service";
 
 /** 暂存目录相对 tmp 的子目录 */
 const STAGING_DIR = "staging";
@@ -120,6 +121,8 @@ export async function stageApkUpload(input: {
   actor: string;
 }): Promise<StagedApkSummary> {
   void cleanupExpiredStaging();
+  // 顺带清理超时未发布的草稿，避免解析后一直未发布的安装包长期占用磁盘
+  void cleanupExpiredDrafts().catch(() => undefined);
 
   const uploaded = await streamApkToTemp(input.body, input.maxBytes);
   let stagedTempPath: string | null = uploaded.tempPath;

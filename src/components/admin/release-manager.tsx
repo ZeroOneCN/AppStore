@@ -26,6 +26,9 @@ const STATUS_STYLE: Record<AdminReleaseData["status"], string> = {
 /** 版本操作类型 */
 type ReleaseAction = "publish" | "set-current" | "archive";
 
+/** 一键清理时保留的最新版本数，与服务端 RELEASE_KEEP_LATEST 保持一致 */
+const KEEP_LATEST = 10;
+
 /**
  * 版本管理：当前版本概览、三步发布向导、待发布草稿与版本历史。
  * @param props.appId 应用 ID
@@ -58,6 +61,7 @@ export function ReleaseManager({
   const toast = useToast();
   const confirm = useConfirm();
   const [acting, setActing] = useState<string | null>(null);
+  const [pruning, setPruning] = useState(false);
 
   const currentRelease = releases.find((release) => release.isCurrent) ?? null;
   const drafts = releases.filter((release) => release.status === "DRAFT");
@@ -135,6 +139,57 @@ export function ReleaseManager({
       toast.error("网络异常，操作失败");
     } finally {
       setActing(null);
+    }
+  }
+
+  /**
+   * 一键清理历史版本：保留最新 10 个与当前版本，其余记录及服务器文件永久删除。
+   * @returns 无
+   */
+  async function handlePrune(): Promise<void> {
+    const confirmed = await confirm({
+      title: "清理历史版本",
+      description: `将保留最新 ${KEEP_LATEST} 个版本和当前线上版本，其余 ${Math.max(
+        0,
+        releases.length - KEEP_LATEST,
+      )} 个版本的记录与服务器上的安装包文件会被永久删除，不可恢复。`,
+      confirmText: "永久删除",
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    setPruning(true);
+    try {
+      const response = await fetch(`${apiBase}/apps/${appId}/releases/prune`, { method: "POST" });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        toast.error(errorMessageOf(data, "清理失败，请稍后重试"));
+        return;
+      }
+
+      const result = data as {
+        removed?: number;
+        freedBytes?: number;
+        failed?: Array<{ versionName: string }>;
+      };
+      const removed = result.removed ?? 0;
+      if (removed === 0) {
+        toast.success(`当前共 ${releases.length} 个版本，无需清理`);
+      } else {
+        toast.success(
+          `已永久删除 ${removed} 个旧版本，释放 ${formatBytes(result.freedBytes ?? 0)}`,
+        );
+      }
+      if (result.failed && result.failed.length > 0) {
+        toast.error(
+          `${result.failed.length} 个版本的文件删除失败，记录已保留，请检查存储目录权限`,
+        );
+      }
+      router.refresh();
+    } catch {
+      toast.error("网络异常，清理失败");
+    } finally {
+      setPruning(false);
     }
   }
 
@@ -225,7 +280,8 @@ export function ReleaseManager({
             待发布草稿（{drafts.length}）
           </h3>
           <p className="mt-1 text-xs text-[#8a6100]/90">
-            草稿不会出现在前台，点击「立即发布」后才会设为当前版本并对外提供下载。
+            草稿不会出现在前台，点击「立即发布」后才会设为当前版本并对外提供下载；超过 24
+            小时未发布的草稿会连同服务器上的安装包自动删除，需要重新上传。
           </p>
           <ul className="mt-3 space-y-2">
             {drafts.map((draft) => (
@@ -259,7 +315,19 @@ export function ReleaseManager({
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">版本历史（{releases.length}）</h3>
-          <p className="text-xs text-ink-muted">发布新版本会自动取消旧版本的当前标记</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs text-ink-muted">发布新版本会自动取消旧版本的当前标记</p>
+            {releases.length > KEEP_LATEST ? (
+              <button
+                type="button"
+                onClick={() => void handlePrune()}
+                disabled={pruning || acting !== null}
+                className="btn-quiet btn-xs"
+              >
+                {pruning ? "清理中…" : `清理旧版本（保留 ${KEEP_LATEST} 个）`}
+              </button>
+            ) : null}
+          </div>
         </div>
         {releases.length === 0 ? (
           <p className="rounded-[18px] border border-dashed border-hairline px-4 py-8 text-center text-sm text-ink-muted">

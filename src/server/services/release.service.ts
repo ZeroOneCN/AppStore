@@ -2,8 +2,26 @@ import type { App, Release } from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../infra/errors";
 import { signDownloadPath } from "./signing.service";
-import { removeStoredFile } from "./storage.service";
+import { removeStoredFile, storedFileExists } from "./storage.service";
 import { isApkSection, listApkSectionKeys } from "./section.service";
+
+/** 一键清理旧版本时保留的最新版本数量 */
+export const RELEASE_KEEP_LATEST = 10;
+
+/** 未发布草稿的保留时长：超过后连同服务器文件一起自动删除 */
+export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** 一键清理结果 */
+export interface PruneReleasesResult {
+  /** 已删除的版本数量 */
+  removed: number;
+  /** 释放的安装包体积（字节） */
+  freedBytes: number;
+  /** 清理后剩余的版本数量 */
+  kept: number;
+  /** 删除失败的版本及原因 */
+  failed: Array<{ versionName: string; reason: string }>;
+}
 
 /** 创建版本草稿的输入 */
 export interface CreateDraftInput {
@@ -235,10 +253,11 @@ export async function archive(id: string): Promise<Release> {
 }
 
 /**
- * 删除版本记录并清理对应 APK 文件。
+ * 删除版本记录并硬删除对应的服务器文件。
+ * 先删文件并确认磁盘上已不存在，再删数据库记录；文件删除失败时保留记录并报错，绝不软删除。
  * @param id 版本 ID
  * @returns 被删除版本的所属应用 ID
- * @throws AppError 版本不存在或仍是当前版本时抛出
+ * @throws AppError 版本不存在、仍是当前版本或文件无法删除时抛出
  */
 export async function deleteRelease(id: string): Promise<{ appId: string; versionName: string }> {
   const release = await prisma.release.findUnique({ where: { id } });
@@ -247,15 +266,90 @@ export async function deleteRelease(id: string): Promise<{ appId: string; versio
     throw new AppError("VALIDATION_FAILED", "当前版本不能删除，请先切换到其他版本");
   }
 
-  await prisma.release.delete({ where: { id } });
-
-  try {
+  // 仅当没有其他版本共享同一安装包时才删除文件，避免误删仍在使用的包
+  const shared = await prisma.release.count({
+    where: { filePath: release.filePath, id: { not: release.id } },
+  });
+  if (shared === 0) {
     await removeStoredFile(release.filePath);
-  } catch {
-    // 文件清理失败不影响数据库删除结果
+    if (await storedFileExists(release.filePath)) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "安装包文件删除失败，版本记录已保留，请检查服务器存储目录权限",
+      );
+    }
   }
 
+  await prisma.release.delete({ where: { id } });
   return { appId: release.appId, versionName: release.versionName };
+}
+
+/**
+ * 一键清理历史版本：按上传时间保留最新若干个版本，其余版本连同服务器文件永久删除。
+ * 当前版本无论排序如何都会保留。
+ * @param appId 应用 ID
+ * @param keep 保留的最新版本数量，默认 10
+ * @returns 删除数量、释放体积与失败明细
+ */
+export async function pruneReleases(
+  appId: string,
+  keep: number = RELEASE_KEEP_LATEST,
+): Promise<PruneReleasesResult> {
+  const releases = await prisma.release.findMany({
+    where: { appId },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const keepCount = Math.max(1, Math.floor(keep));
+  const keepIds = new Set(releases.slice(0, keepCount).map((release) => release.id));
+  for (const release of releases) {
+    if (release.isCurrent) keepIds.add(release.id);
+  }
+
+  const targets = releases.filter((release) => !keepIds.has(release.id));
+  let removed = 0;
+  let freedBytes = 0;
+  const failed: PruneReleasesResult["failed"] = [];
+
+  for (const release of targets) {
+    try {
+      await deleteRelease(release.id);
+      removed += 1;
+      freedBytes += release.fileSize;
+    } catch (error) {
+      failed.push({
+        versionName: release.versionName,
+        reason: error instanceof Error ? error.message : "删除失败",
+      });
+    }
+  }
+
+  return { removed, freedBytes, kept: releases.length - removed, failed };
+}
+
+/**
+ * 清理超时未发布的草稿版本，连同服务器上的安装包文件一起删除。
+ * 用于保证「上传解析但一直未发布」的数据不会长期占用服务器空间。
+ * @param ttlMs 草稿保留时长，默认 24 小时
+ * @returns 已清理的草稿数量
+ */
+export async function cleanupExpiredDrafts(ttlMs: number = DRAFT_TTL_MS): Promise<number> {
+  const deadline = new Date(Date.now() - ttlMs);
+  const drafts = await prisma.release.findMany({
+    where: { status: "DRAFT", isCurrent: false, createdAt: { lt: deadline } },
+    select: { id: true },
+  });
+
+  let removed = 0;
+  for (const draft of drafts) {
+    try {
+      await deleteRelease(draft.id);
+      removed += 1;
+    } catch {
+      // 文件删除失败时保留记录，等待下次清理重试
+    }
+  }
+  return removed;
 }
 
 /**

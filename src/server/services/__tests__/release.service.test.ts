@@ -1,13 +1,18 @@
 import type { App } from "@prisma/client";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../db";
+import { resolveStoredPath } from "../../infra/paths";
 import { createApp } from "../app.service";
 import {
   archive,
+  cleanupExpiredDrafts,
   createDraft,
   evaluateUpdate,
   listDownloadableReleases,
   overwriteRelease,
+  pruneReleases,
   publish,
   setCurrent,
 } from "../release.service";
@@ -83,6 +88,59 @@ describe("版本服务", () => {
     const app = await seedApp();
     await draft(app, 2);
     await expect(draft(app, 2)).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+  });
+
+  it("一键清理只保留最新 10 个版本与当前版本", async () => {
+    const app = await seedApp();
+    const oldest = await draft(app, 1);
+    await publish(oldest.id);
+    for (let code = 2; code <= 12; code += 1) {
+      await draft(app, code);
+    }
+
+    const result = await pruneReleases(app.id);
+
+    // 12 个版本保留最新 10 个，当前版本 1 虽被挤出但继续保留，因此只删 1 个
+    expect(result.removed).toBe(1);
+    expect(result.failed).toEqual([]);
+    expect(result.kept).toBe(11);
+    const remaining = await prisma.release.findMany({ where: { appId: app.id } });
+    expect(remaining).toHaveLength(11);
+    expect(remaining.some((release) => release.versionCode === 1 && release.isCurrent)).toBe(true);
+    expect(remaining.some((release) => release.versionCode === 2)).toBe(false);
+  });
+
+  it("一键清理在版本不足 10 个时不做任何删除", async () => {
+    const app = await seedApp();
+    for (let code = 1; code <= 10; code += 1) {
+      await draft(app, code);
+    }
+
+    const result = await pruneReleases(app.id);
+    expect(result.removed).toBe(0);
+    expect(result.freedBytes).toBe(0);
+    expect(await prisma.release.count({ where: { appId: app.id } })).toBe(10);
+  });
+
+  it("超过 24 小时未发布的草稿会被自动清理", async () => {
+    const app = await seedApp();
+    const stale = await draft(app, 1);
+    const fresh = await draft(app, 2);
+    const staleFile = resolveStoredPath(stale.filePath);
+    await fs.mkdir(path.dirname(staleFile), { recursive: true });
+    await fs.writeFile(staleFile, "stale-apk");
+    await prisma.release.update({
+      where: { id: stale.id },
+      data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) },
+    });
+
+    const removed = await cleanupExpiredDrafts();
+
+    expect(removed).toBe(1);
+    const remaining = await prisma.release.findMany({ where: { appId: app.id } });
+    expect(remaining.map((release) => release.id)).toEqual([fresh.id]);
+    // 服务器上的安装包文件必须被真实删除，而不是只删记录
+    await expect(fs.stat(staleFile)).rejects.toThrow();
   });
 
   it("覆盖同版本号保留版本 ID、发布时间与下载统计，并更新包信息", async () => {
