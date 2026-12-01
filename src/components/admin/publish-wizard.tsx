@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { checkApkFile } from "@/lib/apk-file";
 import { formatBytes } from "@/lib/format";
 import { HelpTip } from "./help-tip";
@@ -88,6 +88,25 @@ export function PublishWizard({
 
   const conflict =
     staged !== null && releases.some((release) => release.versionCode === staged.parsed.versionCode);
+
+  /** 步骤内容容器：切换步骤后按需补滚动，避免上传完成后还要手动下滑选图标 */
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  /** 发布完成面板：成功后拉回视野，避免停留在页面底部的空白区 */
+  const successRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (success) {
+      successRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return;
+    }
+    const node = bodyRef.current;
+    if (!node) return;
+    // 只补足超出视口底部的距离，且不把内容顶部推到页面顶栏以下
+    const rect = node.getBoundingClientRect();
+    const overflow = rect.bottom - (window.innerHeight - 24);
+    if (overflow <= 0) return;
+    window.scrollBy({ top: Math.min(overflow, Math.max(rect.top - 88, 0)), behavior: "smooth" });
+  }, [step, success]);
 
   /**
    * 重置向导到第一步。
@@ -221,6 +240,7 @@ export function PublishWizard({
   if (success) {
     return (
       <div
+        ref={successRef}
         role="status"
         className="rounded-[14px] border border-hairline p-4"
       >
@@ -294,228 +314,236 @@ export function PublishWizard({
         {STEP_LABELS.find((item) => item.step === step)?.hint}
       </p>
 
-      {error ? (
-        <p role="alert" className="mt-3 rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
-          {error}
-        </p>
-      ) : null}
+      <div ref={bodyRef} className="min-h-[240px]">
+        {error ? (
+          <p role="alert" className="mt-3 rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
+            {error}
+          </p>
+        ) : null}
 
-      {step === 1 ? (
-        <div className="mt-4 space-y-3">
-          <div>
-            <label htmlFor="wizard-apk" className={labelClass}>
-              APK 文件
-              <HelpTip text="先上传并解析，确认版本信息后再填写内容，避免重复上传几十 MB 文件。" />
-            </label>
-            <input
-              key={fileInputKey}
-              id="wizard-apk"
-              type="file"
-              accept=".apk,application/vnd.android.package-archive"
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              className="block w-full cursor-pointer rounded-[11px] border border-hairline bg-white px-3 py-2.5 text-[13px] text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-[12px] file:text-white"
-            />
-          </div>
-
-          {uploading ? (
+        {step === 1 ? (
+          <div className="mt-4 space-y-3">
             <div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-parchment">
-                <div
-                  className="h-full rounded-full bg-brand transition-all"
-                  style={{ width: `${Math.max(progress, 4)}%` }}
-                />
-              </div>
-              <p className="mt-1.5 text-xs text-ink-muted">
-                {progress >= 100 ? "上传完成，正在解析版本信息…" : `正在上传… ${progress}%`}
-              </p>
-            </div>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => void handleStage()}
-            disabled={uploading}
-            className="btn-primary"
-          >
-            {uploading ? "上传并解析中…" : "上传并解析"}
-          </button>
-        </div>
-      ) : null}
-
-      {step === 2 && staged ? (
-        <div className="mt-4 space-y-4">
-          <dl className="panel-muted grid gap-2 text-sm sm:grid-cols-2">
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">版本</dt>
-              <dd className="font-medium">v{staged.parsed.versionName}（{staged.parsed.versionCode}）</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">包名</dt>
-              <dd className="truncate font-mono text-xs">{staged.parsed.packageName}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">大小</dt>
-              <dd>{formatBytes(staged.parsed.fileSize)}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">最低 API</dt>
-              <dd>{staged.parsed.minSdk ?? "未声明"}</dd>
-            </div>
-          </dl>
-
-          {conflict ? (
-            <label className="flex items-start gap-2.5 rounded-[11px] border border-[#f0d9a8] bg-[#fff9ec] px-3 py-2.5">
+              <label htmlFor="wizard-apk" className={labelClass}>
+                APK 文件
+                <HelpTip text="先上传并解析，确认版本信息后再填写内容，避免重复上传几十 MB 文件。" />
+              </label>
               <input
-                type="checkbox"
-                checked={overwrite}
-                onChange={(event) => setOverwrite(event.target.checked)}
-                className="mt-0.5 size-4 rounded border-hairline text-brand"
+                key={fileInputKey}
+                id="wizard-apk"
+                type="file"
+                accept=".apk,application/vnd.android.package-archive"
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                className="block w-full cursor-pointer rounded-[11px] border border-hairline bg-white px-3 py-2.5 text-[13px] text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-[12px] file:text-white"
               />
-              <span className="min-w-0 text-[13px]">
-                <span className="block font-medium text-[#8a6100]">
-                  版本号 {staged.parsed.versionCode} 已存在
-                </span>
-                <span className="mt-0.5 block text-xs text-[#8a6100]/90">
-                  勾选后覆盖同版本号：替换安装包与包信息，保留发布时间与下载统计。
-                </span>
-              </span>
-            </label>
-          ) : null}
-
-          <div>
-            <label htmlFor="wizard-changelog" className={labelClass}>
-              更新日志
-              <HelpTip text="展示在详情页与客户端更新弹窗，支持换行。" />
-            </label>
-            <textarea
-              id="wizard-changelog"
-              rows={3}
-              maxLength={2000}
-              value={changelog}
-              onChange={(event) => setChangelog(event.target.value)}
-              className={inputClass}
-              placeholder="例如：修复导入崩溃，优化列表加载"
-            />
-          </div>
-
-          <div>
-            <p className={labelClass}>
-              应用图标
-              <HelpTip text="列出 APK 内全部图标，默认选中最高清的一张；发布后同步更新应用图标。" />
-            </p>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {appIconUrl ? (
-                <label
-                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border p-2 text-center transition ${
-                    iconId === ""
-                      ? "border-brand bg-brand-soft"
-                      : "border-hairline hover:bg-parchment"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="wizard-icon"
-                    checked={iconId === ""}
-                    onChange={() => setIconId("")}
-                    className="sr-only"
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={appIconUrl} alt="当前图标" className="size-12 rounded-[12px] object-cover" />
-                  <span className="line-clamp-2 text-[11px] text-ink-muted">保留当前图标</span>
-                </label>
-              ) : null}
-              {staged.icons.map((icon) => (
-                <label
-                  key={icon.id}
-                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border p-2 text-center transition ${
-                    iconId === icon.id
-                      ? "border-brand bg-brand-soft"
-                      : "border-hairline hover:bg-parchment"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="wizard-icon"
-                    checked={iconId === icon.id}
-                    onChange={() => setIconId(icon.id)}
-                    className="sr-only"
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={icon.dataUrl} alt={icon.label} className="size-12 rounded-[12px] object-cover" />
-                  <span className="line-clamp-2 text-[11px] text-ink-muted">{icon.label}</span>
-                </label>
-              ))}
             </div>
-            {staged.icons.length === 0 ? (
-              <p className="mt-2 text-xs text-ink-muted">
-                未在该 APK 中解析到图标，可发布后在「图标与截图」中手动上传。
-              </p>
+
+            {uploading ? (
+              <div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-parchment">
+                  <div
+                    className="h-full rounded-full bg-brand transition-all"
+                    style={{ width: `${Math.max(progress, 4)}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-xs text-ink-muted">
+                  {progress >= 100 ? "上传完成，正在解析版本信息…" : `正在上传… ${progress}%`}
+                </p>
+              </div>
             ) : null}
-          </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setStep(3)} className="btn-primary">
-              下一步
-            </button>
-            <button type="button" onClick={reset} className="btn-secondary">
-              重新上传
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {step === 3 && staged ? (
-        <div className="mt-4 space-y-4">
-          <dl className="space-y-2 rounded-[14px] border border-hairline px-4 py-3 text-sm">
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">版本</dt>
-              <dd className="font-medium">v{staged.parsed.versionName}（{staged.parsed.versionCode}）</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">文件</dt>
-              <dd>{formatBytes(staged.parsed.fileSize)}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">更新日志</dt>
-              <dd className="min-w-0 truncate text-right">{changelog.trim() || "未填写"}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">图标</dt>
-              <dd>
-                {iconId === ""
-                  ? "保留当前图标"
-                  : staged.icons.find((icon) => icon.id === iconId)?.label ?? "默认最高清"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">同版本号</dt>
-              <dd>{conflict ? (overwrite ? "覆盖" : "未勾选覆盖（将被拒绝）") : "无冲突"}</dd>
-            </div>
-          </dl>
-
-          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => void handleCommit(true)}
-              disabled={submitting !== null || (conflict && !overwrite)}
+              onClick={() => void handleStage()}
+              disabled={uploading}
               className="btn-primary"
             >
-              {submitting === "publish" ? "发布中…" : "发布上线"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleCommit(false)}
-              disabled={submitting !== null || (conflict && !overwrite)}
-              className="btn-secondary"
-            >
-              {submitting === "draft" ? "保存中…" : "保存为草稿"}
-            </button>
-            <button type="button" onClick={() => setStep(2)} className="btn-secondary">
-              上一步
+              {uploading ? "上传并解析中…" : "上传并解析"}
             </button>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+
+        {step === 2 && staged ? (
+          <div className="mt-4 space-y-3">
+            {/* 解析结果压成一行，避免进入第二步后页面突然拉高、还要再滚动才能选图标 */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[11px] bg-parchment/70 px-3 py-2 text-[12px] leading-5">
+              <span className="font-medium">
+                v{staged.parsed.versionName}（{staged.parsed.versionCode}）
+              </span>
+              <span aria-hidden className="text-hairline">
+                ·
+              </span>
+              <span className="max-w-[240px] truncate font-mono text-[11px] text-ink-muted">
+                {staged.parsed.packageName}
+              </span>
+              <span aria-hidden className="text-hairline">
+                ·
+              </span>
+              <span className="text-ink-muted">{formatBytes(staged.parsed.fileSize)}</span>
+              <span aria-hidden className="text-hairline">
+                ·
+              </span>
+              <span className="text-ink-muted">最低 API {staged.parsed.minSdk ?? "未声明"}</span>
+            </div>
+
+            {conflict ? (
+              <label className="flex items-start gap-2.5 rounded-[11px] border border-[#f0d9a8] bg-[#fff9ec] px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={overwrite}
+                  onChange={(event) => setOverwrite(event.target.checked)}
+                  className="mt-0.5 size-4 rounded border-hairline text-brand"
+                />
+                <span className="min-w-0 text-[13px] leading-5">
+                  <span className="font-medium text-[#8a6100]">
+                    版本号 {staged.parsed.versionCode} 已存在
+                  </span>
+                  <span className="ml-1 text-xs text-[#8a6100]/90">
+                    勾选覆盖同版本号，保留发布时间与下载统计。
+                  </span>
+                </span>
+              </label>
+            ) : null}
+
+            <div>
+              <label htmlFor="wizard-changelog" className={labelClass}>
+                更新日志
+                <HelpTip text="展示在详情页与客户端更新弹窗，支持换行。" />
+              </label>
+              <textarea
+                id="wizard-changelog"
+                rows={3}
+                maxLength={2000}
+                value={changelog}
+                onChange={(event) => setChangelog(event.target.value)}
+                className={inputClass}
+                placeholder="例如：修复导入崩溃，优化列表加载"
+              />
+            </div>
+
+            <div>
+              <p className={labelClass}>
+                应用图标
+                <HelpTip text="列出 APK 内全部图标，默认选中最高清的一张；发布后同步更新应用图标。" />
+                <span className="ml-auto text-[11px] font-normal text-ink-muted">
+                  {appIconUrl ? staged.icons.length + 1 : staged.icons.length} 个可选
+                </span>
+              </p>
+              {/* 单行横向滚动：图标再多也不撑高页面，避免为选图来回滚动 */}
+              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                {appIconUrl ? (
+                  <label
+                    className={`flex w-[74px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] border p-1.5 text-center transition ${
+                      iconId === ""
+                        ? "border-brand bg-brand-soft"
+                        : "border-hairline hover:bg-parchment"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="wizard-icon"
+                      checked={iconId === ""}
+                      onChange={() => setIconId("")}
+                      className="sr-only"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={appIconUrl} alt="当前图标" className="size-11 rounded-[10px] object-cover" />
+                    <span className="w-full truncate text-[10px] text-ink-muted">保留当前图标</span>
+                  </label>
+                ) : null}
+                {staged.icons.map((icon) => (
+                  <label
+                    key={icon.id}
+                    className={`flex w-[74px] shrink-0 cursor-pointer flex-col items-center gap-1 rounded-[12px] border p-1.5 text-center transition ${
+                      iconId === icon.id
+                        ? "border-brand bg-brand-soft"
+                        : "border-hairline hover:bg-parchment"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="wizard-icon"
+                      checked={iconId === icon.id}
+                      onChange={() => setIconId(icon.id)}
+                      className="sr-only"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={icon.dataUrl} alt={icon.label} className="size-11 rounded-[10px] object-cover" />
+                    <span className="w-full truncate text-[10px] text-ink-muted">{icon.label}</span>
+                  </label>
+                ))}
+              </div>
+              {staged.icons.length === 0 ? (
+                <p className="mt-2 text-xs text-ink-muted">
+                  未在该 APK 中解析到图标，可发布后在「图标与截图」中手动上传。
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setStep(3)} className="btn-primary">
+                下一步
+              </button>
+              <button type="button" onClick={reset} className="btn-secondary">
+                重新上传
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {step === 3 && staged ? (
+          <div className="mt-4 space-y-3">
+            <dl className="space-y-2 rounded-[14px] border border-hairline px-4 py-3 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-muted">版本</dt>
+                <dd className="font-medium">v{staged.parsed.versionName}（{staged.parsed.versionCode}）</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-muted">文件</dt>
+                <dd>{formatBytes(staged.parsed.fileSize)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-muted">更新日志</dt>
+                <dd className="min-w-0 truncate text-right">{changelog.trim() || "未填写"}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-muted">图标</dt>
+                <dd>
+                  {iconId === ""
+                    ? "保留当前图标"
+                    : staged.icons.find((icon) => icon.id === iconId)?.label ?? "默认最高清"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-muted">同版本号</dt>
+                <dd>{conflict ? (overwrite ? "覆盖" : "未勾选覆盖（将被拒绝）") : "无冲突"}</dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCommit(true)}
+                disabled={submitting !== null || (conflict && !overwrite)}
+                className="btn-primary"
+              >
+                {submitting === "publish" ? "发布中…" : "发布上线"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCommit(false)}
+                disabled={submitting !== null || (conflict && !overwrite)}
+                className="btn-secondary"
+              >
+                {submitting === "draft" ? "保存中…" : "保存为草稿"}
+              </button>
+              <button type="button" onClick={() => setStep(2)} className="btn-secondary">
+                上一步
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
