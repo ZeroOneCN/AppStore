@@ -210,22 +210,21 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
         ) : null}
       </section>
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-ink-muted">
-          全部开发者 · {developers.length}
-        </h2>
+      <section className="surface overflow-hidden">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">
+          <h2 className="text-sm font-semibold">全部开发者</h2>
+          <span className="text-[11px] text-ink-muted">共 {developers.length} 个</span>
+        </div>
         {developers.length === 0 ? (
-          <div className="empty-state min-h-[220px]">
-            <p className="text-sm text-ink-muted">
-              还没有开发者，先在上方创建账号
-            </p>
-          </div>
+          <p className="px-5 py-10 text-center text-sm text-ink-muted">
+            还没有开发者，先在上方创建账号
+          </p>
         ) : (
-          <ul className="table-shell divide-y divide-hairline">
+          <ul className="divide-y divide-hairline">
             {developers.map((developer) => (
               <li
                 key={developer.id}
-                className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

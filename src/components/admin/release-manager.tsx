@@ -357,7 +357,8 @@ export function ReleaseManager({
             暂无版本
           </p>
         ) : (
-          <ul className="table-shell divide-y divide-hairline px-4">
+          /* 直接铺在外层 surface 卡片里：table-shell 会再套一层圆角描边，形成双重卡片 */
+          <ul className="divide-y divide-hairline px-4">
             {releases.map((release) => (
               <li key={release.id} className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">

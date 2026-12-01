@@ -139,6 +139,7 @@
 | B90 | 发布向导免滚动：第二步解析结果由四格网格压成单行摘要（版本/包名/大小/最低 API），应用图标由多行网格改为单行横向滚动（`no-scrollbar`，`w-[74px]` 单元、`truncate` 标签），同版本号提示压成一行；三步内容区包一层 `min-h-[240px]` 稳定卡片高度；新增 `bodyRef`/`successRef` 与 `useEffect`，按步骤变化只补足超出视口底部的滚动距离（上限到内容顶部 88px），发布成功面板滚回视野，上传解析后图标与「下一步」直接在视野内 | 已完成 |
 | B91 | 图标行箭头与渐隐：图标轨道包进 `relative` 容器，新增 `iconTrackRef`、`iconEdge` 与 `useCallback(measureIcons)`（`scrollLeft > 2` 判左侧、`maxScroll - scrollLeft > 2` 判右侧），两端按需渲染 36px 白色渐变遮罩（`pointer-events-none`）与 28px 圆形箭头按钮，`scrollIcons` 每次滚动约 80% 屏宽且到头即停；`ResizeObserver` 与 `onScroll` 同步重测；图标卡片 74 → 84px、缩略图 44 → 48px 提升可点性与识别度 | 已完成 |
 | B92 | 统计页排行双重卡片修复：「应用表现排行」外层已是 `surface` 圆角卡片，内部表格又套了 `.table-shell`（自带 18px 圆角、描边与 `bg-parchment/80` 表头），形成两个表头两层卡片；改为纯 `overflow-x-auto` 容器，列头与内容直接铺在外层卡片内 | 已完成 |
+| B93 | 同类双重卡片一并收掉：版本历史 `<ul class="table-shell">` 改为 `divide-y divide-hairline px-4`，圆角交给外层 `surface`；开发者列表由「独立 h2 + `table-shell` 卡片」改为 `surface overflow-hidden` + 标题栏（`全部开发者` / `共 N 个`）+ `divide-y` 列表，`li` 内边距对齐为 `px-5 py-3.5`，与统计排行同一套结构 | 已完成 |
 
 ## 四、约定
 
