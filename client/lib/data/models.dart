@@ -396,9 +396,87 @@ class UpdateCheck {
   final ReleaseInfo? latest;
 }
 
+/// 一站式同步返回的单个更新项。
+class SyncUpdateItem {
+  /// 创建同步更新项。
+  const SyncUpdateItem({
+    required this.packageName,
+    required this.appName,
+    required this.installedVersionCode,
+    required this.check,
+    this.slug,
+    this.iconUrl,
+  });
+
+  /// 从接口 JSON 解析同步更新项。
+  factory SyncUpdateItem.fromJson(Map<String, dynamic> json) {
+    return SyncUpdateItem(
+      packageName: json['packageName'] as String? ?? '',
+      appName: json['appName'] as String? ?? '',
+      installedVersionCode: (json['installedVersionCode'] as num?)?.toInt() ?? 0,
+      slug: json['slug'] as String?,
+      iconUrl: json['iconUrl'] as String?,
+      check: UpdateCheck.fromJson(json),
+    );
+  }
+
+  /// 包名。
+  final String packageName;
+
+  /// 应用名称。
+  final String appName;
+
+  /// 服务端记录的已安装版本号。
+  final int installedVersionCode;
+
+  /// 访问标识。
+  final String? slug;
+
+  /// 图标相对地址。
+  final String? iconUrl;
+
+  /// 更新检查结果。
+  final UpdateCheck check;
+}
+
+/// 一站式同步结果：自身更新、可更新应用与未登记包名。
+class SyncResult {
+  /// 创建同步结果。
+  const SyncResult({
+    required this.self,
+    required this.updates,
+    required this.unknown,
+  });
+
+  /// 从接口 JSON 解析同步结果。
+  factory SyncResult.fromJson(Map<String, dynamic> json) {
+    final self = json['self'];
+    final updates = json['updates'];
+    final unknown = json['unknown'];
+    return SyncResult(
+      self: self is Map<String, dynamic> ? SyncUpdateItem.fromJson(self) : null,
+      updates: updates is List
+          ? updates
+              .whereType<Map<String, dynamic>>()
+              .map(SyncUpdateItem.fromJson)
+              .toList(growable: false)
+          : const [],
+      unknown: unknown is List ? unknown.whereType<String>().toList(growable: false) : const [],
+    );
+  }
+
+  /// 商店自身的检查结果。
+  final SyncUpdateItem? self;
+
+  /// 有更新的已安装应用。
+  final List<SyncUpdateItem> updates;
+
+  /// 未在仓库登记的包名，可用于清理本地记录。
+  final List<String> unknown;
+}
+
 /// 待更新项，用于更新页展示。
-class UpdateItem {
-  /// 创建待更新项。
+class UpdateItem {  /// 创建待更新项。
   const UpdateItem({
     required this.appName,
     required this.packageName,

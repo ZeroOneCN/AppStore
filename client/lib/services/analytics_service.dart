@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -38,7 +38,7 @@ class AnalyticsService {
   String? _deviceIdCache;
 
   /// 读取或生成持久化设备标识，卸载重装前保持不变。
-  Future<String> _deviceId() async {
+  Future<String> deviceId() async {
     final cached = _deviceIdCache;
     if (cached != null) return cached;
 
@@ -56,7 +56,7 @@ class AnalyticsService {
   }
 
   /// 读取设备型号与系统版本，原生不可用时回退到 dart:io 系统信息。
-  Future<Map<String, String>> _deviceInfo() async {
+  Future<Map<String, String>> deviceInfo() async {
     final cached = _deviceInfoCache;
     if (cached != null) return cached;
 
@@ -189,7 +189,7 @@ class AnalyticsService {
           .toList();
       if (entries.isEmpty) return;
 
-      final device = await _deviceInfo();
+      final device = await deviceInfo();
       final reportedAt = DateTime.now().millisecondsSinceEpoch;
       final dio = Dio(
         BaseOptions(
@@ -200,7 +200,7 @@ class AnalyticsService {
       final response = await dio.postUri(
         AppConfig.instance.resolve('/api/analytics/devices'),
         data: {
-          'deviceId': await _deviceId(),
+          'deviceId': await deviceId(),
           'apps': entries,
           'deviceModel': device['deviceModel'],
           'osVersion': device['osVersion'],
@@ -223,7 +223,7 @@ class AnalyticsService {
     required bool isUpdate,
   }) async {
     try {
-      final device = await _deviceInfo();
+      final device = await deviceInfo();
       final dio = Dio(
         BaseOptions(
           connectTimeout: const Duration(seconds: 8),
@@ -239,7 +239,7 @@ class AnalyticsService {
           'deviceModel': device['deviceModel'],
           'osVersion': device['osVersion'],
           'channel': 'appstore-client',
-          'deviceId': await _deviceId(),
+          'deviceId': await deviceId(),
         },
       );
       return response.statusCode == 200;

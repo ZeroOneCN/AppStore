@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../data/app_repository.dart';
 import '../data/models.dart';
 import '../data/update_repository.dart';
+import 'analytics_service.dart';
 import 'install_service.dart';
 import 'local_install_registry.dart';
 
@@ -28,7 +31,8 @@ class UpdateScanResult {
 
 /// 统一的更新扫描器：检测商店自身与仓库内全部已安装应用的最新版本。
 ///
-/// 更新页与底部导航角标共用同一份扫描逻辑与短时缓存，避免重复请求。
+/// 优先调用一站式同步接口，一次请求同时完成更新检查与设备版本快照上报；
+/// 同步不可用时回退到逐包检查更新，保证弱网或旧服务端下仍能提示更新。
 class UpdateScanner {
   UpdateScanner._();
 
@@ -80,25 +84,6 @@ class UpdateScanner {
     final ownCode = int.tryParse(info.buildNumber.split('.').first) ?? 0;
     final items = <UpdateItem>[];
 
-    // 商店自身的更新（自更新）
-    if (ownCode > 0) {
-      final ownCheck = await UpdateRepository.instance.check(
-        info.packageName,
-        ownCode,
-      );
-      if (ownCheck.hasUpdate) {
-        items.add(
-          UpdateItem(
-            appName: '应用仓库',
-            packageName: info.packageName,
-            installedVersionCode: ownCode,
-            check: ownCheck,
-            isSelf: true,
-          ),
-        );
-      }
-    }
-
     // 仓库内全部安装包应用：只要本机已安装且版本更低就提示更新
     final apps = await AppRepository.instance.listApps();
     final candidates = apps
@@ -127,54 +112,117 @@ class UpdateScanner {
       ...extras.map((item) => item.packageName),
     ]);
 
-    for (final app in candidates) {
-      final installedCode = installed[app.packageName!];
-      if (installedCode == null) continue;
+    final synced = await _syncAll(info, ownCode, installed);
 
-      final current = app.currentVersion;
-      if (current != null && current.versionCode <= installedCode) continue;
-
-      final check = await UpdateRepository.instance.check(
-        app.packageName!,
-        installedCode,
-      );
-      if (check.hasUpdate) {
+    if (synced != null) {
+      // 一站式同步：更新结果与设备版本快照一次拿到
+      final self = synced.self;
+      if (ownCode > 0 && self != null && self.check.hasUpdate) {
         items.add(
           UpdateItem(
-            appName: app.name,
-            packageName: app.packageName!,
-            installedVersionCode: installedCode,
-            check: check,
-            slug: app.slug,
-            iconUrl: app.iconUrl,
+            appName: '应用仓库',
+            packageName: info.packageName,
+            installedVersionCode: ownCode,
+            check: self.check,
+            isSelf: true,
           ),
         );
       }
-      // 控制请求频率，避免一次性冲击服务端
-      await Future<void>.delayed(const Duration(milliseconds: 320));
-    }
 
-    for (final record in extras) {
-      final installedCode = installed[record.packageName];
-      if (installedCode == null) continue;
-
-      final check = await UpdateRepository.instance.check(
-        record.packageName,
-        installedCode,
-      );
-      if (check.hasUpdate) {
+      final appIndex = <String, AppSummary>{
+        for (final app in apps)
+          if (app.packageName != null && app.packageName!.isNotEmpty)
+            app.packageName!: app,
+      };
+      for (final entry in synced.updates) {
+        final app = appIndex[entry.packageName];
         items.add(
           UpdateItem(
-            appName: record.name.isEmpty ? record.packageName : record.name,
-            packageName: record.packageName,
-            installedVersionCode: installedCode,
-            check: check,
-            slug: record.slug,
-            iconUrl: record.iconUrl,
+            appName: entry.appName.isEmpty ? entry.packageName : entry.appName,
+            packageName: entry.packageName,
+            installedVersionCode: entry.installedVersionCode,
+            check: entry.check,
+            slug: entry.slug ?? app?.slug,
+            iconUrl: entry.iconUrl ?? app?.iconUrl,
           ),
         );
       }
-      await Future<void>.delayed(const Duration(milliseconds: 320));
+
+      // 服务端未登记的包名视为已下架，直接清理本地记录
+      if (synced.unknown.isNotEmpty) {
+        await LocalInstallRegistry.instance.removeAll(synced.unknown);
+      }
+    } else {
+      // 同步不可用时回退逐包检查，并单独上报一次设备版本快照
+      if (ownCode > 0) {
+        final ownCheck = await UpdateRepository.instance.check(
+          info.packageName,
+          ownCode,
+        );
+        if (ownCheck.hasUpdate) {
+          items.add(
+            UpdateItem(
+              appName: '应用仓库',
+              packageName: info.packageName,
+              installedVersionCode: ownCode,
+              check: ownCheck,
+              isSelf: true,
+            ),
+          );
+        }
+      }
+
+      for (final app in candidates) {
+        final installedCode = installed[app.packageName!];
+        if (installedCode == null) continue;
+
+        final current = app.currentVersion;
+        if (current != null && current.versionCode <= installedCode) continue;
+
+        final check = await UpdateRepository.instance.check(
+          app.packageName!,
+          installedCode,
+        );
+        if (check.hasUpdate) {
+          items.add(
+            UpdateItem(
+              appName: app.name,
+              packageName: app.packageName!,
+              installedVersionCode: installedCode,
+              check: check,
+              slug: app.slug,
+              iconUrl: app.iconUrl,
+            ),
+          );
+        }
+        // 控制请求频率，避免一次性冲击服务端
+        await Future<void>.delayed(const Duration(milliseconds: 320));
+      }
+
+      for (final record in extras) {
+        final installedCode = installed[record.packageName];
+        if (installedCode == null) continue;
+
+        final check = await UpdateRepository.instance.check(
+          record.packageName,
+          installedCode,
+        );
+        if (check.hasUpdate) {
+          items.add(
+            UpdateItem(
+              appName: record.name.isEmpty ? record.packageName : record.name,
+              packageName: record.packageName,
+              installedVersionCode: installedCode,
+              check: check,
+              slug: record.slug,
+              iconUrl: record.iconUrl,
+            ),
+          );
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 320));
+      }
+
+      unawaited(AnalyticsService.instance.reportInstalledVersions());
     }
 
     // 清理已卸载应用的本地记录；查询异常返回空表时跳过，避免误删
@@ -198,5 +246,31 @@ class UpdateScanner {
       selfVersionName: info.version,
       selfVersionCode: ownCode,
     );
+  }
+
+  /// 调用一站式同步接口；网络或服务端异常时返回 null，交由调用方回退。
+  ///
+  /// [installed] 中的商店自身包名会被剔除，自身更新单独通过 self 字段检查。
+  Future<SyncResult?> _syncAll(
+    PackageInfo info,
+    int ownCode,
+    Map<String, int> installed,
+  ) async {
+    try {
+      final deviceId = await AnalyticsService.instance.deviceId();
+      final device = await AnalyticsService.instance.deviceInfo();
+      final payload = Map<String, int>.from(installed)..remove(info.packageName);
+      return await UpdateRepository.instance.sync(
+        deviceId: deviceId,
+        selfPackage: info.packageName,
+        selfVersionCode: ownCode,
+        installed: payload,
+        deviceModel: device['deviceModel'],
+        osVersion: device['osVersion'],
+        channel: 'appstore-client',
+      );
+    } catch (_) {
+      return null;
+    }
   }
 }

@@ -52,6 +52,7 @@ export async function GET(request: Request): Promise<Response> {
       [
         { name: "public", description: "公开接口，无需登录" },
         { name: "update", description: "应用内更新检查" },
+        { name: "client", description: "客户端一站式同步（推荐）：检查更新 + 版本快照 + 安装事件" },
         { name: "analytics", description: "客户端可选上报（页面浏览、安装与更新）" },
         { name: "ops", description: "运维与健康检查" },
         { name: "admin", description: "管理后台接口，需管理员会话 Cookie" },
@@ -117,6 +118,35 @@ export async function GET(request: Request): Promise<Response> {
               properties: {
                 code: { type: "string" },
                 message: { type: "string" },
+              },
+            },
+          },
+        },
+        SyncUpdateItem: {
+          type: "object",
+          description: "一站式同步中的单个更新项，字段与更新检查接口一致",
+          properties: {
+            packageName: { type: "string" },
+            appName: { type: "string" },
+            slug: { type: ["string", "null"] },
+            iconUrl: { type: ["string", "null"] },
+            installedVersionCode: { type: "integer" },
+            hasUpdate: { type: "boolean" },
+            forceUpdate: { type: "boolean" },
+            reason: { type: ["string", "null"], enum: ["NOT_FOUND", null] },
+            latest: {
+              type: ["object", "null"],
+              properties: {
+                id: { type: "string" },
+                versionName: { type: "string" },
+                versionCode: { type: "integer" },
+                changelog: { type: "string" },
+                fileSize: { type: "integer" },
+                sha256: { type: "string" },
+                minSdk: { type: ["integer", "null"] },
+                minSupportedVersionCode: { type: ["integer", "null"] },
+                downloadUrl: { type: "string" },
+                publishedAt: { type: ["string", "null"], format: "date-time" },
               },
             },
           },
@@ -278,6 +308,87 @@ export async function GET(request: Request): Promise<Response> {
             "503": {
               description: "服务降级（数据库或存储目录异常）",
               content: { "application/json": { schema: { $ref: "#/components/schemas/Health" } } },
+            },
+          },
+        },
+      },
+      "/api/client/sync": {
+        post: {
+          tags: ["client"],
+          summary: "一站式客户端同步（推荐）",
+          description:
+            "一次请求完成三件事：写入设备版本快照、根据版本变化推导安装/更新事件、批量返回全部可更新应用。接入本接口后无需再调用 GET /api/update/check、POST /api/analytics/install 与 POST /api/analytics/devices。设备首次接入只写快照不推导事件；单 IP 每分钟最多 60 次，超出返回 429。",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["deviceId"],
+                  properties: {
+                    deviceId: { type: "string", minLength: 8, maxLength: 64 },
+                    self: {
+                      type: "object",
+                      description: "商店自身包名与版本号",
+                      properties: {
+                        packageName: { type: "string" },
+                        versionCode: { type: "integer", minimum: 0 },
+                      },
+                    },
+                    installed: {
+                      type: "array",
+                      maxItems: 200,
+                      description: "本机已安装的仓库应用，需排除商店自身",
+                      items: {
+                        type: "object",
+                        required: ["packageName", "versionCode"],
+                        properties: {
+                          packageName: { type: "string" },
+                          versionCode: { type: "integer", minimum: 1 },
+                        },
+                      },
+                    },
+                    deviceModel: { type: "string" },
+                    osVersion: { type: "string" },
+                    channel: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "同步结果：self、updates、unknown 与 reported",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      serverTime: { type: "string", format: "date-time" },
+                      self: { $ref: "#/components/schemas/SyncUpdateItem" },
+                      updates: { type: "array", items: { $ref: "#/components/schemas/SyncUpdateItem" } },
+                      unknown: { type: "array", items: { type: "string" } },
+                      reported: {
+                        type: "object",
+                        properties: {
+                          snapshot: { type: "integer" },
+                          installs: { type: "integer" },
+                          updates: { type: "integer" },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            "400": {
+              description: "deviceId 非法、installed 不是数组，或 installed 与 self 均为空",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+            },
+            "429": {
+              description: "同一 IP 每分钟超过 60 次同步",
+              headers: { "Retry-After": { $ref: "#/components/headers/RetryAfter" } },
+              content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
             },
           },
         },

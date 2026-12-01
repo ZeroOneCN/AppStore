@@ -52,8 +52,33 @@ class ApiClient {
     throw ApiException(_messageOf(lastError), statusCode: lastError?.response?.statusCode);
   }
 
-  /// 判断错误是否适合自动重试（仅网络层问题，不重试 4xx/5xx 业务响应）。
-  bool _isRetryable(DioException error) {
+  /// 发起 POST 请求并返回解码后的 JSON 数据。
+  ///
+  /// 与 GET 一样只对连接失败与超时重试；写接口在服务端做了去重，
+  /// 重试不会产生重复统计。
+  Future<dynamic> postJson(
+    String path,
+    Map<String, dynamic> body, {
+    int maxRetries = _maxRetries,
+  }) async {
+    final uri = AppConfig.instance.resolve(path);
+
+    DioException? lastError;
+    for (var attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        final response = await _dio.postUri<dynamic>(uri, data: body);
+        return response.data;
+      } on DioException catch (error) {
+        lastError = error;
+        if (!_isRetryable(error) || attempt == maxRetries) break;
+        await Future<void>.delayed(Duration(milliseconds: 600 * (attempt + 1)));
+      }
+    }
+
+    throw ApiException(_messageOf(lastError), statusCode: lastError?.response?.statusCode);
+  }
+
+  /// 判断错误是否适合自动重试（仅网络层问题，不重试 4xx/5xx 业务响应）。  bool _isRetryable(DioException error) {
     if (error.response != null) return false;
     return error.type == DioExceptionType.connectionError ||
         error.type == DioExceptionType.connectionTimeout ||

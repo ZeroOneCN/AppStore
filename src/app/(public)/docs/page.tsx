@@ -8,13 +8,14 @@ import { getRequestOrigin } from "@/server/http/base-url";
 const TOC = [
   { id: "overview", label: "概述" },
   { id: "quick-start", label: "快速开始" },
+  { id: "sync-api", label: "一站式同步（推荐）" },
   { id: "check-api", label: "更新检查接口" },
   { id: "response", label: "响应字段" },
   { id: "semantics", label: "更新语义" },
   { id: "examples", label: "多语言示例" },
   { id: "download", label: "下载与校验" },
-  { id: "install-report", label: "安装上报（可选）" },
-  { id: "version-report", label: "版本扫描上报（可选）" },
+  { id: "install-report", label: "安装上报（单点）" },
+  { id: "version-report", label: "版本扫描上报（单点）" },
   { id: "public-apis", label: "其他公开接口" },
   { id: "errors", label: "错误码与限流" },
   { id: "faq", label: "常见问题" },
@@ -33,6 +34,7 @@ const ERROR_CODES = [
 
 /** 接口频率限制 */
 const RATE_LIMITS = [
+  ["POST /api/client/sync", "60 次 / 分钟 / IP", "一站式同步，超出返回 429，客户端下次启动重试"],
   ["GET /api/update/check", "120 次 / 分钟 / IP", "超出返回 429"],
   ["POST /api/analytics/install", "30 次 / 分钟 / IP", "超出返回 429，Retry-After 给出等待秒数"],
   ["POST /api/analytics/devices", "60 次 / 分钟 / IP", "超出返回 429，客户端下次启动重试"],
@@ -306,7 +308,9 @@ async function DocsContent({ embedded = false }: { embedded?: boolean }) {
           <h2 className="text-lg font-semibold">概述</h2>
           <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
             站点根地址为 <code className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[12px] dark:bg-white/10">{base}</code>，
-            公开接口以 GET 为主，响应体为 JSON。客户端只需在启动或进入首页时调用一次更新检查接口。
+            公开接口以 GET 为主，响应体为 JSON。客户端只需在启动时调用一次
+            <code className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[12px] dark:bg-white/10">POST /api/client/sync</code>
+            ，即可同时拿到更新结论与完成统计上报。
           </p>
           <p className="mt-2 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
             调试时可在浏览器直接打开接口地址，页面会自动渲染带语法高亮的美化视图；
@@ -339,8 +343,111 @@ async function DocsContent({ embedded = false }: { embedded?: boolean }) {
           </ul>
         </section>
 
+        <section id="sync-api" className="surface scroll-mt-24 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold">一站式同步（推荐）</h2>
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
+              推荐接入
+            </span>
+          </div>
+          <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
+            把「本机已安装的应用与版本号」「商店自身版本」「设备信息」在一次请求里交给服务端，
+            服务端返回全部更新结论，同时写入设备版本快照。接入这一个接口后，无需再单独调用
+            更新检查、安装上报和版本扫描上报。
+          </p>
+          <pre className="code-block mt-3">{`POST ${base}/api/client/sync
+Content-Type: application/json
+
+{
+  "deviceId": "9f2c4e7a1b8d5c60",
+  "self": { "packageName": "com.example.store", "versionCode": 4 },
+  "installed": [
+    { "packageName": "com.example.app", "versionCode": 12 },
+    { "packageName": "com.example.player", "versionCode": 4 }
+  ],
+  "deviceModel": "Pixel 8",
+  "osVersion": "Android 15",
+  "channel": "appstore-client"
+}`}</pre>
+
+          <h3 className="mt-5 text-sm font-semibold">请求字段</h3>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-[13px]">
+              <thead className="text-xs text-neutral-500 dark:text-neutral-400">
+                <tr className="border-b border-black/[0.06] dark:border-white/[0.08]">
+                  <th className="py-2 pr-4 font-medium">字段</th>
+                  <th className="py-2 pr-4 font-medium">类型</th>
+                  <th className="py-2 pr-4 font-medium">必填</th>
+                  <th className="py-2 font-medium">说明</th>
+                </tr>
+              </thead>
+              <tbody className="text-neutral-600 dark:text-neutral-300">
+                {[
+                  ["deviceId", "string", "是", "设备持久标识，至少 8 字符；与安装上报保持一致才能去重"],
+                  ["self", "object", "否", "商店自身包名与版本号，用于检查商店自更新"],
+                  ["installed", "array", "是*", "本机已安装的仓库应用，单次最多 200 条，需排除商店自身"],
+                  ["installed[].packageName", "string", "是", "应用包名，未登记的包名会在 unknown 中返回"],
+                  ["installed[].versionCode", "integer", "是", "本机当前安装版本号，需大于 0"],
+                  ["deviceModel", "string", "否", "设备型号，用于设备分布统计"],
+                  ["osVersion", "string", "否", "系统版本，用于系统分布统计"],
+                  ["channel", "string", "否", "分发渠道标识，如 appstore-client"],
+                ].map(([field, type, required, desc]) => (
+                  <tr key={field} className="border-b border-black/[0.04] last:border-0 dark:border-white/[0.06]">
+                    <td className="py-2 pr-4 font-mono text-xs">{field}</td>
+                    <td className="py-2 pr-4 text-neutral-500 dark:text-neutral-400">{type}</td>
+                    <td className="py-2 pr-4">{required}</td>
+                    <td className="py-2 text-neutral-500 dark:text-neutral-400">{desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[11px] text-neutral-400">* installed 与 self 至少提供一项。</p>
+
+          <h3 className="mt-5 text-sm font-semibold">响应示例</h3>
+          <pre className="code-block mt-2">{`{
+  "serverTime": "2026-12-02T12:00:00.000Z",
+  "self": {
+    "packageName": "com.example.store",
+    "appName": "应用仓库",
+    "installedVersionCode": 4,
+    "hasUpdate": true,
+    "forceUpdate": false,
+    "reason": null,
+    "latest": { "versionCode": 5, "versionName": "1.0.4", "downloadUrl": "…", "sha256": "…" }
+  },
+  "updates": [
+    {
+      "packageName": "com.example.app",
+      "appName": "示例应用",
+      "slug": "demo",
+      "iconUrl": "/api/assets/icons/demo.png",
+      "installedVersionCode": 12,
+      "hasUpdate": true,
+      "forceUpdate": true,
+      "reason": null,
+      "latest": { "versionCode": 14, "versionName": "2.2.0", "downloadUrl": "…", "sha256": "…" }
+    }
+  ],
+  "unknown": ["com.example.removed"],
+  "reported": { "snapshot": 2, "installs": 0, "updates": 1 }
+}`}</pre>
+
+          <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            <li>· updates 只包含有更新的应用，强制更新排在前面；无更新的应用不返回，节省流量。</li>
+            <li>· 每个更新项的字段与更新检查接口完全一致，可直接复用同一套解析逻辑。</li>
+            <li>· unknown 是仓库中不存在的包名，客户端可据此清理本地安装记录。</li>
+            <li>· reported 表示本次写入的设备快照条数与推导出的安装/更新事件数，仅供参考。</li>
+            <li>· 设备首次接入时只写快照、不推导安装事件，避免把存量安装一次性刷成新装。</li>
+            <li>· 单 IP 每分钟最多 60 次；客户端建议启动时调用一次，并做 20 秒以上本地缓存。</li>
+          </ul>
+        </section>
+
         <section id="check-api" className="surface scroll-mt-24 p-6 sm:p-8">
-          <h2 className="text-lg font-semibold">更新检查接口</h2>
+          <h2 className="text-lg font-semibold">更新检查接口（单点）</h2>
+          <p className="mt-2 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            已接入一站式同步时无需单独调用；仅在只需检查单个应用或无法批量上报时使用。
+          </p>
           <p className="mt-3 break-all rounded-xl bg-black/[0.03] px-3.5 py-2.5 font-mono text-[12px] dark:bg-white/[0.05]">
             GET {checkUrl}
           </p>
@@ -479,10 +586,11 @@ async function DocsContent({ embedded = false }: { embedded?: boolean }) {
         </section>
 
         <section id="install-report" className="surface scroll-mt-24 p-6 sm:p-8">
-          <h2 className="text-lg font-semibold">安装上报（可选）</h2>
+          <h2 className="text-lg font-semibold">安装上报（可选·单点）</h2>
           <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
-            下载接口无法判断是首次安装还是更新，也拿不到设备型号。若需要这类数据，请在安装完成后调用上报接口；
-            不接入时，后台仍会统计 PV、下载与渠道来源。
+            已接入 <a href="#sync-api" className="text-brand underline-offset-2 hover:underline">一站式同步</a>
+            时无需调用，服务端会按设备版本变化自动推导安装与更新事件；此接口用于只做单次安装上报、不上报整机应用列表的场景。
+            下载接口无法判断是首次安装还是更新，也拿不到设备型号，需要这类数据时再单独调用。
           </p>
           <pre className="code-block mt-3">{`POST ${base}/api/analytics/install
 Content-Type: application/json
@@ -537,10 +645,11 @@ Content-Type: application/json
         </section>
 
         <section id="version-report" className="surface scroll-mt-24 p-6 sm:p-8">
-          <h2 className="text-lg font-semibold">版本扫描上报（可选）</h2>
+          <h2 className="text-lg font-semibold">版本扫描上报（可选·单点）</h2>
           <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
-            安装上报只记录「安装那一刻」，无法反映老版本是否还有人用。客户端启动时扫描本机已安装的仓库应用，
-            批量上报包名与版本号，后台即可统计每个历史版本的活跃设备数，并标记长期无人使用的版本。
+            已接入 <a href="#sync-api" className="text-brand underline-offset-2 hover:underline">一站式同步</a>
+            时无需调用，同步接口会写入同样的设备版本快照；此接口用于无法批量同步、只想补报版本快照的场景。
+            安装上报只记录「安装那一刻」，无法反映老版本是否还有人用，因此需要版本快照来判断存量版本。
           </p>
           <pre className="code-block mt-3">{`POST ${base}/api/analytics/devices
 Content-Type: application/json
@@ -604,7 +713,8 @@ Content-Type: application/json
               ["GET /api/public/apps/{slug}", "应用详情，含截图、当前版本与历史版本"],
               ["GET /api/public/apps/{slug}/releases", "应用已发布的版本列表"],
               ["GET /api/public/releases/{id}/download-ticket", "获取带时效签名的下载短链"],
-              ["POST /api/analytics/install", "安装/更新上报（可选），记录首次安装、设备与渠道"],
+              ["POST /api/client/sync", "一站式同步（推荐），检查更新 + 版本快照 + 安装事件一次完成"],
+              ["POST /api/analytics/install", "安装/更新上报（可选·单点），记录首次安装、设备与渠道"],
               ["POST /api/analytics/devices", "设备版本快照上报（可选），统计旧版本还有多少设备在用"],
               ["POST /api/analytics/pageview", "页面浏览上报，由前台页面自动调用"],
               ["GET /api/health", "健康检查，返回数据库与存储目录状态（正常 200 / 异常 503）"],
