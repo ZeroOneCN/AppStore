@@ -16,14 +16,21 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
   const [pageCount, setPageCount] = useState(1);
 
   /**
-   * 重新计算总页数：滚动宽度除以可视宽度，向上取整。
+   * 重新计算总页数与当前页：总页数按滚动宽度取整，当前页按滚动位置在总可滚动距离中的比例换算，
+   * 避免「一屏 4 张但总数不是 4 的倍数」时页码与箭头状态算错。
    * @returns 无
    */
   const measure = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
-    setPageCount(Math.max(1, Math.ceil((track.scrollWidth - 2) / track.clientWidth)));
-    setPage(Math.round(track.scrollLeft / track.clientWidth));
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const pages = Math.max(1, Math.ceil((track.scrollWidth - 2) / track.clientWidth));
+    setPageCount(pages);
+    setPage(
+      maxScroll <= 0 || pages <= 1
+        ? 0
+        : Math.min(pages - 1, Math.round((track.scrollLeft / maxScroll) * (pages - 1))),
+    );
   }, []);
 
   // 监听容器尺寸与截图数量变化，更新页数
@@ -37,14 +44,26 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
   }, [measure, images.length]);
 
   /**
-   * 按整页左右切换。
-   * @param direction -1 上一页，1 下一页
+   * 左右切换：每次滚动一屏，到达两端后循环回另一端，箭头始终可点。
+   * @param direction -1 向左，1 向右
    * @returns 无
    */
   function turnPage(direction: -1 | 1): void {
     const track = trackRef.current;
     if (!track) return;
-    track.scrollBy({ left: direction * track.clientWidth, behavior: "smooth" });
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    if (maxScroll <= 0) return;
+
+    const target =
+      direction === 1
+        ? track.scrollLeft >= maxScroll - 4
+          ? 0
+          : Math.min(maxScroll, track.scrollLeft + track.clientWidth)
+        : track.scrollLeft <= 4
+          ? maxScroll
+          : Math.max(0, track.scrollLeft - track.clientWidth);
+
+    track.scrollTo({ left: target, behavior: "smooth" });
   }
 
   /**
@@ -88,19 +107,12 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
     );
   }
 
-  const canGoPrev = page > 0;
-  const canGoNext = page < pageCount - 1;
-
   return (
     <>
       <div className="relative">
         <div
           ref={trackRef}
-          onScroll={() => {
-            const track = trackRef.current;
-            if (!track) return;
-            setPage(Math.round(track.scrollLeft / track.clientWidth));
-          }}
+          onScroll={measure}
           className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth"
         >
           {images.map((src, index) => (
@@ -127,9 +139,9 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
           <button
             type="button"
             onClick={() => turnPage(-1)}
-            disabled={!canGoPrev}
-            aria-label="上一组截图"
-            className="absolute top-1/2 left-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white/90"
+            aria-label="上一组截图，到头后回到最后一组"
+            title="上一组"
+            className="absolute top-1/2 left-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white active:scale-95"
           >
             <svg
               viewBox="0 0 24 24"
@@ -150,9 +162,9 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
           <button
             type="button"
             onClick={() => turnPage(1)}
-            disabled={!canGoNext}
-            aria-label="下一组截图"
-            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white/90"
+            aria-label="下一组截图，到尾后回到第一组"
+            title="下一组"
+            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white active:scale-95"
           >
             <svg
               viewBox="0 0 24 24"
@@ -171,7 +183,7 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-ink-muted">
-        <span>共 {images.length} 张 · 可左右滑动查看更多</span>
+        <span>共 {images.length} 张 · 可滑动或点箭头切换</span>
         <span className="tabular-nums">
           {Math.min(page + 1, pageCount)} / {pageCount}
         </span>
