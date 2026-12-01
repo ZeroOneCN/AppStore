@@ -81,10 +81,22 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
     );
   });
 
+  /**
+   * 应用最近活动时间：取「记录更新时间」与「当前版本发布时间」的较大值。
+   * 上传、编辑资料、发布新版本都会让应用在列表里前移，而编辑推荐位不会。
+   * @param app 应用卡片
+   * @returns 毫秒时间戳
+   */
+  const activityTime = (app: (typeof filtered)[number]): number =>
+    Math.max(
+      new Date(app.updatedAt).getTime(),
+      app.currentVersion ? new Date(app.currentVersion.publishedAt).getTime() : 0,
+    );
+
   const sorted = [...filtered].sort((a, b) => {
     if (sort === "name") return a.name.localeCompare(b.name, "zh-CN");
     if (sort === "downloads") return b.downloadCount - a.downloadCount;
-    return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    return activityTime(b) - activityTime(a);
   });
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
@@ -268,7 +280,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
                   <span className="truncate">
                     {app.currentVersion ? `当前 v${app.currentVersion.versionName}` : "尚未发布"}
                   </span>
-                  <span className="shrink-0">{formatDateTime(app.updatedAt)}</span>
+                  <span className="shrink-0">{formatDateTime(new Date(activityTime(app)).toISOString())}</span>
                 </div>
               </Link>
             ))}

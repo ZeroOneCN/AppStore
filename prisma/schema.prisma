@@ -86,6 +86,10 @@ model App {
   pinned        Boolean   @default(false)
   /// APP 首页推荐位序号（1-4），为空表示未进入推荐位；仅管理员可设置
   recommendPosition Int?
+  /// 热门榜单人工干预序号（1-10），为空表示按下载量算法排列
+  hotPosition   Int?
+  /// 编辑精选人工干预序号（1-6），为空表示按发布时间算法排列
+  editorPosition Int?
   downloadCount Int       @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

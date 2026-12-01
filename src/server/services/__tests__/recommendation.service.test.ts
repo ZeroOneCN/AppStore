@@ -2,8 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../db";
 import { createApp } from "../app.service";
 import {
+  getRankingApps,
+  getRankingSlots,
   getRecommendationSlots,
   listRecommendationOptions,
+  setRankingSlots,
   setRecommendationSlots,
 } from "../recommendation.service";
 
@@ -114,5 +117,45 @@ describe("APP 首页推荐位", () => {
 
     const options = await listRecommendationOptions();
     expect(options.map((option) => option.id)).toEqual([publicApp.id]);
+  });
+
+  it("编辑精选固定 6 位，留空位按算法补齐", async () => {
+    const apps = [];
+    for (let index = 0; index < 8; index += 1) {
+      apps.push(await createTestApp(`editor-${index}`, `精选 ${index}`));
+    }
+
+    const slots = await setRankingSlots("EDITOR", [apps[3].id, null, apps[0].id, null, null, null]);
+    expect(slots).toHaveLength(6);
+    expect(slots[0]?.app?.id).toBe(apps[3].id);
+    expect(slots[2]?.app?.id).toBe(apps[0].id);
+
+    const ranking = await getRankingApps("EDITOR");
+    expect(ranking).toHaveLength(6);
+    expect(ranking[0]?.id).toBe(apps[3].id);
+    expect(ranking[1]?.id).toBe(apps[0].id);
+    expect(new Set(ranking.map((app) => app.id)).size).toBe(6);
+  });
+
+  it("保存榜单不会改动应用更新时间，也不影响其他榜单", async () => {
+    const first = await createTestApp("rank-a", "榜单 A");
+    const second = await createTestApp("rank-b", "榜单 B");
+
+    const before = await prisma.app.findUnique({ where: { id: first.id } });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    await setRankingSlots("FEATURED", [first.id, null, null, null]);
+    await setRankingSlots("HOT", [second.id, null, null, null, null, null, null, null, null, null]);
+    await setRankingSlots("EDITOR", [first.id, null, null, null, null, null]);
+
+    const after = await prisma.app.findUnique({ where: { id: first.id } });
+    expect(after?.updatedAt.toISOString()).toBe(before?.updatedAt.toISOString());
+    expect(after?.recommendPosition).toBe(1);
+    expect(after?.editorPosition).toBe(1);
+
+    const hot = await getRankingSlots("HOT");
+    expect(hot[0]?.app?.id).toBe(second.id);
+    const hotRow = await prisma.app.findUnique({ where: { id: second.id } });
+    expect(hotRow?.recommendPosition).toBeNull();
   });
 });

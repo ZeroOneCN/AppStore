@@ -3,12 +3,16 @@
 import { useState } from "react";
 import { useToast } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/select";
-import { errorMessageOf, labelClass } from "./ui";
+import { errorMessageOf } from "./ui";
 
-/** 推荐位视图数据 */
-export interface RecommendationSlotView {
-  position: number;
-  app: { id: string; slug: string; name: string } | null;
+/** 榜单视图数据 */
+export interface RankingListView {
+  key: "FEATURED" | "HOT" | "EDITOR";
+  title: string;
+  description: string;
+  count: number;
+  algorithm: string;
+  slots: Array<{ position: number; app: { id: string; name: string } | null }>;
 }
 
 /** 应用选项视图数据 */
@@ -19,96 +23,131 @@ export interface RecommendationOptionView {
 }
 
 /**
- * APP 首页推荐位管理：四个位置分别选择应用，保存后整体替换。
- * @param props.initialSlots 当前推荐位
+ * 三榜推荐位管理：精品推荐、热门榜单、编辑精选分别配置，互不影响。
+ * 每个榜单可手动指定顺序，留空的位置由服务端按算法补齐。
+ * @param props.initialLists 三个榜单的当前槽位
  * @param props.options 可选应用
- * @returns 推荐位编辑表单
+ * @returns 榜单编辑表单
  */
 export function RecommendationManager({
-  initialSlots,
+  initialLists,
   options,
 }: {
-  initialSlots: RecommendationSlotView[];
+  initialLists: RankingListView[];
   options: RecommendationOptionView[];
 }) {
   const toast = useToast();
-  const [values, setValues] = useState<string[]>(
-    initialSlots.map((slot) => slot.app?.id ?? ""),
+  const [values, setValues] = useState<Record<string, string[]>>(() =>
+    Object.fromEntries(
+      initialLists.map((list) => [list.key, list.slots.map((slot) => slot.app?.id ?? "")]),
+    ),
   );
-  const [saving, setSaving] = useState(false);
+  const [savingKey, setSavingKey] = useState<string>("");
 
   /**
-   * 更新指定推荐位的应用选择。
+   * 更新某个榜单指定位置的选中的应用。
+   * @param key 榜单键
    * @param index 位置下标
    * @param appId 应用 ID，空字符串表示留空
    * @returns 无
    */
-  function updateSlot(index: number, appId: string): void {
-    setValues((current) => current.map((value, position) => (position === index ? appId : value)));
+  function updateSlot(key: string, index: number, appId: string): void {
+    setValues((current) => ({
+      ...current,
+      [key]: (current[key] ?? []).map((value, position) => (position === index ? appId : value)),
+    }));
   }
 
   /**
-   * 保存推荐位配置。
+   * 保存单个榜单。
+   * @param list 榜单
    * @returns 无
    */
-  async function handleSave(): Promise<void> {
-    setSaving(true);
+  async function handleSave(list: RankingListView): Promise<void> {
+    setSavingKey(list.key);
     try {
       const response = await fetch("/api/admin/recommendations", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appIds: values.map((value) => value || null) }),
+        body: JSON.stringify({
+          list: list.key,
+          appIds: (values[list.key] ?? []).map((value) => value || null),
+        }),
       });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        toast.error(errorMessageOf(data, "保存推荐位失败"));
+        toast.error(errorMessageOf(data, `保存${list.title}失败`));
         return;
       }
-      toast.success("推荐位已保存，APP 首页刷新后生效");
+      toast.success(`${list.title}已保存，留空位置将按算法补齐`);
     } catch {
       toast.error("网络异常，请稍后重试");
     } finally {
-      setSaving(false);
+      setSavingKey("");
     }
   }
 
   return (
     <div className="space-y-4">
-      {values.map((value, index) => (
-        <div key={index} className="grid gap-2 sm:grid-cols-[96px_1fr] sm:items-center">
-          <span className={labelClass}>
-            推荐位 {index + 1}
-          </span>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Select
-              value={value}
-              onChange={(next) => updateSlot(index, next)}
-              className="sm:max-w-md"
-              options={[
-                { value: "", label: "未设置（按置顶与下载量自动补齐）" },
-                ...options.map((option) => ({
-                  value: option.id,
-                  label: `${option.name}${option.pinned ? "（置顶）" : ""}`,
-                  // 同一应用只能占一个推荐位，已在其他位置选中的条目置灰
-                  disabled: values.some(
-                    (selected, slotIndex) => slotIndex !== index && selected === option.id,
-                  ),
-                })),
-              ]}
-            />
-            <span className="text-[11px] text-ink-muted">
-              {index === 0 ? "轮播第 1 张" : `轮播第 ${index + 1} 张`}
-            </span>
-          </div>
-        </div>
-      ))}
+      {initialLists.map((list) => {
+        const listValues = values[list.key] ?? [];
+        const saving = savingKey === list.key;
 
-      <div className="flex flex-wrap items-center gap-3 pt-1">
-        <button type="button" onClick={handleSave} disabled={saving} className="btn-primary">
-          {saving ? "保存中…" : "保存推荐位"}
-        </button>
-        <p className="text-[11px] text-ink-muted">仅管理员可设置，开发者端不可见。</p>
-      </div>
+        return (
+          <section key={list.key} className="surface p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-semibold">{list.title}</h2>
+                <p className="mt-1 text-[12px] leading-5 text-ink-muted">
+                  {list.description} · 共 {list.count} 个位置
+                </p>
+              </div>
+              <span className="chip shrink-0">{list.algorithm}</span>
+            </div>
+
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              {Array.from({ length: list.count }, (_, index) => {
+                const value = listValues[index] ?? "";
+                return (
+                  <div key={index} className="flex items-center gap-2">
+                    <span className="w-12 shrink-0 text-[12px] tabular-nums text-ink-muted">
+                      {index + 1} 位
+                    </span>
+                    <Select
+                      value={value}
+                      onChange={(next) => updateSlot(list.key, index, next)}
+                      ariaLabel={`${list.title}第 ${index + 1} 位`}
+                      className="min-w-0 flex-1"
+                      options={[
+                        { value: "", label: "留空（按算法自动补齐）" },
+                        ...options.map((option) => ({
+                          value: option.id,
+                          label: `${option.name}${option.pinned ? "（置顶）" : ""}`,
+                          disabled: listValues.some(
+                            (selected, slotIndex) => slotIndex !== index && selected === option.id,
+                          ),
+                        })),
+                      ]}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void handleSave(list)}
+                disabled={saving}
+                className="btn-primary btn-sm"
+              >
+                {saving ? "保存中…" : `保存${list.title}`}
+              </button>
+              <p className="text-[11px] text-ink-muted">保存后不影响应用管理里的上传与更新时间排序。</p>
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

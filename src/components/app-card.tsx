@@ -58,10 +58,10 @@ function formatShortDate(value: string): string {
 /**
  * 应用卡片：Apple 商店网格卡（18px 圆角、发丝线、无投影）。
  * @param props.app 应用卡片数据
- * @param props.showReleaseDate 是否展示版本发布时间，首页用于说明排序依据
+ * @param props.showUpdatedAt 是否展示应用更新时间，首页用于说明排序依据
  * @returns 卡片链接
  */
-export function AppCard({ app, showReleaseDate = false }: { app: AppCardDto; showReleaseDate?: boolean }) {
+export function AppCard({ app, showUpdatedAt = false }: { app: AppCardDto; showUpdatedAt?: boolean }) {
   return (
     <Link
       href={`/apps/${app.slug}`}
@@ -139,7 +139,7 @@ export function AppCard({ app, showReleaseDate = false }: { app: AppCardDto; sho
         <span className="truncate tabular-nums">
           {app.currentVersion
             ? `v${app.currentVersion.versionName}${
-                showReleaseDate ? ` · ${formatShortDate(app.currentVersion.publishedAt)} 发布` : ""
+                showUpdatedAt ? ` · ${formatShortDate(app.updatedAt)} 更新` : ""
               }`
             : app.section.mode === "WEB"
               ? app.section.name

@@ -5,6 +5,7 @@ import { AppCard } from "@/components/app-card";
 import { PageViewTracker } from "@/components/analytics/page-view-tracker";
 import { getRequestOrigin } from "@/server/http/base-url";
 import { listPublicApps } from "@/server/services/app.service";
+import { getRankingApps } from "@/server/services/recommendation.service";
 import { listEnabledSections } from "@/server/services/section.service";
 import { getSiteSettings } from "@/server/services/settings.service";
 
@@ -75,6 +76,8 @@ const CONTACT_EMAIL = "service@01iot.top";
 async function HomeContent() {
   await connection();
   const apps = await listPublicApps({ sort: "recent" });
+  // 编辑精选：人工排序优先，空位按最新发布补齐，共 6 个
+  const editorPicks = await getRankingApps("EDITOR");
 
   // 首页展示全部已发布作品，不再截断为 6 个
   const featured = apps;
@@ -259,6 +262,28 @@ async function HomeContent() {
         </div>
       </section>
 
+      {/* 编辑精选：人工挑选 6 个作品 */}
+      {editorPicks.length > 0 ? (
+        <section className="page-shell py-14 sm:py-16">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="section-title text-ink">编辑精选</h2>
+              <p className="mt-2 text-[15px] text-ink-muted">
+                编辑手工挑选的 {editorPicks.length} 个作品，顺序可在后台调整
+              </p>
+            </div>
+            <Link href="/apps" className="text-link text-[14px]">
+              浏览全部 →
+            </Link>
+          </div>
+          <div className="mt-8 grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {editorPicks.map((app) => (
+              <AppCard key={app.id} app={app} showUpdatedAt />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* 最近发布：淡蓝渐变通栏，白卡嵌入 */}
       <section className="section-tint py-16 sm:py-20">
         <div className="page-shell">
@@ -285,7 +310,7 @@ async function HomeContent() {
           ) : (
             <div className="mt-8 grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {featured.map((app) => (
-                <AppCard key={app.id} app={app} showReleaseDate />
+                <AppCard key={app.id} app={app} showUpdatedAt />
               ))}
             </div>
           )}
