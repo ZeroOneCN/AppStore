@@ -322,7 +322,7 @@ export function ReleaseManager({
                 type="button"
                 onClick={() => void handlePrune()}
                 disabled={pruning || acting !== null}
-                className="btn-quiet btn-xs"
+                className="btn-danger-solid btn-xs"
               >
                 {pruning ? "清理中…" : `清理旧版本（保留 ${KEEP_LATEST} 个）`}
               </button>

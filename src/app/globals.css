@@ -315,6 +315,11 @@ textarea:focus-visible {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#e7bcbc] bg-white px-5 text-[15px] leading-none font-normal text-[#c0392b] transition duration-200 hover:border-[#c0392b]/45 hover:bg-[#fdf2f1] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
+  /* 强调型危险按钮：实心红胶囊，用于必须一眼看到的清理/删除入口 */
+  .btn-danger-solid {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#c0392b] px-5 text-[15px] leading-none font-medium text-white shadow-[0_4px_14px_rgba(192,57,43,0.22)] transition duration-200 hover:bg-[#a93226] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
   /* 纯文字按钮：无边框，用于行内次要操作 */
   .btn-ghost {
     @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3 text-[13px] leading-none font-normal text-brand transition duration-200 hover:bg-brand-soft active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40;
