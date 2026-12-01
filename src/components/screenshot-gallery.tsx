@@ -1,19 +1,54 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * 截图画廊：网格缩略图 + 点击放大预览，支持左右切换与 Esc 关闭。
+ * 截图画廊：一屏四张（移动端两张）的横向翻页视图，支持左右切换与点击放大预览。
  * @param props.images 截图地址列表
  * @param props.name 应用名称，用于替代文本
  * @returns 画廊元素
  */
 export function ScreenshotGallery({ images, name }: { images: string[]; name: string }) {
+  const trackRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
+  const [pageCount, setPageCount] = useState(1);
 
   /**
-   * 切换到上一张。
+   * 重新计算总页数：滚动宽度除以可视宽度，向上取整。
+   * @returns 无
+   */
+  const measure = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    setPageCount(Math.max(1, Math.ceil((track.scrollWidth - 2) / track.clientWidth)));
+    setPage(Math.round(track.scrollLeft / track.clientWidth));
+  }, []);
+
+  // 监听容器尺寸与截图数量变化，更新页数
+  useEffect(() => {
+    measure();
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [measure, images.length]);
+
+  /**
+   * 按整页左右切换。
+   * @param direction -1 上一页，1 下一页
+   * @returns 无
+   */
+  function turnPage(direction: -1 | 1): void {
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollBy({ left: direction * track.clientWidth, behavior: "smooth" });
+  }
+
+  /**
+   * 切换到上一张大图。
    * @returns 无
    */
   const showPrev = useCallback(() => {
@@ -21,7 +56,7 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
   }, [images.length]);
 
   /**
-   * 切换到下一张。
+   * 切换到下一张大图。
    * @returns 无
    */
   const showNext = useCallback(() => {
@@ -53,27 +88,91 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
     );
   }
 
+  const canGoPrev = page > 0;
+  const canGoNext = page < pageCount - 1;
+
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {images.map((src, index) => (
+      <div className="relative">
+        <div
+          ref={trackRef}
+          onScroll={() => {
+            const track = trackRef.current;
+            if (!track) return;
+            setPage(Math.round(track.scrollLeft / track.clientWidth));
+          }}
+          className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth"
+        >
+          {images.map((src, index) => (
+            <button
+              key={src}
+              type="button"
+              onClick={() => setCurrent(index)}
+              className="relative aspect-[9/16] w-[calc(50%-4px)] shrink-0 snap-start overflow-hidden rounded-[14px] border border-hairline bg-parchment transition duration-300 hover:border-brand/40 sm:w-[calc(25%-6px)]"
+              aria-label={`查看第 ${index + 1} 张截图`}
+            >
+              <Image
+                src={src}
+                alt={`${name} 截图 ${index + 1}`}
+                fill
+                unoptimized
+                sizes="(max-width: 640px) 45vw, 22vw"
+                className="object-cover"
+              />
+            </button>
+          ))}
+        </div>
+
+        {canGoPrev ? (
           <button
-            key={src}
             type="button"
-            onClick={() => setCurrent(index)}
-            className="relative aspect-[9/16] overflow-hidden rounded-[11px] border border-hairline bg-parchment transition duration-300 hover:border-brand/40"
-            aria-label={`查看第 ${index + 1} 张截图`}
+            onClick={() => turnPage(-1)}
+            aria-label="上一组截图"
+            className="absolute top-1/2 left-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink transition hover:bg-white"
           >
-            <Image
-              src={src}
-              alt={`${name} 截图 ${index + 1}`}
-              fill
-              unoptimized
-              sizes="(max-width: 640px) 45vw, 200px"
-              className="object-cover"
-            />
+            <svg
+              viewBox="0 0 24 24"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="m15 6-6 6 6 6" />
+            </svg>
           </button>
-        ))}
+        ) : null}
+
+        {canGoNext ? (
+          <button
+            type="button"
+            onClick={() => turnPage(1)}
+            aria-label="下一组截图"
+            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink transition hover:bg-white"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
+
+      <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-ink-muted">
+        <span>共 {images.length} 张 · 可左右滑动查看更多</span>
+        <span className="tabular-nums">
+          {Math.min(page + 1, pageCount)} / {pageCount}
+        </span>
       </div>
 
       {current !== null ? (
