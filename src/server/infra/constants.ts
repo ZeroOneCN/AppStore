@@ -39,7 +39,7 @@ export const RELEASE_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
 export type ReleaseStatus = (typeof RELEASE_STATUSES)[number];
 
 /** 下载链接签名有效期（秒） */
-export const SIGN_TTL_SECONDS = 600;
+export const SIGN_TTL_SECONDS = 1800;
 
 /** 管理后台会话有效期（秒），7 天 */
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;

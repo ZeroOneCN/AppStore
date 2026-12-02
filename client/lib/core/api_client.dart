@@ -78,7 +78,8 @@ class ApiClient {
     throw ApiException(_messageOf(lastError), statusCode: lastError?.response?.statusCode);
   }
 
-  /// 判断错误是否适合自动重试（仅网络层问题，不重试 4xx/5xx 业务响应）。  bool _isRetryable(DioException error) {
+  /// 判断错误是否适合自动重试（仅网络层问题，不重试 4xx/5xx 业务响应）。
+  bool _isRetryable(DioException error) {
     if (error.response != null) return false;
     return error.type == DioExceptionType.connectionError ||
         error.type == DioExceptionType.connectionTimeout ||

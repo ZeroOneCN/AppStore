@@ -652,7 +652,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
                                 ? '已安装在本机，点击直接打开'
                                 : release.minSdk != null
                                 ? '最低 Android API ${release.minSdk} · 安装前会校验 SHA-256'
-                                : '安装前会校验 SHA-256，下载支持断点续传',
+                                : '安装前会校验 SHA-256，下载中断可自动续传',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.outline,
                             ),

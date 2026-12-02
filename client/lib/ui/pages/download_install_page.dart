@@ -94,6 +94,8 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
         expectedSize: release.fileSize,
         expectedSha256: release.sha256,
         cancelToken: token,
+        // 断网或链接过期自动重试时重新换取签名地址，本地半成品继续续传
+        refreshUrl: () async => (await widget.loadRelease()).downloadUrl,
         onProgress: (received, total) {
           if (!mounted) return;
           setState(() {
@@ -237,7 +239,7 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            '支持断点续传，下载完成后自动校验 SHA-256',
+            '支持断点续传，断网或链接过期会自动续传并重新校验 SHA-256',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.outline,
             ),

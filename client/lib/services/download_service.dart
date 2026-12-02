@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/api_exception.dart';
 import '../core/app_config.dart';
 
-/// APK 下载服务：支持断点续传、进度回调与 SHA-256 校验。
+/// APK 下载服务：支持断点续传、失败自动重试、进度回调与 SHA-256 校验。
 class DownloadService {
   DownloadService._();
 
@@ -17,9 +17,14 @@ class DownloadService {
   static const Duration _connectTimeout = Duration(seconds: 15);
   static const Duration _receiveTimeout = Duration(minutes: 10);
 
+  /// 默认尝试次数：首次下载加两次自动续传。
+  static const int _maxAttempts = 3;
+
   /// 下载安装包到应用私有目录。
   ///
   /// - 已存在部分文件时使用 `Range` 续传，服务端不支持时自动从头下载；
+  /// - 网络中断、链接过期或续传位置失效时自动重试，重试前可调用 [refreshUrl]
+  ///   换取新的签名下载地址，半成品文件保留并继续续传；
   /// - 完成后按 [expectedSize] 与 [expectedSha256] 校验，失败会删除文件并抛出
   ///   [ApiException]；
   /// - 通过 [onProgress] 回调已接收字节与总字节，总字节未知时传 0。
@@ -32,6 +37,7 @@ class DownloadService {
     required String expectedSha256,
     required void Function(int received, int total) onProgress,
     CancelToken? cancelToken,
+    Future<String> Function()? refreshUrl,
   }) async {
     final supportDir = await getApplicationSupportDirectory();
     final dir = Directory('${supportDir.path}/downloads');
@@ -40,7 +46,7 @@ class DownloadService {
     final safeKey = fileKey.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
     final file = File('${dir.path}/$safeKey.apk');
 
-    var existing = await file.exists() ? await file.length() : 0;
+    final existing = await file.exists() ? await file.length() : 0;
     // 已完整下载过的文件直接校验，避免重复流量
     if (existing > 0 && expectedSize > 0 && existing >= expectedSize) {
       if (await _matchesSha256(file, expectedSha256)) {
@@ -48,7 +54,6 @@ class DownloadService {
         return file;
       }
       await file.delete();
-      existing = 0;
     }
 
     final dio = Dio(
@@ -57,6 +62,54 @@ class DownloadService {
         receiveTimeout: _receiveTimeout,
       ),
     );
+
+    Object? lastError;
+    for (var attempt = 1; attempt <= _maxAttempts; attempt++) {
+      if (cancelToken?.isCancelled ?? false) {
+        throw const ApiException('下载已取消');
+      }
+      try {
+        // 重试前刷新票据，避免使用已过期的签名地址
+        final attemptUrl = attempt == 1 || refreshUrl == null
+            ? url
+            : await refreshUrl();
+        return await _downloadOnce(
+          dio: dio,
+          url: attemptUrl,
+          file: file,
+          expectedSize: expectedSize,
+          expectedSha256: expectedSha256,
+          onProgress: onProgress,
+          cancelToken: cancelToken,
+        );
+      } on ApiException catch (error) {
+        lastError = error;
+      } on DioException catch (error) {
+        if (CancelToken.isCancel(error)) rethrow;
+        lastError = error;
+      } on SocketException catch (error) {
+        lastError = error;
+      }
+      if (attempt < _maxAttempts) {
+        await Future<void>.delayed(Duration(milliseconds: 1200 * attempt));
+      }
+    }
+
+    if (lastError is ApiException) throw lastError;
+    throw ApiException('下载中断，请检查网络后重试：${lastError ?? '未知错误'}');
+  }
+
+  /// 执行一次下载请求：按现有文件长度续传，写入完成后校验大小与摘要。
+  Future<File> _downloadOnce({
+    required Dio dio,
+    required String url,
+    required File file,
+    required int expectedSize,
+    required String expectedSha256,
+    required void Function(int received, int total) onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    var existing = await file.exists() ? await file.length() : 0;
 
     final uri = AppConfig.instance.resolve(url);
     final response = await dio.getUri<ResponseBody>(
@@ -71,12 +124,12 @@ class DownloadService {
 
     final status = response.statusCode ?? 0;
     if (status == 416) {
-      // 续传位置无效，清理后由用户重试
+      // 续传位置无效，删除半成品后由外层重试从头下载
       if (await file.exists()) await file.delete();
-      throw const ApiException('续传位置已失效，请重新下载');
+      throw const ApiException('续传位置已失效，正在重新下载');
     }
     if (status == 410) {
-      throw const ApiException('下载链接已过期，请重试');
+      throw const ApiException('下载链接已过期，正在刷新后重试');
     }
     if (status >= 400) {
       throw ApiException('下载失败（HTTP $status）');
