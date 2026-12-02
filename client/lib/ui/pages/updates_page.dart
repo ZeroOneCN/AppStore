@@ -143,6 +143,24 @@ class _UpdatesPageState extends State<UpdatesPage>
   Future<void> _updateAll() async {
     if (_items.isEmpty || _busy) return;
 
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        content: Text('将下载 ${_items.length} 个更新'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('开始'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     final tasks = <BatchUpdateTask>[];
     for (final item in _items) {
       final release = item.latest;
