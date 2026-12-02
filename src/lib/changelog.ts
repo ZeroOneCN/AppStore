@@ -20,6 +20,23 @@ export interface ChangelogDay {
  */
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2026-12-03",
+    entries: [
+      {
+        tag: "功能",
+        title: "发布接口补齐脚本化能力",
+        items: [
+          "版本支持改更新日志、强制更新与最低支持版本：新增 PATCH /api/dev/releases/{id} 与 /api/admin/releases/{id}，只改元信息，不动安装包与发布状态",
+          "上传版本时即可指定策略：POST /api/dev/apps/{id}/releases 支持 forceUpdate=1 与 minSupportedVersionCode=N，覆盖同版本号时同样生效",
+          "新增版本列表 GET /api/dev/apps/{id}/releases 与 /api/admin/apps/{id}/releases，含草稿与已归档，字段统一",
+          "截图支持排序：PATCH .../screenshots 传 { order: [2,0,1] }，必须是当前全部索引的完整排列，缺项或越界返回 400",
+          "新增开发者 API Key：登录会话签发后可用 Authorization: Bearer 调用全部 /api/dev 接口，吊销立即失效，脚本无需再保存 Cookie",
+          "文档站新增「开发接口与脚本接入」章节，标注同源校验、分区 type 需先在「分区管理」创建、category 与 type 独立；OpenAPI 同步补全 PATCH/GET/Bearer 方案",
+        ],
+      },
+    ],
+  },
+  {
     date: "2026-12-02",
     entries: [
       {

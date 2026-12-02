@@ -40,6 +40,10 @@ export interface UploadReleaseInput {
   overwrite?: boolean;
   /** 选择的图标 ID；空字符串表示保留原图标，缺省使用默认最高清图标 */
   iconId?: string | null;
+  /** 是否强制更新；缺省 false */
+  forceUpdate?: boolean;
+  /** 最低支持版本号；缺省不限制 */
+  minSupportedVersionCode?: number | null;
 }
 
 /** 上传结果 */
@@ -82,6 +86,8 @@ export async function uploadApkRelease(input: UploadReleaseInput): Promise<Uploa
     autoPublish = false,
     overwrite = false,
     iconId,
+    forceUpdate,
+    minSupportedVersionCode,
   } = input;
 
   if (!(await isApkSection(app.type))) {
@@ -181,6 +187,8 @@ export async function uploadApkRelease(input: UploadReleaseInput): Promise<Uploa
         changelog,
         uploadedBy: actor,
         publish: autoPublish,
+        forceUpdate,
+        minSupportedVersionCode,
       });
       // 旧版本文件路径与新文件不同时清理历史文件
       if (existing.filePath !== storedPath) {
@@ -199,6 +207,8 @@ export async function uploadApkRelease(input: UploadReleaseInput): Promise<Uploa
         sha256,
         uploadedBy: actor,
         changelog,
+        forceUpdate,
+        minSupportedVersionCode,
       });
       createdDraftId = resultRelease.id;
 

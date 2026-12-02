@@ -1,7 +1,13 @@
 import { requireAdmin } from "@/server/http/session";
 import { MAX_SCREENSHOT_BYTES } from "@/server/infra/constants";
 import { AppError, isAppError, toErrorResponse } from "@/server/infra/errors";
-import { appendScreenshot, getAppById, removeScreenshotAt } from "@/server/services/app.service";
+import {
+  appendScreenshot,
+  getAppById,
+  removeScreenshotAt,
+  reorderScreenshots,
+} from "@/server/services/app.service";
+import { logAudit } from "@/server/services/audit.service";
 import { removeStoredFile, saveScreenshot } from "@/server/services/storage.service";
 
 /**
@@ -11,6 +17,56 @@ import { removeStoredFile, saveScreenshot } from "@/server/services/storage.serv
  */
 function toAssetUrls(paths: string[]): string[] {
   return paths.map((path) => `/api/assets/${path}`);
+}
+
+/**
+ * 解析截图排序请求体。
+ * @param payload 原始 JSON 数据
+ * @returns 新顺序下的原索引数组
+ * @throws AppError 请求体非法时抛出
+ */
+function parseOrderPayload(payload: unknown): number[] {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new AppError("VALIDATION_FAILED", "请求体需为 JSON 对象");
+  }
+  const raw = (payload as Record<string, unknown>).order;
+  if (!Array.isArray(raw)) {
+    throw new AppError("VALIDATION_FAILED", "order 必须为截图索引数组");
+  }
+  return raw.map((item) => {
+    if (typeof item !== "number" || !Number.isInteger(item)) {
+      throw new AppError("VALIDATION_FAILED", "order 中的元素必须为整数索引");
+    }
+    return item;
+  });
+}
+
+/**
+ * 重排应用截图顺序。
+ * @param request HTTP 请求，JSON 请求体 { order: number[] }
+ * @param context 路由参数，id 为应用 ID
+ * @returns 重排后的截图地址
+ */
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+): Promise<Response> {
+  try {
+    const session = await requireAdmin();
+    const { id } = await context.params;
+    await getAppById(id);
+
+    const order = parseOrderPayload(await request.json().catch(() => null));
+    const screenshots = await reorderScreenshots(id, order);
+    await logAudit(session.username, "screenshot.reorder", id, `新顺序：${order.join(",")}`);
+
+    return Response.json(
+      { screenshots: toAssetUrls(screenshots) },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    return toErrorResponse(error);
+  }
 }
 
 /**

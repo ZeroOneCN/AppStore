@@ -15,6 +15,7 @@ import {
   pruneReleases,
   publish,
   setCurrent,
+  updateReleaseMeta,
 } from "../release.service";
 
 const PACKAGE_NAME = "com.demo.notes";
@@ -293,5 +294,57 @@ describe("版本服务", () => {
 
     await archive(first.id);
     await expect(setCurrent(first.id)).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
+  it("更新版本元信息只改日志与更新策略，不动发布状态", async () => {
+    const app = await seedApp();
+    const release = await draft(app, 12, { changelog: "旧日志" });
+    await publish(release.id);
+
+    const updated = await updateReleaseMeta(release.id, {
+      changelog: "  新日志  ",
+      forceUpdate: true,
+      minSupportedVersionCode: 10,
+    });
+
+    expect(updated.changelog).toBe("新日志");
+    expect(updated.forceUpdate).toBe(true);
+    expect(updated.minSupportedVersionCode).toBe(10);
+    expect(updated.status).toBe("PUBLISHED");
+    expect(updated.isCurrent).toBe(true);
+    expect(updated.versionCode).toBe(12);
+  });
+
+  it("最低支持版本高于自身版本号时拒绝更新，传 null 可清除限制", async () => {
+    const app = await seedApp();
+    const release = await draft(app, 7, { minSupportedVersionCode: 5 });
+
+    await expect(
+      updateReleaseMeta(release.id, { minSupportedVersionCode: 8 }),
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+
+    const cleared = await updateReleaseMeta(release.id, { minSupportedVersionCode: null });
+    expect(cleared.minSupportedVersionCode).toBeNull();
+    // 未传的字段保持原值
+    expect(cleared.changelog).toBe("");
+  });
+
+  it("空更新与超长更新日志都会被拒绝", async () => {
+    const app = await seedApp();
+    const release = await draft(app, 3);
+
+    await expect(updateReleaseMeta(release.id, {})).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
+    await expect(
+      updateReleaseMeta(release.id, { changelog: "a".repeat(4001) }),
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
+  it("创建草稿时最低支持版本不能高于本次版本号", async () => {
+    const app = await seedApp();
+    await expect(draft(app, 5, { minSupportedVersionCode: 6 })).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
   });
 });

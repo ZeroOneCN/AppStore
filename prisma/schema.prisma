@@ -36,8 +36,30 @@ model Developer {
   apps         App[]
   announcementReads AnnouncementRead[]
   achievements DeveloperAchievement[]
+  apiKeys      ApiKey[]
 
   @@index([status])
+}
+
+/// 开发者 API Key：仅保存哈希，用于脚本以 Bearer 方式调用 /api/dev 接口
+model ApiKey {
+  id          String    @id @default(cuid())
+  /// 便于识别的备注名，如「CI 发布脚本」
+  name        String
+  /// 明文前缀，列表展示用，如 ak_3f9c
+  prefix      String
+  /// SHA-256(明文 Key)，明文仅在创建时返回一次
+  keyHash     String    @unique
+  developerId String
+  developer   Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
+  /// 吊销时间，非空后立即失效
+  revokedAt   DateTime?
+  /// 最近一次调用时间
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([developerId])
+  @@index([revokedAt])
 }
 
 /// 应用分区（平台），由管理员在后台维护，应用记录的 type 存分区 key

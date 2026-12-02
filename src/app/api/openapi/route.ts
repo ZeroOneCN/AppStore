@@ -66,6 +66,12 @@ export async function GET(request: Request): Promise<Response> {
     components: {
       securitySchemes: {
         sessionCookie: { type: "apiKey", in: "cookie", name: "appstore_session" },
+        bearerApiKey: {
+          type: "http",
+          scheme: "bearer",
+          description:
+            "开发者 API Key，形如 ak_xxx。仅对 /api/dev 接口生效；签发与吊销必须使用登录会话（Cookie），不能用 Key 自我复制。",
+        },
       },
       headers: {
         RetryAfter: {
@@ -120,6 +126,42 @@ export async function GET(request: Request): Promise<Response> {
                 message: { type: "string" },
               },
             },
+          },
+        },
+        Release: {
+          type: "object",
+          description: "版本记录，后台与开发者接口共用",
+          properties: {
+            id: { type: "string" },
+            versionName: { type: "string" },
+            versionCode: { type: "integer" },
+            changelog: { type: "string", description: "更新日志，最长 4000 字" },
+            fileSize: { type: "integer", description: "安装包字节数" },
+            sha256: { type: "string" },
+            minSdk: { type: ["integer", "null"] },
+            forceUpdate: { type: "boolean", description: "是否强制更新" },
+            minSupportedVersionCode: {
+              type: ["integer", "null"],
+              description: "低于该版本号的客户端视为必须升级",
+            },
+            status: { type: "string", enum: ["DRAFT", "PUBLISHED", "ARCHIVED"] },
+            isCurrent: { type: "boolean", description: "是否为当前线上版本" },
+            downloadCount: { type: "integer" },
+            uploadedBy: { type: ["string", "null"], description: "admin 或 dev:<username>" },
+            publishedAt: { type: ["string", "null"], format: "date-time" },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        ApiKey: {
+          type: "object",
+          description: "开发者 API Key 记录，明文仅在创建响应中返回一次",
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            prefix: { type: "string", description: "明文前缀，如 ak_3f9c" },
+            createdAt: { type: "string", format: "date-time" },
+            lastUsedAt: { type: ["string", "null"], format: "date-time" },
+            revokedAt: { type: ["string", "null"], format: "date-time" },
           },
         },
         SyncUpdateItem: {
@@ -712,22 +754,130 @@ export async function GET(request: Request): Promise<Response> {
         },
       },
       "/api/admin/apps/{id}/releases": {
+        get: {
+          tags: ["admin"],
+          summary: "后台版本列表（含草稿与已归档）",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "200": {
+              description: "按创建时间倒序的版本列表",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      releases: {
+                        type: "array",
+                        items: { $ref: "#/components/schemas/Release" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            "401": { description: "未登录" },
+          },
+        },
         post: {
           tags: ["admin"],
           summary: "上传 APK 创建版本草稿",
-          description: "请求体为 APK 二进制流，X-Version-Changelog 头可携带 URL 编码的更新日志。",
+          description:
+            "请求体为 APK 二进制流，X-Version-Changelog 头可携带 URL 编码的更新日志。查询参数：overwrite=1 覆盖同版本号，publish=1 上传后立即发布，forceUpdate=1 标记强制更新，minSupportedVersionCode=N 设置最低支持版本号。",
           security: [{ sessionCookie: [] }],
-          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "overwrite", in: "query", schema: { type: "string", enum: ["0", "1"] } },
+            { name: "publish", in: "query", schema: { type: "string", enum: ["0", "1"] } },
+            { name: "forceUpdate", in: "query", schema: { type: "string", enum: ["0", "1"] } },
+            { name: "minSupportedVersionCode", in: "query", schema: { type: "integer", minimum: 1 } },
+          ],
           responses: { "201": { description: "草稿与解析结果" }, "409": { description: "版本号已存在" } },
         },
       },
       "/api/admin/releases/{id}": {
+        patch: {
+          tags: ["admin"],
+          summary: "修改版本更新日志 / 强制更新 / 最低支持版本",
+          description:
+            "只改元信息，不动安装包与发布状态；字段缺省表示保持原值，minSupportedVersionCode 传 null 表示清除限制，且不能高于该版本自身版本号。",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    changelog: { type: "string", maxLength: 4000 },
+                    forceUpdate: { type: "boolean" },
+                    minSupportedVersionCode: { type: ["integer", "null"], minimum: 1 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "更新后的版本记录",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { release: { $ref: "#/components/schemas/Release" } },
+                  },
+                },
+              },
+            },
+            "400": { description: "字段类型非法、无可更新字段或版本号越界" },
+            "404": { description: "版本不存在" },
+          },
+        },
         delete: {
           tags: ["admin"],
           summary: "删除历史版本",
           security: [{ sessionCookie: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
           responses: { "204": { description: "已删除" }, "400": { description: "当前版本不能删除" } },
+        },
+      },
+      "/api/admin/apps/{id}/screenshots": {
+        patch: {
+          tags: ["admin"],
+          summary: "重排应用截图顺序",
+          description:
+            "order 必须是当前全部截图索引的完整排列，例如 [2,0,1] 表示把第 3 张移到最前。POST 追加（multipart file 字段）、DELETE?index=N 删除。",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["order"],
+                  properties: {
+                    order: { type: "array", items: { type: "integer", minimum: 0 } },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "重排后的截图地址",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { screenshots: { type: "array", items: { type: "string" } } },
+                  },
+                },
+              },
+            },
+            "400": { description: "order 缺项、重复或索引越界" },
+          },
         },
       },
       "/api/admin/releases/{id}/publish": {
@@ -743,57 +893,236 @@ export async function GET(request: Request): Promise<Response> {
         get: {
           tags: ["dev"],
           summary: "开发者应用列表（仅本人）",
-          security: [{ sessionCookie: [] }],
-          responses: { "200": { description: "本人的应用列表" }, "401": { description: "未登录" } },
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          responses: { "200": { description: "本人的应用列表" }, "401": { description: "未登录或 Key 无效" } },
         },
         post: {
           tags: ["dev"],
           summary: "开发者创建应用",
-          security: [{ sessionCookie: [] }],
-          responses: { "201": { description: "创建成功" }, "403": { description: "无开发者权限" } },
+          description:
+            "type 必须是后台「分区管理」中已存在且启用的分区 key（如 ANDROID / WEB），否则返回「所选分区不存在或已停用」；category 是应用分类，与 type 相互独立，可自定义。",
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          responses: { "201": { description: "创建成功" }, "400": { description: "字段不合法或分区不存在" }, "403": { description: "无开发者权限" } },
         },
       },
       "/api/dev/apps/{id}": {
         put: {
           tags: ["dev"],
           summary: "更新本人的应用",
-          security: [{ sessionCookie: [] }],
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
           responses: { "200": { description: "更新成功" }, "403": { description: "无权访问该应用" } },
         },
         delete: {
           tags: ["dev"],
           summary: "删除本人的应用",
-          security: [{ sessionCookie: [] }],
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
           responses: { "204": { description: "已删除" }, "403": { description: "无权访问该应用" } },
         },
       },
       "/api/dev/apps/{id}/releases": {
+        get: {
+          tags: ["dev"],
+          summary: "本人应用的版本列表（含草稿与已归档）",
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "200": {
+              description: "按创建时间倒序的版本列表",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      releases: {
+                        type: "array",
+                        items: { $ref: "#/components/schemas/Release" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            "403": { description: "无权访问该应用" },
+          },
+        },
         post: {
           tags: ["dev"],
-          summary: "上传 APK 创建版本草稿",
-          description: "请求体为 APK 二进制流，X-Version-Changelog 头可携带 URL 编码的更新日志。",
-          security: [{ sessionCookie: [] }],
-          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          summary: "上传 APK 创建版本（默认直接发布）",
+          description:
+            "请求体为 APK 二进制流，X-Version-Changelog 头可携带 URL 编码的更新日志。查询参数：publish=0 仅建草稿（缺省发布），overwrite=1 覆盖同版本号，forceUpdate=1 标记强制更新，minSupportedVersionCode=N 设置最低支持版本号。",
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "publish", in: "query", schema: { type: "string", enum: ["0", "1"] } },
+            { name: "overwrite", in: "query", schema: { type: "string", enum: ["0", "1"] } },
+            { name: "forceUpdate", in: "query", schema: { type: "string", enum: ["0", "1"] } },
+            { name: "minSupportedVersionCode", in: "query", schema: { type: "integer", minimum: 1 } },
+          ],
           responses: { "201": { description: "草稿与解析结果" }, "409": { description: "版本号已存在" } },
         },
       },
+      "/api/dev/apps/{id}/screenshots": {
+        patch: {
+          tags: ["dev"],
+          summary: "重排本人应用截图顺序",
+          description:
+            "order 必须是当前全部截图索引的完整排列，例如 [2,0,1]。POST 追加（multipart file 字段）、DELETE?index=N 删除。",
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["order"],
+                  properties: {
+                    order: { type: "array", items: { type: "integer", minimum: 0 } },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "重排后的截图地址",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { screenshots: { type: "array", items: { type: "string" } } },
+                  },
+                },
+              },
+            },
+            "400": { description: "order 缺项、重复或索引越界" },
+          },
+        },
+      },
       "/api/dev/releases/{id}": {
+        patch: {
+          tags: ["dev"],
+          summary: "修改版本更新日志 / 强制更新 / 最低支持版本",
+          description:
+            "字段缺省表示保持原值；minSupportedVersionCode 传 null 清除限制，且不能高于该版本自身版本号。",
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    changelog: { type: "string", maxLength: 4000 },
+                    forceUpdate: { type: "boolean" },
+                    minSupportedVersionCode: { type: ["integer", "null"], minimum: 1 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "更新后的版本记录",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { release: { $ref: "#/components/schemas/Release" } },
+                  },
+                },
+              },
+            },
+            "400": { description: "字段类型非法、无可更新字段或版本号越界" },
+            "403": { description: "该版本不属于本人应用" },
+          },
+        },
         delete: {
           tags: ["dev"],
           summary: "删除本人的历史版本",
-          security: [{ sessionCookie: [] }],
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
           responses: { "204": { description: "已删除" }, "400": { description: "当前版本不能删除" } },
+        },
+      },
+      "/api/dev/api-keys": {
+        get: {
+          tags: ["dev"],
+          summary: "列出本人持有的 API Key",
+          description: "只能使用登录会话调用，Bearer Key 会被拒绝。",
+          security: [{ sessionCookie: [] }],
+          responses: {
+            "200": {
+              description: "Key 列表，不含明文",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      keys: { type: "array", items: { $ref: "#/components/schemas/ApiKey" } },
+                    },
+                  },
+                },
+              },
+            },
+            "403": { description: "使用了 API Key 调用" },
+          },
+        },
+        post: {
+          tags: ["dev"],
+          summary: "签发 API Key",
+          description: "明文 Key 仅在本次响应返回一次，请立即保存；单个开发者最多 10 枚有效 Key。",
+          security: [{ sessionCookie: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["name"],
+                  properties: { name: { type: "string", maxLength: 32 } },
+                },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "明文 Key 与记录信息",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      key: { type: "string", description: "明文 Key，仅返回一次" },
+                      apiKey: { $ref: "#/components/schemas/ApiKey" },
+                    },
+                  },
+                },
+              },
+            },
+            "400": { description: "备注为空或有效 Key 已达上限" },
+          },
+        },
+      },
+      "/api/dev/api-keys/{id}": {
+        delete: {
+          tags: ["dev"],
+          summary: "吊销 API Key",
+          description: "吊销后立即失效；重复吊销保持幂等。",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "204": { description: "已吊销" }, "404": { description: "Key 不存在" } },
         },
       },
       "/api/dev/profile": {
         get: {
           tags: ["dev"],
           summary: "开发者资料",
-          security: [{ sessionCookie: [] }],
-          responses: { "200": { description: "当前开发者资料" }, "401": { description: "未登录" } },
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          responses: { "200": { description: "当前开发者资料" }, "401": { description: "未登录或 Key 无效" } },
         },
       },
     },

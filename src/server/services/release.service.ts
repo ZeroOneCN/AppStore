@@ -59,6 +59,65 @@ export interface OverwriteReleaseInput {
   uploadedBy?: string | null;
   /** 覆盖后是否立即发布为当前版本 */
   publish: boolean;
+  /** 是否强制更新；缺省保留原值 */
+  forceUpdate?: boolean;
+  /** 最低支持版本号；缺省保留原值，显式传 null 表示清除限制 */
+  minSupportedVersionCode?: number | null;
+}
+
+/** 更新版本元信息的输入，字段缺省表示不修改 */
+export interface UpdateReleaseMetaInput {
+  changelog?: string;
+  forceUpdate?: boolean;
+  minSupportedVersionCode?: number | null;
+}
+
+/** 更新日志最大长度（字符） */
+export const MAX_CHANGELOG_LENGTH = 4000;
+
+/** 版本接口 DTO，后台与开发者接口共用 */
+export interface ReleaseDto {
+  id: string;
+  versionName: string;
+  versionCode: number;
+  changelog: string;
+  fileSize: number;
+  sha256: string;
+  minSdk: number | null;
+  forceUpdate: boolean;
+  minSupportedVersionCode: number | null;
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  isCurrent: boolean;
+  downloadCount: number;
+  uploadedBy: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+}
+
+/**
+ * 将版本记录转换为接口 DTO。
+ * @param release 版本记录
+ * @returns 统一结构的版本信息
+ */
+export function toReleaseDto(release: Release): ReleaseDto {
+  return {
+    id: release.id,
+    versionName: release.versionName,
+    versionCode: release.versionCode,
+    changelog: release.changelog,
+    fileSize: release.fileSize,
+    sha256: release.sha256,
+    minSdk: release.minSdk,
+    forceUpdate: release.forceUpdate,
+    minSupportedVersionCode: release.minSupportedVersionCode,
+    status:
+      release.status === "PUBLISHED" || release.status === "ARCHIVED" ? release.status : "DRAFT",
+    isCurrent: release.isCurrent,
+    downloadCount: release.downloadCount,
+    uploadedBy: release.uploadedBy,
+    publishedAt: release.publishedAt?.toISOString() ?? null,
+    createdAt: release.createdAt.toISOString(),
+  };
 }
 
 /** 更新检查结果 */
@@ -107,6 +166,17 @@ export async function createDraft(input: CreateDraftInput): Promise<Release> {
     throw new AppError("VERSION_CONFLICT", `版本号 ${input.versionCode} 已存在`, {
       releaseId: duplicate.id,
     });
+  }
+
+  if (
+    input.minSupportedVersionCode !== undefined &&
+    input.minSupportedVersionCode !== null &&
+    (input.minSupportedVersionCode < 1 || input.minSupportedVersionCode > input.versionCode)
+  ) {
+    throw new AppError(
+      "VALIDATION_FAILED",
+      `minSupportedVersionCode 需在 1 到 ${input.versionCode} 之间`,
+    );
   }
 
   return prisma.release.create({
@@ -166,6 +236,10 @@ export async function overwriteRelease(input: OverwriteReleaseInput): Promise<Re
         // 未填写更新日志时保留原日志，避免覆盖操作清空说明
         changelog: input.changelog?.trim() ? input.changelog.trim() : release.changelog,
         uploadedBy: input.uploadedBy ?? release.uploadedBy,
+        ...(input.forceUpdate === undefined ? {} : { forceUpdate: input.forceUpdate }),
+        ...(input.minSupportedVersionCode === undefined
+          ? {}
+          : { minSupportedVersionCode: input.minSupportedVersionCode }),
         ...(input.publish
           ? {
               status: "PUBLISHED",
@@ -179,6 +253,60 @@ export async function overwriteRelease(input: OverwriteReleaseInput): Promise<Re
     await tx.app.update({ where: { id: release.appId }, data: { updatedAt: new Date() } });
     return updated;
   });
+}
+
+/**
+ * 更新版本的更新日志、强制更新标记与最低支持版本号。
+ * 不改变安装包、状态与当前版本标记；字段缺省表示保持原值。
+ * @param id 版本 ID
+ * @param input 待更新字段
+ * @returns 更新后的版本记录
+ * @throws AppError 版本不存在、更新日志超长或最低支持版本号越界时抛出
+ */
+export async function updateReleaseMeta(
+  id: string,
+  input: UpdateReleaseMetaInput,
+): Promise<Release> {
+  const release = await prisma.release.findUnique({ where: { id } });
+  if (!release) throw new AppError("NOT_FOUND", "版本不存在");
+
+  const data: UpdateReleaseMetaInput = {};
+
+  if (input.changelog !== undefined) {
+    const changelog = input.changelog.trim();
+    if (changelog.length > MAX_CHANGELOG_LENGTH) {
+      throw new AppError("VALIDATION_FAILED", `更新日志不能超过 ${MAX_CHANGELOG_LENGTH} 字`);
+    }
+    data.changelog = changelog;
+  }
+
+  if (input.forceUpdate !== undefined) {
+    data.forceUpdate = input.forceUpdate;
+  }
+
+  if (input.minSupportedVersionCode !== undefined) {
+    const min = input.minSupportedVersionCode;
+    if (min !== null) {
+      if (!Number.isInteger(min) || min < 1) {
+        throw new AppError("VALIDATION_FAILED", "minSupportedVersionCode 必须为正整数");
+      }
+      if (min > release.versionCode) {
+        throw new AppError(
+          "VALIDATION_FAILED",
+          `minSupportedVersionCode（${min}）不能高于该版本自身版本号（${release.versionCode}）`,
+        );
+      }
+    }
+    data.minSupportedVersionCode = min;
+  }
+
+  if (Object.keys(data).length === 0) {
+    throw new AppError("VALIDATION_FAILED", "请至少提供一个待更新字段");
+  }
+
+  const updated = await prisma.release.update({ where: { id }, data });
+  await prisma.app.update({ where: { id: release.appId }, data: { updatedAt: new Date() } });
+  return updated;
 }
 
 /**

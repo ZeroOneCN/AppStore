@@ -623,6 +623,42 @@ export async function removeScreenshotAt(
 }
 
 /**
+ * 按给定顺序重排应用截图，order 必须是现有索引的完整排列。
+ * @param id 应用 ID
+ * @param order 新顺序下的原索引数组，如 [2, 0, 1]
+ * @returns 重排后的存储路径数组
+ * @throws AppError 应用不存在、截图为空或 order 不是完整排列时抛出
+ */
+export async function reorderScreenshots(id: string, order: number[]): Promise<string[]> {
+  const app = await getAppById(id);
+  const screenshots = parseJsonArray(app.screenshots);
+  if (screenshots.length === 0) {
+    throw new AppError("VALIDATION_FAILED", "当前没有可排序的截图，请先上传");
+  }
+  if (order.length !== screenshots.length) {
+    throw new AppError(
+      "VALIDATION_FAILED",
+      `order 需包含全部 ${screenshots.length} 张截图的索引，当前为 ${order.length} 个`,
+    );
+  }
+
+  const seen = new Set<number>();
+  for (const index of order) {
+    if (!Number.isInteger(index) || index < 0 || index >= screenshots.length) {
+      throw new AppError("VALIDATION_FAILED", `order 中存在非法索引 ${index}`);
+    }
+    if (seen.has(index)) {
+      throw new AppError("VALIDATION_FAILED", `order 中存在重复索引 ${index}`);
+    }
+    seen.add(index);
+  }
+
+  const reordered = order.map((index) => screenshots[index]);
+  await prisma.app.update({ where: { id }, data: { screenshots: JSON.stringify(reordered) } });
+  return reordered;
+}
+
+/**
  * 汇总后台已有的分类与标签，用于表单候选项。
  * @returns 去重后的分类与标签数组（按出现次数倒序）
  */

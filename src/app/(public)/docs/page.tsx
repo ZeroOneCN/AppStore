@@ -17,6 +17,7 @@ const TOC = [
   { id: "delta-update", label: "增量更新（OTA）" },
   { id: "install-report", label: "安装上报（单点）" },
   { id: "version-report", label: "版本扫描上报（单点）" },
+  { id: "dev-api", label: "开发接口与脚本接入" },
   { id: "public-apis", label: "其他公开接口" },
   { id: "errors", label: "错误码与限流" },
   { id: "faq", label: "常见问题" },
@@ -844,6 +845,85 @@ Content-Type: application/json
             <li>· 后台以「最近上报时间」判断活跃：默认看近 30 天，可切换 7 / 90 天窗口。</li>
             <li>· 占比低于 2% 且发布超过 30 天的旧版本会标记「建议淘汰」，删除前请确认无回滚需求。</li>
             <li>· 未接入时版本分布为空，页面会提示需要客户端上报。</li>
+          </ul>
+        </section>
+
+        <section id="dev-api" className="surface scroll-mt-24 p-6 sm:p-8">
+          <h2 className="text-lg font-semibold">开发接口与脚本接入</h2>
+          <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
+            下面的接口用于脚本化发布：上传版本、改更新日志与强制更新策略、排序截图。全部位于
+            <code className="font-mono text-[12px]">/api/dev</code>
+            下，只能操作本人应用。鉴权支持两种方式：浏览器里的登录会话 Cookie，或开发者 API Key（
+            <code className="font-mono text-[12px]">Authorization: Bearer ak_xxx</code>）。
+            Key 的签发与吊销必须用 Cookie 会话，避免 Key 自我复制。
+          </p>
+
+          <pre className="code-block mt-3 text-[11.5px]">{`# 1. 登录并保存 Cookie（脚本首次执行）
+curl -c cookie.txt -X POST ${base}/api/auth/login \\
+  -H "Content-Type: application/json" \\
+  -d '{"username":"developer","password":"********"}'
+
+# 2. 用登录会话签发 API Key（明文只返回一次）
+curl -b cookie.txt -X POST ${base}/api/dev/api-keys \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"CI 发布脚本"}'
+# → { "key": "ak_xxx", "apiKey": { "id": "...", "prefix": "ak_xxx" } }
+
+# 3. 之后所有 /api/dev 接口都可用 Bearer，无需再登录
+curl -H "Authorization: Bearer ak_xxx" ${base}/api/dev/apps`}</pre>
+
+          <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            <li>· Key 明文仅创建时返回一次，数据库只存 SHA-256；最多同时持有 10 枚，吊销后立即失效。</li>
+            <li>· 写接口有同源校验：请求带 <code className="font-mono text-[11px]">Origin</code> 时必须与站点一致；curl / 服务端脚本不带 Origin 会被放行，浏览器跨站调用会被拒绝（403）。</li>
+            <li>· <code className="font-mono text-[11px]">type</code> 必须是后台「分区管理」里已存在且启用的分区 key，否则创建应用会报「所选分区不存在或已停用」；<code className="font-mono text-[11px]">category</code> 是分类字段，与 <code className="font-mono text-[11px]">type</code> 相互独立。</li>
+          </ul>
+
+          <h3 className="mt-6 text-sm font-semibold">版本上传与元信息</h3>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[600px] text-left text-[13px]">
+              <thead className="text-xs text-neutral-500 dark:text-neutral-400">
+                <tr className="border-b border-black/[0.06] dark:border-white/[0.08]">
+                  <th className="py-2 pr-4 font-medium">接口 / 参数</th>
+                  <th className="py-2 font-medium">说明</th>
+                </tr>
+              </thead>
+              <tbody className="text-neutral-600 dark:text-neutral-300">
+                {[
+                  ["POST /api/dev/apps/{id}/releases", "请求体为 APK 二进制流；更新日志放 X-Version-Changelog 头（URL 编码）"],
+                  ["?publish=0", "只建草稿，缺省上传后直接发布为当前版本"],
+                  ["?overwrite=1", "版本号已存在时用本次安装包覆盖，保留版本 ID 与下载次数"],
+                  ["?forceUpdate=1", "标记强制更新，客户端不允许跳过"],
+                  ["?minSupportedVersionCode=N", "低于 N 的客户端视为必须升级，需 ≤ 本次版本号"],
+                  ["GET /api/dev/apps/{id}/releases", "版本列表，含草稿与已归档，字段与下方 PATCH 返回一致"],
+                  ["PATCH /api/dev/releases/{id}", "只改 changelog / forceUpdate / minSupportedVersionCode，不动安装包与发布状态"],
+                  ["PATCH /api/dev/apps/{id}/screenshots", "重排截图，body 为 { order: [2,0,1] }，必须是完整排列"],
+                ].map(([api, desc]) => (
+                  <tr key={api} className="border-b border-black/[0.04] last:border-0 dark:border-white/[0.06]">
+                    <td className="py-2 pr-4 font-mono text-[11.5px]">{api}</td>
+                    <td className="py-2 text-neutral-500 dark:text-neutral-400">{desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <pre className="code-block mt-3 text-[11.5px]">{`# 改更新日志 + 强制更新 + 最低支持版本（字段可只传一个）
+curl -X PATCH ${base}/api/dev/releases/RELEASE_ID \\
+  -H "Authorization: Bearer ak_xxx" \\
+  -H "Content-Type: application/json" \\
+  -d '{"changelog":"修复崩溃","forceUpdate":true,"minSupportedVersionCode":12}'
+
+# 调整截图顺序：把第 3 张移到最前
+curl -X PATCH ${base}/api/dev/apps/APP_ID/screenshots \\
+  -H "Authorization: Bearer ak_xxx" \\
+  -H "Content-Type: application/json" \\
+  -d '{"order":[2,0,1]}'`}</pre>
+
+          <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            <li>· 更新日志最长 4000 字；传空字符串表示清空，字段缺省表示保持原值。</li>
+            <li>· <code className="font-mono text-[11px]">minSupportedVersionCode</code> 传 null 清除限制，且不能高于该版本自身 versionCode。</li>
+            <li>· 截图排序的 order 是「原索引按新顺序排列」，缺项、重复或越界都会返回 400。</li>
+            <li>· 管理端同款接口：<code className="font-mono text-[11px]">/api/admin/releases/&#123;id&#125;</code>、<code className="font-mono text-[11px]">/api/admin/apps/&#123;id&#125;/releases</code>、<code className="font-mono text-[11px]">/api/admin/apps/&#123;id&#125;/screenshots</code>，仅接受管理员 Cookie。</li>
           </ul>
         </section>
 

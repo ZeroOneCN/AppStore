@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { SESSION_COOKIE } from "@/server/infra/constants";
 import { AppError, isAppError } from "@/server/infra/errors";
 import { verifySessionToken, type SessionPayload } from "@/server/services/auth.service";
@@ -7,6 +7,7 @@ import {
   type DeveloperSessionPayload,
 } from "@/server/services/developer-auth.service";
 import { assertDeveloperApp } from "@/server/services/developer.service";
+import { resolveApiKey } from "@/server/services/api-key.service";
 import type { App } from "@prisma/client";
 import { prisma } from "@/server/db";
 
@@ -14,6 +15,18 @@ import { prisma } from "@/server/db";
 export type SessionInfo =
   | { role: "admin"; sub: "admin"; username: string }
   | { role: "developer"; sub: string; username: string };
+
+/**
+ * 读取 Authorization: Bearer 头中的 API Key。
+ * @returns 明文 Key，未携带或格式不符时返回 null
+ */
+async function bearerToken(): Promise<string | null> {
+  const store = await headers();
+  const raw = store.get("authorization");
+  if (!raw) return null;
+  const matched = /^Bearer\s+(.+)$/i.exec(raw.trim());
+  return matched?.[1]?.trim() || null;
+}
 
 /**
  * 读取当前会话（管理员优先，其次开发者），仅验签不查询账号状态。
@@ -84,12 +97,27 @@ export async function requireAdmin(): Promise<SessionPayload> {
 }
 
 /**
- * 校验开发者会话：统一 Cookie 验签后回查账号与会话版本，停用、删除或注销后立即失效。
+ * 校验开发者会话：优先使用 Authorization: Bearer 中的 API Key，其次回退统一 Cookie。
+ * Cookie 路径会回查账号与会话版本，停用、删除或注销后立即失效。
  * 已登录但角色不符返回 403，未登录或令牌无效返回 401。
  * @returns 开发者会话载荷
- * @throws AppError 无 Cookie、令牌无效时抛出 UNAUTHORIZED；角色不符或账号停用时抛出 FORBIDDEN
+ * @throws AppError 无凭据、令牌无效时抛出 UNAUTHORIZED；角色不符或账号停用时抛出 FORBIDDEN
  */
 export async function requireDeveloper(): Promise<DeveloperSessionPayload> {
+  const key = await bearerToken();
+  if (key) {
+    const owner = await resolveApiKey(key);
+    if (!owner) {
+      throw new AppError("UNAUTHORIZED", "API Key 无效、已吊销或账号已停用");
+    }
+    return {
+      sub: owner.id,
+      username: owner.username,
+      role: "developer",
+      ver: owner.tokenVersion,
+    };
+  }
+
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) throw new AppError("UNAUTHORIZED", "请先登录开发者账号");
@@ -119,6 +147,19 @@ export async function requireDeveloper(): Promise<DeveloperSessionPayload> {
     throw new AppError("FORBIDDEN", "开发者账号已停用，请联系管理员");
   }
   return { sub: developer.id, username: developer.username, role: "developer", ver: payload.ver };
+}
+
+/**
+ * 校验开发者登录会话，拒绝 API Key 调用。
+ * 用于签发/吊销 Key 等账号安全相关接口，避免 Key 自我复制。
+ * @returns 开发者会话载荷
+ * @throws AppError 携带 Bearer 时抛出 FORBIDDEN，其余校验同 requireDeveloper
+ */
+export async function requireDeveloperSession(): Promise<DeveloperSessionPayload> {
+  if (await bearerToken()) {
+    throw new AppError("FORBIDDEN", "该接口仅支持登录会话，不能使用 API Key 调用");
+  }
+  return requireDeveloper();
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   getAppBySlug,
   listAdminApps,
   listPublicApps,
+  reorderScreenshots,
   updateApp,
 } from "../app.service";
 
@@ -252,5 +253,28 @@ describe("应用服务", () => {
     await deleteApp(app.id);
     expect(await prisma.app.count()).toBe(0);
     expect(await prisma.release.count()).toBe(0);
+  });
+
+  it("截图排序要求索引完整且不重复", async () => {
+    const app = await createApp({ ...ANDROID_BASE, slug: "shots" });
+    await prisma.app.update({
+      where: { id: app.id },
+      data: { screenshots: JSON.stringify(["a.png", "b.png", "c.png"]) },
+    });
+
+    await expect(reorderScreenshots(app.id, [0, 2])).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
+    await expect(reorderScreenshots(app.id, [0, 0, 1])).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
+    await expect(reorderScreenshots(app.id, [0, 1, 3])).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
+
+    const reordered = await reorderScreenshots(app.id, [2, 0, 1]);
+    expect(reordered).toEqual(["c.png", "a.png", "b.png"]);
+    const stored = await prisma.app.findUniqueOrThrow({ where: { id: app.id } });
+    expect(JSON.parse(stored.screenshots)).toEqual(["c.png", "a.png", "b.png"]);
   });
 });
