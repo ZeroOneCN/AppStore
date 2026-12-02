@@ -153,6 +153,7 @@
 | B102 | 自更新弹窗完整展示更新日志：去掉 6 行截断，弹窗宽度按屏幕放大（上限 460）、内容区最高占屏 52%，超出时弹窗内滚动；更新扫描器为商店自身补上仓库公开图标（slug/iconUrl），更新页不再显示「应」字占位；版本升至 1.4.2(27) 并发布 | 已完成 |
 | B103 | 自更新弹窗改为独立组件：宽度取屏宽 92%（上限 480），内容区最高占屏 60%，更新日志完整渲染并带常显滚动条，可上下滑动查看全文；版本升至 1.4.3(28) 并发布 | 已完成 |
 | B104 | 发布接口补齐脚本化能力：`PATCH /api/dev/releases/{id}` 与 `/api/admin/releases/{id}` 可改 `changelog`、`forceUpdate`、`minSupportedVersionCode`（服务层新增 `updateReleaseMeta`，最低支持版本不得高于自身 versionCode，传 null 清除限制）；上传接口新增 `forceUpdate=1`、`minSupportedVersionCode=N` 查询参数，覆盖同版本号同样生效；新增 `GET /api/dev|admin/apps/{id}/releases` 版本列表与 `PATCH .../screenshots` 截图排序（order 必须是完整排列）；新增开发者 API Key（`ApiKey` 表 + `20261203090000_add_api_keys` 迁移），`Authorization: Bearer` 对全部 `/api/dev` 生效，签发/吊销仅限 Cookie 会话；OpenAPI 补 Bearer 方案与全部新路径，`/docs` 新增「开发接口与脚本接入」（同源校验、分区 type 需先创建、category 与 type 独立）；新增 `release.service`、`api-key.service` 单测 | 已完成 |
+| B105 | 后台表单与日志展示微调：版本历史与当前线上版本的更新日志默认折叠、超出显示「展开全文 / 收起」（管理端与开发者门户共用 `CollapsibleChangelog`）；开发者页按钮改名「创建账号」并与三个输入框同一行底部对齐；分区管理「新增分区」改为 flex 自适应换行、与输入框底部对齐且不再占满整行，分区标识说明移到表单下方；注册管理按钮改名「保存模式」并与模式卡片同行 | 已完成 |
 
 ## 四、约定
 

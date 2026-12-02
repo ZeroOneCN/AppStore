@@ -144,7 +144,10 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
         <p className="mt-1 text-xs text-ink-muted">
           开发者账号不开放注册，由管理员在此创建；初始密码至少 8 位，创建后请转交对方并提醒修改。
         </p>
-        <form onSubmit={handleCreate} className="mt-4 grid gap-3 sm:grid-cols-3">
+        <form
+          onSubmit={handleCreate}
+          className="mt-4 grid gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-end"
+        >
           <div>
             <label htmlFor="dev-username" className={labelClass}>
               用户名
@@ -190,9 +193,9 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
               placeholder="至少 8 位"
             />
           </div>
-          <div className="sm:col-span-3">
-            <button type="submit" disabled={creating} className="btn-primary">
-              {creating ? "创建中…" : "创建开发者"}
+          <div>
+            <button type="submit" disabled={creating} className="btn-primary w-full sm:w-auto">
+              {creating ? "创建中…" : "创建账号"}
             </button>
           </div>
         </form>

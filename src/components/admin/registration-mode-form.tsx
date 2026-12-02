@@ -74,8 +74,8 @@ export function RegistrationModeForm({ mode }: { mode: RegistrationMode }) {
         该配置保存在数据库中，后台设置优先，修改后立即生效，无需重启服务
       </p>
 
-      {/* 三种模式在宽屏下同一行展示，便于直接对比选择 */}
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+      {/* 三种模式与保存按钮同一行，选完直接保存 */}
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-center">
         {OPTIONS.map((option) => {
           const active = value === option.value;
           return (
@@ -104,11 +104,14 @@ export function RegistrationModeForm({ mode }: { mode: RegistrationMode }) {
             </label>
           );
         })}
+        <button
+          type="submit"
+          disabled={saving}
+          className="btn-primary w-full whitespace-nowrap sm:w-auto"
+        >
+          {saving ? "保存中…" : "保存模式"}
+        </button>
       </div>
-
-      <button type="submit" disabled={saving} className="btn-primary mt-4 w-full">
-        {saving ? "保存中…" : "保存注册模式"}
-      </button>
     </form>
   );
 }

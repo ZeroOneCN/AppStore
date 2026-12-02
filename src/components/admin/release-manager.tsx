@@ -30,6 +30,42 @@ type ReleaseAction = "publish" | "set-current" | "archive";
 const KEEP_LATEST = 10;
 
 /**
+ * 更新日志展示：默认按行数折叠，内容超出时提供展开/收起。
+ * @param props.text 日志正文
+ * @param props.lines 折叠时展示的行数
+ * @param props.className 正文样式
+ * @param props.toggleClassName 展开按钮样式
+ * @returns 日志正文与展开按钮
+ */
+function CollapsibleChangelog({
+  text,
+  lines,
+  className,
+  toggleClassName,
+}: {
+  text: string;
+  lines: number;
+  className: string;
+  toggleClassName: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  // 按换行数或字符数粗略判断是否需要折叠，避免为每一行挂测量逻辑
+  const collapsible = text.split("\n").length > lines || text.length > lines * 32;
+  const clamped = expanded ? "" : lines <= 2 ? "line-clamp-2" : "line-clamp-4";
+
+  return (
+    <div className="min-w-0">
+      <p className={`whitespace-pre-line ${clamped} ${className}`}>{text}</p>
+      {collapsible ? (
+        <button type="button" onClick={() => setExpanded((prev) => !prev)} className={toggleClassName}>
+          {expanded ? "收起" : "展开全文"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * 版本管理：当前版本概览、三步发布向导、待发布草稿与版本历史。
  * @param props.appId 应用 ID
  * @param props.sectionMode 所属分区的分发方式
@@ -231,9 +267,14 @@ export function ReleaseManager({
               ) : null}
 
               {currentRelease.changelog ? (
-                <p className="mt-3 line-clamp-4 whitespace-pre-line border-t border-white/20 pt-3 text-[13px] leading-6 text-white/80">
-                  {currentRelease.changelog}
-                </p>
+                <div className="mt-3 border-t border-white/20 pt-3">
+                  <CollapsibleChangelog
+                    text={currentRelease.changelog}
+                    lines={4}
+                    className="text-[13px] leading-6 text-white/80"
+                    toggleClassName="mt-1.5 text-[11px] text-white/70 underline underline-offset-2 transition hover:text-white"
+                  />
+                </div>
               ) : null}
 
               {showDownload || previousRelease ? (
@@ -398,9 +439,14 @@ export function ReleaseManager({
                       : ""}
                   </p>
                   {release.changelog ? (
-                    <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs text-ink-muted">
-                      {release.changelog}
-                    </p>
+                    <div className="mt-1">
+                      <CollapsibleChangelog
+                        text={release.changelog}
+                        lines={2}
+                        className="text-xs leading-5 text-ink-muted"
+                        toggleClassName="mt-0.5 text-[11px] font-medium text-brand hover:underline"
+                      />
+                    </div>
                   ) : null}
                 </div>
 

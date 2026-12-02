@@ -223,8 +223,9 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
           分区决定应用是否有安装包与版本；后续接入 iOS、鸿蒙等平台时可在此新增。IPA / HAP
           为后续平台预留，暂不支持安装包上传与版本发布。
         </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div>
+        {/* 字段与按钮底部对齐排成一行，空间不足时自动换行 */}
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="w-full sm:w-40">
             <label htmlFor="section-key" className={labelClass}>
               分区标识
             </label>
@@ -237,9 +238,8 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
               className={inputClass}
               placeholder="例如 IOS"
             />
-            <p className="mt-1 text-[11px] text-ink-muted">分区标识创建后不可修改</p>
           </div>
-          <div>
+          <div className="w-full sm:min-w-[160px] sm:flex-1">
             <label htmlFor="section-name" className={labelClass}>
               展示名称
             </label>
@@ -253,7 +253,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
               placeholder="例如 iOS 应用"
             />
           </div>
-          <div>
+          <div className="w-full sm:w-52">
             <label htmlFor="section-mode" className={labelClass}>
               分发方式
             </label>
@@ -272,7 +272,7 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
             />
           </div>
           {mode === "RELEASE" ? (
-            <div>
+            <div className="w-full sm:w-44">
               <label htmlFor="section-artifact" className={labelClass}>
                 安装包类型
               </label>
@@ -288,12 +288,17 @@ export function SectionManager({ sections }: { sections: AppSectionDto[] }) {
               />
             </div>
           ) : null}
-          <div className="flex items-end">
-            <button type="submit" disabled={creating} className="btn-primary w-full">
+          <div className="w-full sm:w-auto">
+            <button
+              type="submit"
+              disabled={creating}
+              className="btn-primary w-full whitespace-nowrap sm:w-auto"
+            >
               {creating ? "创建中…" : "新增分区"}
             </button>
           </div>
         </div>
+        <p className="mt-3 text-[11px] text-ink-muted">分区标识创建后不可修改，展示名称与分发方式可随时调整。</p>
       </form>
 
       <section className="surface overflow-hidden">
