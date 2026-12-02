@@ -86,6 +86,16 @@ class UpdateScanner {
 
     // 仓库内全部安装包应用：只要本机已安装且版本更低就提示更新
     final apps = await AppRepository.instance.listApps();
+
+    // 商店自身在仓库里的公开资料，用于更新页展示真实图标而非名称首字占位
+    AppSummary? selfApp;
+    for (final app in apps) {
+      if (app.packageName == info.packageName) {
+        selfApp = app;
+        break;
+      }
+    }
+
     final candidates = apps
         .where(
           (app) =>
@@ -125,6 +135,8 @@ class UpdateScanner {
             installedVersionCode: ownCode,
             check: self.check,
             isSelf: true,
+            slug: selfApp?.slug,
+            iconUrl: selfApp?.iconUrl,
           ),
         );
       }
@@ -167,6 +179,8 @@ class UpdateScanner {
               installedVersionCode: ownCode,
               check: ownCheck,
               isSelf: true,
+              slug: selfApp?.slug,
+              iconUrl: selfApp?.iconUrl,
             ),
           );
         }

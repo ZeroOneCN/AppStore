@@ -10,6 +10,7 @@ import 'pages/home_page.dart';
 import 'pages/mine_page.dart';
 import 'pages/rank_page.dart';
 import 'pages/updates_page.dart';
+import 'widgets/self_update_dialog.dart';
 
 /// 主框架：底部导航承载推荐、排行、分类、更新与我的，并在启动与回到前台时检测全部更新。
 class HomeShell extends StatefulWidget {
@@ -92,40 +93,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: !force,
-      builder: (dialogContext) => PopScope(
-        canPop: !force,
-        child: AlertDialog(
-          title: Text(force ? '应用仓库需要更新' : '发现应用仓库新版本'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('最新版本 v${latest.versionName}（${latest.versionCode}）'),
-              const SizedBox(height: 8),
-              Text(
-                latest.changelog.isEmpty ? '包含体验改进与问题修复。' : latest.changelog,
-                maxLines: 6,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (force) ...[
-                const SizedBox(height: 12),
-                const Text('当前版本已停止支持，需更新后才能继续使用。'),
-              ],
-            ],
-          ),
-          actions: [
-            if (!force)
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('稍后'),
-              ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(force ? '立即更新' : '更新'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => SelfUpdateDialog(latest: latest, force: force),
     );
 
     if (confirmed != true || !mounted) return;
