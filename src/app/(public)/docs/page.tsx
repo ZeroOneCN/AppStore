@@ -14,6 +14,7 @@ const TOC = [
   { id: "semantics", label: "更新语义" },
   { id: "examples", label: "多语言示例" },
   { id: "download", label: "下载与校验" },
+  { id: "delta-update", label: "增量更新（OTA）" },
   { id: "install-report", label: "安装上报（单点）" },
   { id: "version-report", label: "版本扫描上报（单点）" },
   { id: "public-apis", label: "其他公开接口" },
@@ -517,6 +518,7 @@ Content-Type: application/json
                   ["hasUpdate", "boolean", "是否存在更高版本的正式发布"],
                   ["forceUpdate", "boolean", "是否强制更新，需禁止跳过"],
                   ["reason", "string | null", "服务端补充说明，例如命中了最低支持版本"],
+                  ["latest.id", "string", "版本 ID，用于查询增量补丁与下载短链"],
                   ["latest.versionName", "string", "展示给用户的版本名"],
                   ["latest.versionCode", "integer", "用于比较的版本号"],
                   ["latest.changelog", "string", "更新日志，可能包含换行"],
@@ -524,7 +526,7 @@ Content-Type: application/json
                   ["latest.sha256", "string", "APK 的 SHA-256，下载后校验"],
                   ["latest.minSdk", "integer | null", "APK 解析出的最低 Android API"],
                   ["latest.minSupportedVersionCode", "integer | null", "低于该版本时标记为强制更新"],
-                  ["latest.downloadUrl", "string", "带签名的下载地址，10 分钟有效"],
+                  ["latest.downloadUrl", "string", "带签名的下载地址，30 分钟有效"],
                   ["latest.publishedAt", "string", "发布时间（ISO 8601）"],
                 ].map(([field, type, desc]) => (
                   <tr key={field} className="border-b border-black/[0.05] last:border-0 dark:border-white/[0.08]">
@@ -556,7 +558,7 @@ Content-Type: application/json
             </li>
             <li>
               <strong className="font-medium text-neutral-900 dark:text-neutral-100">下载链接时效</strong>
-              ：有效期 10 分钟，过期后请重新调用检查接口获取新链接，不要缓存下载地址。
+              ：有效期 30 分钟，过期后请重新调用检查接口获取新链接，不要缓存下载地址。
             </li>
           </ul>
         </section>
@@ -582,6 +584,146 @@ Content-Type: application/json
             <li>· 下载完成后计算 SHA-256，与 latest.sha256 比对，不一致时丢弃文件。</li>
             <li>· 签名过期返回 410 LINK_EXPIRED，重新调用检查接口即可。</li>
             <li>· 下载统计在成功响应下载文件时累计。</li>
+          </ul>
+        </section>
+
+        <section id="delta-update" className="surface scroll-mt-24 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold">增量更新（OTA）</h2>
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
+              省流量
+            </span>
+          </div>
+          <p className="mt-2 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            服务端把「本机已安装版本」与「最新版本」做差分，生成只含差异的补丁；客户端下载补丁并与本地旧安装包合并，
+            还原出完整的新安装包，流量通常只有全量包的一小部分。补丁按「应用 + 来源版本 + 目标版本」缓存，
+            首次请求即时生成，之后直接命中缓存；任何一步不可用都请回退全量下载。
+          </p>
+
+          <h3 className="mt-5 text-sm font-semibold">调用流程</h3>
+          <pre className="code-block mt-3">{`# 1. 检查更新，记录 latest.id、latest.sha256 与当前 versionCode
+GET ${checkUrl}?packageName=com.example.app&versionCode=12
+
+# 2. 查询「12 → 最新版本」是否有可用补丁
+GET ${base}/api/public/releases/{latest.id}/patch?from=12
+
+# 3. 下载补丁（url 已带签名，支持 Range 断点续传）
+GET ${base}/api/patch/{latest.id}?from=12&exp=...&sig=...
+
+# 4. 用本地旧 APK 合并补丁，校验通过后调起安装`}</pre>
+
+          <h3 className="mt-5 text-sm font-semibold">补丁信息响应</h3>
+          <pre className="code-block mt-3">{`{
+  "available": true,
+  "fromVersionCode": 12,
+  "targetVersionCode": 15,
+  "size": 20145241,
+  "sha256": "补丁自身 SHA-256",
+  "sourceSha256": "旧安装包 SHA-256",
+  "targetSha256": "新安装包 SHA-256",
+  "url": "${base}/api/patch/xxx?from=12&exp=1730000000&sig=...",
+  "expiresAt": 1730000000
+}`}</pre>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-[13px]">
+              <thead className="text-neutral-500 dark:text-neutral-400">
+                <tr className="border-b border-black/[0.08] dark:border-white/10">
+                  <th className="py-2 pr-4 font-medium">字段</th>
+                  <th className="py-2 pr-4 font-medium">类型</th>
+                  <th className="py-2 font-medium">说明</th>
+                </tr>
+              </thead>
+              <tbody className="text-neutral-600 dark:text-neutral-300">
+                {[
+                  ["available", "boolean", "是否有可用补丁；false 时按 reason 回退全量下载"],
+                  ["fromVersionCode", "integer", "补丁的源版本号，与请求的 from 一致"],
+                  ["targetVersionCode", "integer", "补丁的目标版本号"],
+                  ["size", "integer", "补丁字节数"],
+                  ["sha256", "string", "补丁 SHA-256，下载后先校验"],
+                  ["sourceSha256", "string", "旧安装包 SHA-256，用于确认本地旧包与服务端一致"],
+                  ["targetSha256", "string", "新安装包 SHA-256，合并结果必须与之一致"],
+                  ["url", "string", "带签名的补丁下载地址，30 分钟有效"],
+                  ["expiresAt", "integer", "签名过期时间（Unix 秒）"],
+                  ["reason", "string | null", "不可用原因：NO_SOURCE / SOURCE_FILE_MISSING / TARGET_FILE_MISSING / PATCH_TOO_LARGE"],
+                ].map(([field, type, desc]) => (
+                  <tr key={field} className="border-b border-black/[0.05] last:border-0 dark:border-white/[0.08]">
+                    <td className="py-2.5 pr-4 font-mono text-[12px]">{field}</td>
+                    <td className="py-2.5 pr-4 text-neutral-500 dark:text-neutral-400">{type}</td>
+                    <td className="py-2.5">{desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 className="mt-5 text-sm font-semibold">补丁格式（ASPT1）</h3>
+          <p className="mt-2 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            全部整数为大端序，文件由固定头与记录序列构成：
+          </p>
+          <pre className="code-block mt-3">{`偏移  长度  内容
+0     5     魔数 "ASPT1"
+5     8     旧安装包字节数（u64）
+13    8     新安装包字节数（u64）
+21    -     记录序列，直到文件末尾
+
+记录类型
+0x01 COPY    u8 类型 + u64 旧包偏移 + u32 复制长度
+0x02 INSERT  u8 类型 + u32 长度 + 明文内容`}</pre>
+
+          <h3 className="mt-5 text-sm font-semibold">Kotlin 合并示例</h3>
+          <pre className="code-block mt-3">{`/**
+ * 用旧 APK 与补丁还原新 APK：逐条记录边读边写，避免整包进内存
+ */
+fun applyPatch(oldApk: File, patch: File, outApk: File) {
+    val data = patch.readBytes()
+    require(data.size >= 21 && String(data, 0, 5, Charsets.US_ASCII) == "ASPT1")
+    fun u64(off: Int): Long = java.nio.ByteBuffer.wrap(data, off, 8).long
+    fun u32(off: Int): Long = java.nio.ByteBuffer.wrap(data, off, 4).int.toLong() and 0xFFFFFFFFL
+
+    val oldSize = u64(5)
+    val newSize = u64(13)
+    require(oldApk.length() == oldSize) { "旧安装包与补丁不匹配" }
+
+    java.io.RandomAccessFile(oldApk, "r").use { src ->
+        outApk.outputStream().buffered().use { dst ->
+            var p = 21
+            var written = 0L
+            while (p < data.size) {
+                when (data[p++].toInt() and 0xFF) {
+                    0x01 -> {
+                        val offset = u64(p)
+                        val length = u32(p + 8).toInt()
+                        p += 12
+                        src.seek(offset)
+                        val buffer = ByteArray(length)
+                        src.readFully(buffer)
+                        dst.write(buffer)
+                        written += length
+                    }
+                    0x02 -> {
+                        val length = u32(p).toInt()
+                        p += 4
+                        dst.write(data, p, length)
+                        p += length
+                        written += length
+                    }
+                    else -> error("未知补丁记录")
+                }
+            }
+            require(written == newSize) { "补丁重建长度不符" }
+        }
+    }
+    // 最后校验 outApk 的 SHA-256 是否等于 targetSha256
+}`}</pre>
+
+          <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            <li>· 只有已发布或已归档的历史版本可以作为补丁源，草稿不作为来源。</li>
+            <li>· 补丁签名 30 分钟有效并绑定 from 版本号，切换版本需重新查询。</li>
+            <li>· 补丁体积达到新包的 90% 时返回 available=false（PATCH_TOO_LARGE），此时全量下载更划算。</li>
+            <li>· 合并前确认本地旧包的 SHA-256 与 sourceSha256 一致，合并后校验目标 SHA-256。</li>
+            <li>· 404 / 410 / 416 或任一校验失败都应回退全量下载，不要直接阻断更新。</li>
+            <li>· 官方 Flutter 客户端即按此实现：Range 续传下载补丁 + RandomAccessFile 边读边写合并。</li>
           </ul>
         </section>
 
@@ -713,6 +855,8 @@ Content-Type: application/json
               ["GET /api/public/apps/{slug}", "应用详情，含截图、当前版本与历史版本"],
               ["GET /api/public/apps/{slug}/releases", "应用已发布的版本列表"],
               ["GET /api/public/releases/{id}/download-ticket", "获取带时效签名的下载短链"],
+              ["GET /api/public/releases/{id}/patch", "查询增量补丁信息，from 传当前已安装的 versionCode"],
+              ["GET /api/patch/{id}", "下载增量补丁，支持 Range 断点续传"],
               ["POST /api/client/sync", "一站式同步（推荐），检查更新 + 版本快照 + 安装事件一次完成"],
               ["POST /api/analytics/install", "安装/更新上报（可选·单点），记录首次安装、设备与渠道"],
               ["POST /api/analytics/devices", "设备版本快照上报（可选），统计旧版本还有多少设备在用"],

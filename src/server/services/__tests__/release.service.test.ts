@@ -249,6 +249,8 @@ describe("版本服务", () => {
     const result = await evaluateUpdate(PACKAGE_NAME, 5);
     expect(result.hasUpdate).toBe(true);
     expect(result.latest?.versionCode).toBe(6);
+    // 私有开发者应用同样返回版本 ID，用于查询增量补丁
+    expect(result.latest?.id).toBe(release.id);
   });
 
   it("低于最低支持版本时强制更新", async () => {

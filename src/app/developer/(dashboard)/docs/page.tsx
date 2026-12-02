@@ -10,7 +10,7 @@ export default function DeveloperDocsPage() {
     <div className="w-full">
       <PageHeader
         title="接入文档"
-        description="推荐接入一站式同步接口：一次请求完成更新检查与统计上报；另附单点更新检查、安装上报与版本扫描说明，含 cURL、Java、Kotlin、Flutter、React Native、Node.js、Python、Go 与 C# 示例"
+        description="推荐接入一站式同步接口：一次请求完成更新检查与统计上报；另附单点更新检查、增量更新（OTA）补丁、安装上报与版本扫描说明，含 cURL、Java、Kotlin、Flutter、React Native、Node.js、Python、Go 与 C# 示例"
       />
       <DocsEmbedded />
     </div>

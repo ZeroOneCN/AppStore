@@ -151,6 +151,33 @@ export async function GET(request: Request): Promise<Response> {
             },
           },
         },
+        PatchInfo: {
+          type: "object",
+          description: "增量补丁信息；available=false 时客户端应回退全量下载",
+          properties: {
+            available: { type: "boolean" },
+            fromVersionCode: { type: "integer" },
+            targetVersionCode: { type: "integer" },
+            size: { type: "integer", description: "补丁字节数" },
+            sha256: { type: "string", description: "补丁 SHA-256" },
+            sourceSha256: { type: "string", description: "源安装包 SHA-256" },
+            targetSha256: { type: "string", description: "目标安装包 SHA-256" },
+            url: { type: "string", description: "带签名的补丁下载地址，30 分钟有效" },
+            path: { type: "string" },
+            expiresAt: { type: "integer" },
+            reason: {
+              type: ["string", "null"],
+              enum: [
+                "NO_SOURCE",
+                "SOURCE_FILE_MISSING",
+                "TARGET_FILE_MISSING",
+                "PATCH_TOO_LARGE",
+                null,
+              ],
+              description: "不可用原因，available=true 时为 null",
+            },
+          },
+        },
         Health: {
           type: "object",
           properties: {
@@ -247,12 +274,68 @@ export async function GET(request: Request): Promise<Response> {
           },
         },
       },
+      "/api/public/releases/{id}/patch": {
+        get: {
+          tags: ["update"],
+          summary: "查询增量补丁信息（OTA）",
+          description:
+            "按目标版本与来源版本生成或复用补丁，返回补丁大小、SHA-256 与签名下载地址。首次请求会即时构建（耗时与安装包体积相关），之后命中缓存。返回 available=false 时应直接走全量下载：NO_SOURCE 表示没有可用的来源版本，SOURCE_FILE_MISSING / TARGET_FILE_MISSING 表示安装包文件缺失，PATCH_TOO_LARGE 表示补丁不划算。",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+              description: "目标版本 ID，取自更新检查结果的 latest.id",
+            },
+            {
+              name: "from",
+              in: "query",
+              required: true,
+              schema: { type: "integer" },
+              description: "本机已安装的 versionCode",
+            },
+          ],
+          responses: {
+            "200": {
+              description: "补丁信息",
+              content: {
+                "application/json": { schema: { $ref: "#/components/schemas/PatchInfo" } },
+              },
+            },
+            "400": {
+              description: "缺少有效的来源版本号",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+            },
+          },
+        },
+      },
+      "/api/patch/{id}": {
+        get: {
+          tags: ["update"],
+          summary: "下载增量补丁（支持 Range 断点续传）",
+          description:
+            "补丁二进制流，格式为 ASPT1：魔数 5 字节 + 旧包大小 u64 + 新包大小 u64 + 记录序列（0x01 COPY 旧偏移 u64 + 长度 u32；0x02 INSERT 长度 u32 + 内容）。签名绑定版本与来源版本，30 分钟有效。",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "from", in: "query", required: true, schema: { type: "integer" } },
+            { name: "exp", in: "query", required: true, schema: { type: "integer" } },
+            { name: "sig", in: "query", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": { description: "补丁文件流" },
+            "206": { description: "断点续传片段" },
+            "404": { description: "补丁文件不存在，请重新全量下载" },
+            "410": { description: "签名已过期" },
+          },
+        },
+      },
       "/api/update/check": {
         get: {
           tags: ["update"],
           summary: "按包名与版本号检查更新",
           description:
-            "公开接口，供应用内置检查更新；返回最新的已发布版本（私有应用不进入前台列表但仍可更新）。单 IP 每分钟最多 120 次，超出返回 429。downloadUrl 为 10 分钟有效的签名直链。",
+            "公开接口，供应用内置检查更新；返回最新的已发布版本（私有应用不进入前台列表但仍可更新）。latest.id 可用于查询增量补丁（GET /api/public/releases/{id}/patch?from=当前版本号）。单 IP 每分钟最多 120 次，超出返回 429。downloadUrl 为 30 分钟有效的签名直链。",
           parameters: [
             { name: "packageName", in: "query", required: true, schema: { type: "string" } },
             { name: "versionCode", in: "query", required: true, schema: { type: "integer" } },
@@ -271,6 +354,7 @@ export async function GET(request: Request): Promise<Response> {
                       latest: {
                         type: ["object", "null"],
                         properties: {
+                          id: { type: "string", description: "版本 ID，用于查询增量补丁" },
                           versionName: { type: "string" },
                           versionCode: { type: "integer" },
                           changelog: { type: "string" },

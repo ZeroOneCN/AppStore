@@ -67,6 +67,8 @@ export interface UpdateCheckResult {
   forceUpdate: boolean;
   reason: "NOT_FOUND" | null;
   latest: {
+    /** 版本 ID，用于换取增量补丁与下载短链 */
+    id: string;
     versionName: string;
     versionCode: number;
     changelog: string;
@@ -473,6 +475,7 @@ export async function evaluateUpdate(
     forceUpdate,
     reason: null,
     latest: {
+      id: latest.id,
       versionName: latest.versionName,
       versionCode: latest.versionCode,
       changelog: latest.changelog,
