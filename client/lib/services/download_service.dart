@@ -165,7 +165,8 @@ class DownloadService {
       // 服务端忽略了 Range，需要从头写入
       received = 0;
       if (total <= 0) total = contentLength;
-    } else if (status == 206 && total <= 0) {
+    } else if (status == 206 && total <= 0 && contentLength > 0) {
+      // 仅在拿到明确剩余长度时才用它推算总量，避免「总量 = 已下载」的错乱
       total = rangeTotal ?? existing + contentLength;
     }
 

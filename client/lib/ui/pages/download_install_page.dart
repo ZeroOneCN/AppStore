@@ -138,8 +138,12 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
           if (!mounted) return;
           setState(() {
             _incremental = false;
+            // 任一来源给出的总量小于已下载时，回退到版本信息里的完整大小
+            final nextTotal = total > 0 ? total : release.fileSize;
             _received = received;
-            _total = total > 0 ? total : release.fileSize;
+            _total = nextTotal > 0 && received > nextTotal && release.fileSize > nextTotal
+                ? release.fileSize
+                : nextTotal;
           });
         },
       );
