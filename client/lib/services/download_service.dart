@@ -20,6 +20,17 @@ class DownloadService {
   /// 默认尝试次数：首次下载加两次自动续传。
   static const int _maxAttempts = 3;
 
+  /// 规范化文件标识，仅保留文件名安全字符。
+  static String sanitizeKey(String key) => key.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+
+  /// 确保应用私有下载目录存在并返回。
+  Future<Directory> ensureDownloadsDir() async {
+    final supportDir = await getApplicationSupportDirectory();
+    final dir = Directory('${supportDir.path}/downloads');
+    await dir.create(recursive: true);
+    return dir;
+  }
+
   /// 下载安装包到应用私有目录。
   ///
   /// - 已存在部分文件时使用 `Range` 续传，服务端不支持时自动从头下载；
@@ -39,12 +50,8 @@ class DownloadService {
     CancelToken? cancelToken,
     Future<String> Function()? refreshUrl,
   }) async {
-    final supportDir = await getApplicationSupportDirectory();
-    final dir = Directory('${supportDir.path}/downloads');
-    await dir.create(recursive: true);
-
-    final safeKey = fileKey.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final file = File('${dir.path}/$safeKey.apk');
+    final dir = await ensureDownloadsDir();
+    final file = File('${dir.path}/${sanitizeKey(fileKey)}.apk');
 
     final existing = await file.exists() ? await file.length() : 0;
     // 已完整下载过的文件直接校验，避免重复流量

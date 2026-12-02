@@ -73,5 +73,14 @@ export const LOGIN_RATE_LIMIT = { maxFailures: 5, windowMs: 5 * 60 * 1000 };
 /** 更新检查接口限流：单 IP 每分钟最多请求次数 */
 export const UPDATE_CHECK_RATE_LIMIT = { maxRequests: 120, windowMs: 60 * 1000 };
 
+/** 增量更新：差分分块大小（字节），与客户端应用的补丁格式保持一致 */
+export const PATCH_BLOCK_SIZE = 4096;
+
+/** 增量更新：补丁体积超过新包该比例时视为不划算，直接走全量下载 */
+export const PATCH_MIN_SAVING_RATIO = 0.9;
+
+/** 增量更新：单条 INSERT 记录的最大长度，避免单条记录过大 */
+export const PATCH_MAX_INSERT_BYTES = 256 * 1024;
+
 /** 详情页返回的历史版本条数上限 */
 export const MAX_RELEASES_IN_DETAIL = 20;

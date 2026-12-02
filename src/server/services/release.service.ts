@@ -2,6 +2,7 @@ import type { App, Release } from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../infra/errors";
 import { signDownloadPath } from "./signing.service";
+import { removePatchesForVersion } from "./patch.service";
 import { removeStoredFile, storedFileExists } from "./storage.service";
 import { isApkSection, listApkSectionKeys } from "./section.service";
 
@@ -281,6 +282,8 @@ export async function deleteRelease(id: string): Promise<{ appId: string; versio
   }
 
   await prisma.release.delete({ where: { id } });
+  // 版本删除后清掉以它为目标的增量补丁缓存，避免占用磁盘
+  await removePatchesForVersion(release.appId, release.versionCode).catch(() => undefined);
   return { appId: release.appId, versionName: release.versionName };
 }
 

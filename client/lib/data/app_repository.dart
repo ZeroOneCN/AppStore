@@ -80,6 +80,20 @@ class AppRepository {
         .toList(growable: false);
   }
 
+  /// 查询从指定旧版本到目标版本的增量补丁信息。
+  ///
+  /// 服务端未生成补丁或补丁不划算时返回 `available = false`，调用方应回退全量下载。
+  Future<PatchInfo> patchInfo(String releaseId, int fromVersionCode) async {
+    final data = await ApiClient.instance.getJson(
+      '/api/public/releases/$releaseId/patch',
+      query: {'from': '$fromVersionCode'},
+    );
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('补丁信息返回格式异常');
+    }
+    return PatchInfo.fromJson(data);
+  }
+
   /// 获取某个版本的签名下载地址。
   ///
   /// 返回的地址可能是服务端的绝对地址，下载前需经 AppConfig.resolve 重写主机。

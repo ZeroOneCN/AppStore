@@ -1,13 +1,17 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/formatters.dart';
+import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../services/analytics_service.dart';
 import '../../services/download_service.dart';
 import '../../services/install_service.dart';
 import '../../services/local_install_registry.dart';
+import '../../services/patch_service.dart';
 
 /// 下载并安装页面：展示进度、校验结果与未知来源授权引导。
 class DownloadInstallPage extends StatefulWidget {
@@ -57,6 +61,9 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
   bool _installing = false;
   ReleaseInfo? _release;
 
+  /// 本次是否走增量补丁构建（界面文案与进度含义随之变化）。
+  bool _incremental = false;
+
   @override
   void initState() {
     super.initState();
@@ -78,6 +85,7 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
       _received = 0;
       _total = 0;
       _error = null;
+      _incremental = false;
     });
 
     try {
@@ -86,6 +94,15 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
       if (!mounted) return;
       if (release.downloadUrl.isEmpty) {
         throw const ApiException('该版本暂无下载地址');
+      }
+
+      // 已安装旧版本且本地留存旧安装包时，先尝试差异补丁，失败回退全量下载
+      final patched = await _tryApplyPatch(release, token);
+      if (!mounted || token.isCancelled) return;
+      if (patched != null) {
+        _filePath = patched.path;
+        await _install();
+        return;
       }
 
       final file = await DownloadService.instance.download(
@@ -99,6 +116,7 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
         onProgress: (received, total) {
           if (!mounted) return;
           setState(() {
+            _incremental = false;
             _received = received;
             _total = total > 0 ? total : release.fileSize;
           });
@@ -120,6 +138,55 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
         _phase = _Phase.error;
         _error = error.toString().replaceFirst('Exception: ', '');
       });
+    }
+  }
+
+  /// 已安装旧版本时尝试用增量补丁重建目标安装包。
+  ///
+  /// 返回重建并校验通过的文件；未安装、未命中补丁或任一环节异常时返回 `null`，
+  /// 由调用方回退到全量下载。
+  Future<File?> _tryApplyPatch(ReleaseInfo release, CancelToken token) async {
+    final packageName = widget.packageName;
+    if (packageName == null || packageName.isEmpty) return null;
+
+    try {
+      final installed = await InstallService.instance.installedVersionCodes([packageName]);
+      final installedCode = installed[packageName];
+      if (installedCode == null || installedCode >= release.versionCode) return null;
+
+      final patched = await PatchService.instance.tryApplyIncremental(
+        release: release,
+        fileKey: widget.fileKey,
+        installedVersionCode: installedCode,
+        packageName: packageName,
+        slug: widget.slug,
+        loadInfo: () => AppRepository.instance.patchInfo(release.id, installedCode),
+        onPatchStart: (size) {
+          if (!mounted) return;
+          setState(() {
+            _incremental = true;
+            _received = 0;
+            _total = size;
+          });
+        },
+        onProgress: (received, total) {
+          if (!mounted) return;
+          setState(() {
+            _received = received;
+            _total = total > 0 ? total : _total;
+          });
+        },
+        cancelToken: token,
+      );
+
+      if (patched == null && mounted) {
+        setState(() => _incremental = false);
+      }
+      return patched;
+    } catch (_) {
+      // 增量更新任何异常都静默回退，不打断用户安装
+      if (mounted) setState(() => _incremental = false);
+      return null;
     }
   }
 
@@ -225,7 +292,9 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
             : null;
         return [
           Text(
-            '正在下载 ${widget.appName}',
+            _incremental
+                ? '正在增量更新 ${widget.appName}'
+                : '正在下载 ${widget.appName}',
             style: theme.textTheme.titleMedium,
             textAlign: TextAlign.center,
           ),
@@ -239,7 +308,9 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            '支持断点续传，断网或链接过期会自动续传并重新校验 SHA-256',
+            _incremental
+                ? '仅下载差异补丁，与本地旧版本合并后自动校验 SHA-256'
+                : '支持断点续传，断网或链接过期会自动续传并重新校验 SHA-256',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.outline,
             ),

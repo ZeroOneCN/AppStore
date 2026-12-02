@@ -135,7 +135,11 @@ export async function removeStoredFile(storedPath: string): Promise<void> {
  * @returns 无
  */
 export async function removeAppFiles(appId: string): Promise<void> {
-  const targets = [storagePath("apks", appId), storagePath("screenshots", appId)];
+  const targets = [
+    storagePath("apks", appId),
+    storagePath("screenshots", appId),
+    storagePath("patches", appId),
+  ];
   await Promise.all(targets.map((target) => fs.rm(target, { recursive: true, force: true })));
   await fs.rm(storagePath("icons", `${appId}.png`), { force: true });
 }

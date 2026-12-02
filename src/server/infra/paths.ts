@@ -4,7 +4,7 @@ import { getEnv } from "./env";
 import { AppError } from "./errors";
 
 /** 存储根目录下的固定子目录 */
-const SUB_DIRS = ["apks", "icons", "screenshots", "tmp"] as const;
+const SUB_DIRS = ["apks", "icons", "screenshots", "patches", "tmp"] as const;
 
 /**
  * 解析存储根目录的绝对路径。

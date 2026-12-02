@@ -308,6 +308,64 @@ class ReleaseInfo {
   }
 }
 
+/// 增量更新补丁信息。
+class PatchInfo {
+  /// 创建补丁信息。
+  const PatchInfo({
+    required this.available,
+    required this.fromVersionCode,
+    required this.targetVersionCode,
+    required this.size,
+    required this.sha256,
+    required this.sourceSha256,
+    required this.targetSha256,
+    required this.url,
+    this.reason,
+  });
+
+  /// 从接口 JSON 解析补丁信息。
+  factory PatchInfo.fromJson(Map<String, dynamic> json) {
+    return PatchInfo(
+      available: json['available'] as bool? ?? false,
+      fromVersionCode: (json['fromVersionCode'] as num?)?.toInt() ?? 0,
+      targetVersionCode: (json['targetVersionCode'] as num?)?.toInt() ?? 0,
+      size: (json['size'] as num?)?.toInt() ?? 0,
+      sha256: json['sha256'] as String? ?? '',
+      sourceSha256: json['sourceSha256'] as String? ?? '',
+      targetSha256: json['targetSha256'] as String? ?? '',
+      url: json['url'] as String? ?? '',
+      reason: json['reason'] as String?,
+    );
+  }
+
+  /// 服务端是否提供可用补丁。
+  final bool available;
+
+  /// 补丁的源版本号。
+  final int fromVersionCode;
+
+  /// 补丁的目标版本号。
+  final int targetVersionCode;
+
+  /// 补丁字节数。
+  final int size;
+
+  /// 补丁 SHA-256。
+  final String sha256;
+
+  /// 源安装包 SHA-256，用于确认本地旧包与服务端一致。
+  final String sourceSha256;
+
+  /// 目标安装包 SHA-256，用于重建后校验。
+  final String targetSha256;
+
+  /// 签名后的补丁下载地址。
+  final String url;
+
+  /// 不可用原因，仅调试展示。
+  final String? reason;
+}
+
 /// 应用详情。
 class AppDetail {
   /// 创建应用详情。

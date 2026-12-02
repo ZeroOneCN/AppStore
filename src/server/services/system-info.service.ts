@@ -141,6 +141,7 @@ export async function getServerDiagnostics(): Promise<ServerDiagnostics> {
     { key: "apks", label: "安装包" },
     { key: "screenshots", label: "截图" },
     { key: "icons", label: "图标" },
+    { key: "patches", label: "增量补丁" },
     { key: "tmp", label: "临时与暂存" },
   ];
 
