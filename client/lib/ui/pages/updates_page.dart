@@ -5,11 +5,13 @@ import '../../core/app_config.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
+import '../../services/batch_update_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/state_views.dart';
 import 'app_detail_page.dart';
+import 'batch_update_page.dart';
 import 'download_install_page.dart';
 
 /// 更新页：自动检测商店自身与仓库内全部已安装应用的可更新版本。
@@ -135,38 +137,38 @@ class _UpdatesPageState extends State<UpdatesPage>
     );
   }
 
-  /// 依次更新全部可更新项。
+  /// 批量更新：并发下载全部安装包，按就绪顺序自动串行调起安装。
+  ///
+  /// 点击即入队，下载在后台并行进行，安装阶段由系统弹窗逐个确认。
   Future<void> _updateAll() async {
     if (_items.isEmpty || _busy) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('全部更新'),
-        content: Text('将依次下载并安装 ${_items.length} 个更新，安装时需要在系统弹窗中确认。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('开始'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _busy = true);
-    try {
-      for (final item in List<UpdateItem>.from(_items)) {
-        if (!mounted) return;
-        await _updateOne(item);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    final tasks = <BatchUpdateTask>[];
+    for (final item in _items) {
+      final release = item.latest;
+      if (release == null) continue;
+      tasks.add(
+        BatchUpdateTask(
+          appName: item.appName,
+          packageName: item.packageName,
+          installedVersionCode: item.installedVersionCode,
+          release: release,
+          slug: item.slug,
+          iconUrl: item.iconUrl,
+          isSelf: item.isSelf,
+        ),
+      );
     }
+    if (tasks.isEmpty) return;
+
+    BatchUpdateService.instance.start(tasks);
+    setState(() => _busy = true);
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(builder: (_) => const BatchUpdatePage()),
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await _load();
   }
 
   @override
@@ -235,7 +237,7 @@ class _UpdatesPageState extends State<UpdatesPage>
                     child: FilledButton.icon(
                       onPressed: _busy ? null : _updateAll,
                       icon: const Icon(Icons.system_update_alt_rounded),
-                      label: Text(_busy ? '正在更新…' : '全部更新'),
+                      label: Text(_busy ? '批量更新中…' : '全部更新'),
                     ),
                   ),
                 ],
