@@ -277,22 +277,6 @@ class _AppDetailPageState extends State<AppDetailPage> {
                           : null,
                     ),
                   ),
-                  if (item.sha256.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    Text(
-                      'SHA-256',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.outline,
-                      ),
-                    ),
-                    SelectableText(
-                      item.sha256,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontFamily: 'monospace',
-                        color: theme.colorScheme.outline,
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
@@ -646,29 +630,13 @@ class _AppDetailPageState extends State<AppDetailPage> {
                               label: Text(isInstalled ? '打开' : '下载并安装'),
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Text(
-                            isInstalled
-                                ? '已安装在本机，点击直接打开'
-                                : release.minSdk != null
-                                ? '最低 Android API ${release.minSdk} · 安装前会校验 SHA-256'
-                                : '安装前会校验 SHA-256，下载中断可自动续传',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.outline,
-                            ),
-                          ),
-                          if (release.sha256.isNotEmpty) ...[
-                            const SizedBox(height: 8),
+                          if (!isInstalled) ...[
+                            const SizedBox(height: 10),
                             Text(
-                              'SHA-256',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
-                            SelectableText(
-                              release.sha256,
+                              release.minSdk != null
+                                  ? '最低 Android API ${release.minSdk} · 安装前会校验 SHA-256'
+                                  : '安装前会校验 SHA-256，下载中断可自动续传',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                fontFamily: 'monospace',
                                 color: theme.colorScheme.outline,
                               ),
                             ),

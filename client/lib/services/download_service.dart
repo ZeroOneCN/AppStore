@@ -31,6 +31,16 @@ class DownloadService {
     return dir;
   }
 
+  /// 读取本地已下载的字节数，用于界面在续传前展示真实进度。
+  ///
+  /// 无半成品文件时返回 0。
+  Future<int> cachedBytes(String fileKey) async {
+    final dir = await ensureDownloadsDir();
+    final file = File('${dir.path}/${sanitizeKey(fileKey)}.apk');
+    if (!await file.exists()) return 0;
+    return file.length();
+  }
+
   /// 下载安装包到应用私有目录。
   ///
   /// - 已存在部分文件时使用 `Range` 续传，服务端不支持时自动从头下载；
@@ -147,14 +157,16 @@ class DownloadService {
 
     final contentLength =
         int.tryParse(response.headers.value(Headers.contentLengthHeader) ?? '') ?? 0;
+    // 以版本信息里的完整包大小为准，避免续传时把「已下载 + 剩余」算成总量而出现超过 100%
+    final rangeTotal = _totalFromContentRange(response.headers.value('content-range'));
     var received = existing;
-    var total = contentLength;
+    var total = expectedSize > 0 ? expectedSize : (rangeTotal ?? contentLength);
     if (status == 200) {
       // 服务端忽略了 Range，需要从头写入
       received = 0;
-      total = contentLength;
-    } else if (status == 206) {
-      total = existing + contentLength;
+      if (total <= 0) total = contentLength;
+    } else if (status == 206 && total <= 0) {
+      total = rangeTotal ?? existing + contentLength;
     }
 
     final append = status == 206 && existing > 0;
@@ -163,7 +175,8 @@ class DownloadService {
       await for (final chunk in body.stream) {
         raf.writeFromSync(chunk);
         received += chunk.length;
-        onProgress(received, total > 0 ? total : expectedSize);
+        final reported = total > 0 && received > total ? total : received;
+        onProgress(reported, total > 0 ? total : expectedSize);
       }
     } finally {
       await raf.close();
@@ -180,6 +193,17 @@ class DownloadService {
     }
 
     return file;
+  }
+
+  /// 从 `Content-Range: bytes 0-99/100` 解析文件总字节数。
+  ///
+  /// 头部缺失或格式异常时返回 null。
+  int? _totalFromContentRange(String? header) {
+    if (header == null || header.isEmpty) return null;
+    final match = RegExp(r'/(\d+)\s*$').firstMatch(header);
+    if (match == null) return null;
+    final total = int.tryParse(match.group(1) ?? '');
+    return total != null && total > 0 ? total : null;
   }
 
   /// 计算文件 SHA-256 并与期望值比较，期望值为空时视为通过。

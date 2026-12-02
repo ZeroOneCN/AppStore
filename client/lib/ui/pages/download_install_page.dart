@@ -64,6 +64,12 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
   /// 本次是否走增量补丁构建（界面文案与进度含义随之变化）。
   bool _incremental = false;
 
+  /// 本地已存在的半成品字节数，用于续传时展示真实起点。
+  int _cachedBytes = 0;
+
+  /// 本次下载是否从断点继续。
+  bool _resumed = false;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +92,8 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
       _total = 0;
       _error = null;
       _incremental = false;
+      _cachedBytes = 0;
+      _resumed = false;
     });
 
     try {
@@ -96,6 +104,18 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
         throw const ApiException('该版本暂无下载地址');
       }
 
+      // 续传前先读取本地半成品大小，让界面一开始就显示真实进度而不是 0
+      final cached = await DownloadService.instance.cachedBytes(widget.fileKey);
+      if (!mounted) return;
+      if (cached > 0 && (release.fileSize <= 0 || cached < release.fileSize)) {
+        _cachedBytes = cached;
+        setState(() {
+          _resumed = true;
+          _received = cached;
+          _total = release.fileSize > 0 ? release.fileSize : cached;
+        });
+      }
+
       // 已安装旧版本且本地留存旧安装包时，先尝试差异补丁，失败回退全量下载
       final patched = await _tryApplyPatch(release, token);
       if (!mounted || token.isCancelled) return;
@@ -104,6 +124,7 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
         await _install();
         return;
       }
+      _restoreResumeState(release);
 
       final file = await DownloadService.instance.download(
         url: release.downloadUrl,
@@ -141,6 +162,28 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
     }
   }
 
+  /// 增量更新未命中时恢复断点续传的进度展示。
+  ///
+  /// 补丁流程会把进度切到补丁体积，回退全量下载时需要还原为「已下载 / 完整大小」。
+  void _restoreResumeState(ReleaseInfo release) {
+    if (!mounted) return;
+    if (_cachedBytes <= 0) {
+      // 没有半成品时清掉补丁阶段留下的进度，交给全量下载重新上报
+      setState(() {
+        _resumed = false;
+        _received = 0;
+        _total = 0;
+      });
+      return;
+    }
+    setState(() {
+      _resumed = true;
+      _incremental = false;
+      _received = _cachedBytes;
+      _total = release.fileSize > 0 ? release.fileSize : _cachedBytes;
+    });
+  }
+
   /// 已安装旧版本时尝试用增量补丁重建目标安装包。
   ///
   /// 返回重建并校验通过的文件；未安装、未命中补丁或任一环节异常时返回 `null`，
@@ -165,6 +208,7 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
           if (!mounted) return;
           setState(() {
             _incremental = true;
+            _resumed = false;
             _received = 0;
             _total = size;
           });
@@ -287,13 +331,17 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
 
     switch (_phase) {
       case _Phase.downloading:
+        // 展示层再夹一次，避免续传边界上出现「已下载大于总大小」的观感
+        final shownReceived = _total > 0 && _received > _total ? _total : _received;
         final fraction = _total > 0
-            ? (_received / _total).clamp(0.0, 1.0)
+            ? (shownReceived / _total).clamp(0.0, 1.0)
             : null;
         return [
           Text(
             _incremental
                 ? '正在增量更新 ${widget.appName}'
+                : _resumed
+                ? '正在继续下载 ${widget.appName}'
                 : '正在下载 ${widget.appName}',
             style: theme.textTheme.titleMedium,
             textAlign: TextAlign.center,
@@ -302,10 +350,20 @@ class _DownloadInstallPageState extends State<DownloadInstallPage> {
           LinearProgressIndicator(value: fraction),
           const SizedBox(height: 10),
           Text(
-            '${formatPercent(_received, _total)} · ${formatBytes(_received)} / ${formatBytes(_total)}',
+            '${formatPercent(shownReceived, _total)} · ${formatBytes(shownReceived)} / ${formatBytes(_total)}',
             style: theme.textTheme.bodyMedium,
             textAlign: TextAlign.center,
           ),
+          if (_resumed && !_incremental) ...[
+            const SizedBox(height: 6),
+            Text(
+              '已从 ${formatBytes(_cachedBytes)} 处断点续传，进度按完整安装包计算',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
             _incremental

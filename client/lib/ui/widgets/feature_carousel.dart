@@ -92,10 +92,14 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
   Widget build(BuildContext context) {
     if (widget.apps.isEmpty) return const SizedBox.shrink();
 
+    // 卡片高度跟随系统字体缩放增长，避免标题换行后被固定高度裁切
+    final factor = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
+    final cardHeight = 186 + (factor - 1.0) * 80;
+
     return Column(
       children: [
         SizedBox(
-          height: 186,
+          height: cardHeight,
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.apps.length,
@@ -171,6 +175,10 @@ class _FeatureCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    // 卡片内部文字缩放上限，避免超大字体的机型把标题挤成省略号
+    final scaler = TextScaler.linear(
+      MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
+    );
     final version = app.currentVersion;
     final meta = <String>[
       if (app.category.isNotEmpty) app.category,
@@ -234,8 +242,9 @@ class _FeatureCard extends StatelessWidget {
                           const SizedBox(height: 9),
                           Text(
                             app.name,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
+                            textScaler: scaler,
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontSize: 25,
                               fontWeight: FontWeight.w600,
@@ -249,6 +258,7 @@ class _FeatureCard extends StatelessWidget {
                             app.summary.isEmpty ? '自建应用仓库精选作品' : app.summary,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            textScaler: scaler,
                             style: TextStyle(
                               fontSize: 13,
                               height: 1.4,
