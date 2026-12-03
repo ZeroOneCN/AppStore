@@ -166,6 +166,7 @@
 | B113 | 打磨两处：① 绽放环被 `Stack` 的父约束压成椭圆/矩形——`_Ring` 改用 `OverflowBox` 放宽到目标直径再绘制，点击瞬间始终是正圆；② 更新页版本行由 `已装版本号 → 新版名` 改为 `v版本名（版本号）`，同时显示 versionName 与 versionCode，强制更新后缀保留；版本升至 1.5.2(37) | 已完成 |
 | B114 | 修复滚动时导航露出矩形伪影：Impeller 在滚动中重采样 backdrop 时会跳过 `ClipRRect` 的圆角裁剪，`ImageFilter.shader` 于是在圆角外输出不透明矩形。shader 改为按 SDF 生成 alpha 遮罩（`mask = 1 - smoothstep(-1, 1, d)`）并输出预乘色，圆角外彻底透明，即使宿主忘记裁剪也不会露底；版本升至 1.5.3(38) | 已完成 |
 | B115 | 彻底消除冷启动瞬间的矩形：① `LiquidGlassShader` 暴露 `ready` 通知，`GlassSurface` 在就绪前**不挂 backdrop**、改铺接近不透明的填充（浅色 78% / 深色 75%），就绪后自动过渡到玻璃，杜绝"无遮挡的裸模糊"那一帧；② 折射滤镜按尺寸/圆角做缓存，避免每帧新建 `ImageFilter` 触发 backdrop 图层重建；③ `main()` 改为 await 预加载（400ms 超时），首帧即完整滤镜；版本升至 1.5.4(39) | 已完成 |
+| B116 | 修复两处矩形高亮：① 导航项由 `InkWell` 改为 `GestureDetector`，切换时不再出现 Material 的直角按压阴影，只保留绽放与颜色过渡；② `AppTile` 关闭 `overlayColor/highlightColor/splashColor`，长按应用行不再有越出圆角的矩形灰块；③ 领奖台卡与分类卡的 `Material` 补 `clipBehavior: Clip.antiAlias`，高亮裁剪进圆角；版本升至 1.5.5(40) | 已完成 |
 
 ## 四、约定
 

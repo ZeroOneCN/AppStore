@@ -69,6 +69,10 @@ class _AppTileState extends State<AppTile> {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => openAppDetail(context, app),
+      // 行本身无底色，全局 Material 的矩形高亮会越过圆角，直接关闭按压着色
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(

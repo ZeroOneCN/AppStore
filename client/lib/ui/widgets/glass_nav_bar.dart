@@ -597,9 +597,11 @@ class _NavItemState extends State<_NavItem>
       button: true,
       selected: widget.selected,
       label: widget.item.label,
-      child: InkWell(
+      // 用 GestureDetector 而不是 InkWell：导航是玻璃层，Material 的矩形
+      // 按压高亮会在切换时露出直角阴影，这里只保留绽放与颜色过渡
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: _handleTap,
-        borderRadius: BorderRadius.circular(23),
         child: Center(
           child: AnimatedBuilder(
             animation: _bloom,
