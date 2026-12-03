@@ -20,10 +20,20 @@ class InstalledAppsService {
   /// 累积登记过的仓库包名，避免子页面用局部列表覆盖全局状态。
   final Set<String> _candidates = <String>{};
 
+  /// 已安装包名到本机版本号的映射，用于判断「安装 / 更新 / 打开」。
+  final ValueNotifier<Map<String, int>> versions =
+      ValueNotifier<Map<String, int>>(<String, int>{});
+
   /// 判断包名是否已安装；包名为空时返回 false。
   bool isInstalled(String? packageName) {
     if (packageName == null || packageName.isEmpty) return false;
     return packages.value.contains(packageName);
+  }
+
+  /// 读取本机已安装版本号，未安装或系统未返回版本时为空。
+  int? versionCodeOf(String? packageName) {
+    if (packageName == null || packageName.isEmpty) return null;
+    return versions.value[packageName];
   }
 
   /// 按仓库应用包名批量刷新安装状态。
@@ -75,6 +85,7 @@ class InstalledAppsService {
     if (!installed.containsKey(packageName)) return;
     final next = Set<String>.from(packages.value)..add(packageName);
     packages.value = next;
+    versions.value = {...versions.value, ...installed};
   }
 
   /// 打开已安装应用；没有启动入口时返回 false，由调用方回退到详情页。
@@ -85,6 +96,7 @@ class InstalledAppsService {
   Future<void> _refreshAll() async {
     final installed = await _query(_candidates.toList());
     packages.value = installed.keys.toSet();
+    versions.value = installed;
   }
 
   /// 查询指定包名的已安装版本号，异常时返回空映射。

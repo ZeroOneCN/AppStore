@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_sort.dart';
+import '../../core/design.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../services/installed_apps_service.dart';
 import '../widgets/app_tile.dart';
-import '../widgets/section_header.dart';
+import '../widgets/no_glow_scroll.dart';
+import '../widgets/page_title.dart';
+import '../widgets/section_head.dart';
+import '../widgets/segmented.dart';
 import '../widgets/state_views.dart';
 import '../widgets/store_dropdown.dart';
 
-/// 分类页：按分区与应用分类两个维度浏览全部作品。
+/// 分类页：分段切换分区，两列分类卡浏览分类，下方直接铺全部应用行。
 class CategoryPage extends StatefulWidget {
   /// 创建分类页。
   const CategoryPage({super.key});
@@ -26,25 +30,33 @@ class _CategoryPageState extends State<CategoryPage> {
     AppSection(key: 'WEB', name: '网页作品', mode: 'WEB'),
   ];
 
-  /// 分类宫格配色，按索引循环取用。
-  static const List<Color> _categoryColors = [
-    Color(0xFF1E51EE),
-    Color(0xFF0F766E),
-    Color(0xFFB45309),
-    Color(0xFF7C3AED),
-    Color(0xFFBE123C),
-    Color(0xFF0369A1),
+  /// 分类色点底色，按索引循环取用，统一 16% 透明度。
+  static const List<Color> _dotColors = [
+    Color(0xFF0066CC),
+    Color(0xFF30B158),
+    Color(0xFFFF9500),
+    Color(0xFF8E5CF7),
+    Color(0xFFE5484D),
+    Color(0xFF6B7684),
   ];
 
+  final PageController _pageController = PageController();
   List<AppSummary> _apps = const [];
   List<AppSection> _sections = _fallbackSections;
   bool _loading = true;
   String? _error;
+  String? _sectionKey;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   /// 拉取应用与分区数据。
@@ -63,11 +75,19 @@ class _CategoryPageState extends State<CategoryPage> {
         // 分区接口失败时沿用兜底分区
       }
       if (!mounted) return;
+      // 分区被后台删除后回到「全部」，避免停留在不存在的页
+      final missing =
+          _sectionKey != null &&
+          !(sections ?? _sections).any((item) => item.key == _sectionKey);
       setState(() {
         _apps = apps;
         if (sections != null) _sections = sections;
         _loading = false;
+        if (missing) _sectionKey = null;
       });
+      if (missing && _pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
       InstalledAppsService.instance.refreshFrom(
         apps.map((app) => app.packageName),
       );
@@ -86,19 +106,26 @@ class _CategoryPageState extends State<CategoryPage> {
     }
   }
 
-  /// 统计各分区的应用数量。
-  int _countOfSection(String key) =>
-      _apps.where((app) => app.section.key == key).length;
-
-  /// 按名称聚合分类及其应用数量，名称保持字典序。
-  Map<String, int> get _categoryCounts {
-    final counts = <String, int>{};
-    for (final app in _apps) {
-      if (app.category.isEmpty) continue;
-      counts[app.category] = (counts[app.category] ?? 0) + 1;
+  /// 当前分段下标。
+  int get _segmentIndex {
+    if (_sectionKey == null) return 0;
+    for (var i = 0; i < _sections.length; i++) {
+      if (_sections[i].key == _sectionKey) return i + 1;
     }
-    final keys = counts.keys.toList()..sort();
-    return {for (final key in keys) key: counts[key]!};
+    return 0;
+  }
+
+  /// 点分段切换分区：高亮即时更新，内容页平滑横移。
+  void _selectSegment(int index) {
+    if (index == _segmentIndex) return;
+    setState(
+      () => _sectionKey = index == 0 ? null : _sections[index - 1].key,
+    );
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   /// 打开指定分区或分类的应用列表。
@@ -121,17 +148,32 @@ class _CategoryPageState extends State<CategoryPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('分类'),
-        actions: [
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: '刷新',
-          ),
-        ],
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(pageInset, 6, pageInset, 0),
+              child: Column(
+                children: [
+                  const PageTitle(text: '分类'),
+                  const SizedBox(height: 14),
+                  StoreSegmented(
+                    labels: [
+                      '全部',
+                      for (final section in _sections) section.name,
+                    ],
+                    index: _segmentIndex,
+                    onChanged: _selectSegment,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Expanded(child: _buildBody()),
+          ],
+        ),
       ),
-      body: _buildBody(),
     );
   }
 
@@ -151,172 +193,99 @@ class _CategoryPageState extends State<CategoryPage> {
       );
     }
 
-    final counts = _categoryCounts;
+    return NoGlowScroll(
+      child: PageView.builder(
+        physics: const PageScrollPhysics().applyTo(const ClampingScrollPhysics()),
+        controller: _pageController,
+        itemCount: _sections.length + 1,
+        onPageChanged: (index) => setState(
+          () => _sectionKey = index == 0 ? null : _sections[index - 1].key,
+        ),
+        itemBuilder: (context, index) => _buildSectionPage(index),
+      ),
+    );
+  }
+
+  /// 单页：分类卡网格 + 该分区全部应用行。
+  Widget _buildSectionPage(int index) {
+    final sectionKey = index == 0 ? null : _sections[index - 1].key;
+    final scoped = sectionKey == null
+        ? _apps
+        : _apps.where((app) => app.section.key == sectionKey).toList();
+
+    final counts = <String, int>{};
+    for (final app in scoped) {
+      if (app.category.isEmpty) continue;
+      counts[app.category] = (counts[app.category] ?? 0) + 1;
+    }
+    final keys = counts.keys.toList()..sort();
+    final apps = sortApps(scoped, 'recent');
+
+    if (scoped.isEmpty) {
+      return const EmptyView(
+        title: '该分区暂无应用',
+        subtitle: '换个分区看看，或等待新作品上架',
+        icon: Icons.inbox_outlined,
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: EdgeInsets.fromLTRB(
+          pageInset,
+          2,
+          pageInset,
+          bottomNavInset(context),
+        ),
         children: [
-          SectionHeader(
-            title: '应用分区',
-            subtitle: '按后台维护的分发方式浏览',
-          ),
-          for (final section in _sections) ...[
-            _SectionEntry(
-              section: section,
-              count: _countOfSection(section.key),
-              onTap: () => _openList(
-                title: section.name,
-                sectionKey: section.key,
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          const SizedBox(height: 12),
-          SectionHeader(
-            title: '全部分类',
-            subtitle: counts.isEmpty
-                ? '尚未设置分类'
-                : '共 ${counts.length} 个分类',
-          ),
-          if (counts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                '应用暂未设置分类，可先通过上方分区浏览。',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.outline,
-                ),
+          if (keys.isEmpty)
+            Text(
+              '该范围下的应用暂未设置分类，可直接浏览下方全部应用。',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: Theme.of(context).colorScheme.outline,
               ),
             )
           else
-            GridView.count(
-              crossAxisCount: 4,
+            GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
-              childAspectRatio: 0.78,
-              children: [
-                for (var i = 0; i < counts.length; i++)
-                  _CategoryEntry(
-                    name: counts.keys.elementAt(i),
-                    count: counts.values.elementAt(i),
-                    color: _categoryColors[i % _categoryColors.length],
-                    onTap: () => _openList(
-                      title: counts.keys.elementAt(i),
-                      category: counts.keys.elementAt(i),
-                    ),
-                  ),
-              ],
-            ),
-          const SizedBox(height: 16),
-          Center(
-            child: Text(
-              '分类由应用资料中的分类字段自动汇总',
-              style: TextStyle(
-                fontSize: 11,
-                color: Theme.of(context).colorScheme.outline,
+              itemCount: keys.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 9,
+                mainAxisSpacing: 9,
+                mainAxisExtent: 62,
               ),
+              itemBuilder: (context, i) {
+                final name = keys[i];
+                return _CategoryCard(
+                  name: name,
+                  count: counts[name]!,
+                  color: _dotColors[i % _dotColors.length],
+                  onTap: () => _openList(title: name, category: name),
+                );
+              },
             ),
-          ),
+          const SizedBox(height: 18),
+          SectionHead(title: '全部应用', trailing: '按最近更新'),
+          const SizedBox(height: 12),
+          for (var i = 0; i < apps.length; i++) ...[
+            AppTile(app: apps[i]),
+            if (i != apps.length - 1) const SizedBox(height: 12),
+          ],
         ],
       ),
     );
   }
 }
 
-/// 分区条目：图标、名称、应用数量与进入箭头。
-class _SectionEntry extends StatelessWidget {
-  const _SectionEntry({
-    required this.section,
-    required this.count,
-    required this.onTap,
-  });
-
-  final AppSection section;
-  final int count;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.4),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  section.isWeb
-                      ? Icons.public_rounded
-                      : Icons.android_rounded,
-                  size: 21,
-                  color: scheme.primary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      section.name,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      section.isWeb ? '网页作品 · $count 件' : '安装包应用 · $count 款',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        color: scheme.outline,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: scheme.outline,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 分类宫格项：浅色圆形图标 + 分类名 + 数量。
-class _CategoryEntry extends StatelessWidget {
-  const _CategoryEntry({
+/// 分类卡：纸面底 + 发丝线，20 色点、名称与数量。
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({
     required this.name,
     required this.count,
     required this.color,
@@ -330,51 +299,67 @@ class _CategoryEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 50,
-              height: 50,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                name.substring(0, 1),
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: color,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.1,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        '$count 个应用',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 10.5, color: scheme.outline),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 16,
+                  color: scheme.outlineVariant,
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            Text(
-              '$count 款',
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10,
-                color: theme.colorScheme.outline,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -454,16 +439,16 @@ class _CategoryAppsPageState extends State<CategoryAppsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: _buildBody(theme),
+      body: _buildBody(),
     );
   }
 
   /// 按加载状态构建主体。
-  Widget _buildBody(ThemeData theme) {
+  Widget _buildBody() {
+    final theme = Theme.of(context);
+
     if (_loading && _apps.isEmpty) {
       return const LoadingView(message: '正在加载应用…');
     }
@@ -482,13 +467,18 @@ class _CategoryAppsPageState extends State<CategoryAppsPage> {
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: EdgeInsets.fromLTRB(
+          pageInset,
+          8,
+          pageInset,
+          bottomNavInset(context),
+        ),
         children: [
           Row(
             children: [
               Text(
                 '共 ${_apps.length} 款',
-                style: theme.textTheme.labelMedium?.copyWith(
+                style: TextStyle(
                   fontSize: 12,
                   color: theme.colorScheme.outline,
                 ),
@@ -512,7 +502,7 @@ class _CategoryAppsPageState extends State<CategoryAppsPage> {
           const SizedBox(height: 10),
           for (var i = 0; i < _apps.length; i++) ...[
             AppTile(app: _apps[i]),
-            if (i != _apps.length - 1) const SizedBox(height: 8),
+            if (i != _apps.length - 1) const SizedBox(height: 12),
           ],
         ],
       ),

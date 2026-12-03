@@ -74,6 +74,6 @@ void main() {
     await pumpCarousel(tester, 1.0);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('安装'), findsOneWidget);
+    expect(find.text('获取'), findsOneWidget);
   });
 }

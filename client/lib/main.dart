@@ -41,12 +41,14 @@ ThemeData _buildTheme(Brightness brightness) {
     onPrimary: isDark ? const Color(0xFF001428) : Colors.white,
     secondary: isDark ? AppColors.primaryOnDark : AppColors.primary,
     onSurface: isDark ? const Color(0xFFF5F5F7) : AppColors.ink,
-    surface: isDark ? const Color(0xFF1C1C1E) : AppColors.canvas,
+    surface: isDark ? const Color(0xFF1C1C1E) : AppColors.parchment,
     outline: isDark ? const Color(0xFF8E8E93) : AppColors.inkMuted,
     outlineVariant: isDark ? Colors.white24 : AppColors.hairline,
   );
 
-  final surface = isDark ? const Color(0xFF1C1C1E) : AppColors.canvas;
+  // 纸面：卡片、分组、输入框；画布：页面底色。两者在明暗上互为衬底
+  final surface = isDark ? const Color(0xFF1C1C1E) : AppColors.parchment;
+  final canvas = isDark ? const Color(0xFF0B0B0C) : AppColors.canvas;
   final hairline = isDark
       ? Colors.white.withValues(alpha: 0.12)
       : AppColors.hairline;
@@ -55,7 +57,9 @@ ThemeData _buildTheme(Brightness brightness) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: isDark ? Colors.black : AppColors.parchment,
+    // 使用系统自带的中文黑体（Noto Sans CJK / 思源黑体，OFL 1.1 可商用），不内置字体文件
+    fontFamilyFallback: appFontFallback,
+    scaffoldBackgroundColor: canvas,
   );
 
   final textTheme = base.textTheme.apply(
@@ -125,34 +129,6 @@ ThemeData _buildTheme(Brightness brightness) {
                     ? Brightness.light
                     : Brightness.dark,
               ),
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: isDark ? const Color(0xFF0B0B0C) : AppColors.canvas,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      height: 64,
-      indicatorColor: Colors.transparent,
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(
-          size: 23,
-          color: states.contains(WidgetState.selected)
-              ? scheme.primary
-              : scheme.onSurfaceVariant,
-        ),
-      ),
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontSize: 10.5,
-          letterSpacing: -0.02,
-          fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w600
-              : FontWeight.w400,
-          color: states.contains(WidgetState.selected)
-              ? scheme.primary
-              : scheme.onSurfaceVariant,
-        ),
-      ),
     ),
     cardTheme: CardThemeData(
       color: surface,
@@ -224,14 +200,17 @@ ThemeData _buildTheme(Brightness brightness) {
           ? Colors.white.withValues(alpha: 0.08)
           : AppColors.parchment,
       selectedColor: scheme.primary,
-      side: BorderSide.none,
+      // 白画布上的纸面胶囊需要发丝线，否则与页面底几乎没有分界
+      side: BorderSide(
+        color: isDark ? Colors.white.withValues(alpha: 0.12) : AppColors.hairline,
+      ),
       shape: const StadiumBorder(),
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       labelStyle: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: surface,
+      backgroundColor: canvas,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),

@@ -2,19 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
-import '../../core/formatters.dart';
+import '../../core/design.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
 import '../../services/batch_update_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/page_title.dart';
 import '../widgets/state_views.dart';
 import 'app_detail_page.dart';
 import 'batch_update_page.dart';
 import 'download_install_page.dart';
 
-/// 更新页：自动检测商店自身与仓库内全部已安装应用的可更新版本。
+/// 更新页：大标题 + 「全部更新」轻蓝胶囊 + 更新行卡片。
+///
+/// 这一屏唯一的实心蓝给第一个更新项，其余更新项用浅蓝胶囊，
+/// 「全部更新」本身只用 8% 底色。
 class UpdatesPage extends StatefulWidget {
   /// 创建更新页。
   const UpdatesPage({super.key});
@@ -29,8 +33,6 @@ class _UpdatesPageState extends State<UpdatesPage>
   bool _scanning = false;
   String? _error;
   List<UpdateItem> _items = const [];
-  String _selfVersionName = '';
-  int _selfVersionCode = 0;
   bool _busy = false;
 
   @override
@@ -73,8 +75,6 @@ class _UpdatesPageState extends State<UpdatesPage>
       if (!mounted) return;
       setState(() {
         _items = result.items;
-        _selfVersionName = result.selfVersionName;
-        _selfVersionCode = result.selfVersionCode;
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -191,19 +191,7 @@ class _UpdatesPageState extends State<UpdatesPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('更新'),
-        actions: [
-          IconButton(
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: '重新检测',
-          ),
-        ],
-      ),
-      body: _buildBody(),
-    );
+    return Scaffold(body: SafeArea(bottom: false, child: _buildBody()));
   }
 
   /// 按加载与错误状态构建主体。
@@ -215,53 +203,21 @@ class _UpdatesPageState extends State<UpdatesPage>
       return ErrorRetryView(message: _error!, onRetry: _load);
     }
 
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          pageInset,
+          6,
+          pageInset,
+          bottomNavInset(context),
+        ),
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.9),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '商店版本 v$_selfVersionName（$_selfVersionCode）',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _items.isEmpty ? '已安装应用均为最新版本' : '发现 ${_items.length} 个可更新项',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.outline,
-                  ),
-                ),
-                if (_items.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _busy ? null : _updateAll,
-                      icon: const Icon(Icons.system_update_alt_rounded),
-                      label: Text(_busy ? '批量更新中…' : '全部更新'),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+          const PageTitle(text: '更新'),
+          const SizedBox(height: 12),
           if (_items.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 48),
@@ -271,30 +227,101 @@ class _UpdatesPageState extends State<UpdatesPage>
                 icon: Icons.check_circle_outline_rounded,
               ),
             )
-          else
-            ..._items.map(
-              (item) => _UpdateCard(
-                item: item,
-                onUpdate: _busy ? null : () => _updateOne(item),
-                onTap: () => _openDetail(item),
+          else ...[
+            _AllUpdateButton(
+              count: _items.length,
+              busy: _busy,
+              onTap: _updateAll,
+            ),
+            const SizedBox(height: 12),
+            for (var i = 0; i < _items.length; i++) ...[
+              _UpdateCard(
+                item: _items[i],
+                solid: i == 0,
+                onUpdate: _busy ? null : () => _updateOne(_items[i]),
+                onTap: () => _openDetail(_items[i]),
+              ),
+              if (i != _items.length - 1) const SizedBox(height: 12),
+            ],
+          ],
+          if (_items.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Center(
+              child: Text(
+                '下拉可重新检测更新',
+                style: TextStyle(fontSize: 11, color: scheme.outline),
               ),
             ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// 单个更新项卡片：点击卡片查看详情，更新按钮收在卡片内部。
+/// 全部更新：34 高浅蓝胶囊，整行铺满。
+class _AllUpdateButton extends StatelessWidget {
+  const _AllUpdateButton({
+    required this.count,
+    required this.busy,
+    required this.onTap,
+  });
+
+  /// 可更新数量。
+  final int count;
+
+  /// 是否正在批量更新。
+  final bool busy;
+
+  /// 点击回调。
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: busy ? null : onTap,
+      child: Container(
+        height: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Text(
+          busy ? '批量更新中…' : '全部更新 · $count 个',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.1,
+            color: scheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 单个更新项：纸面卡、44 图标、名称 / 版本 / 两行日志与右侧更新胶囊。
 class _UpdateCard extends StatelessWidget {
   const _UpdateCard({
     required this.item,
+    required this.solid,
     required this.onUpdate,
     required this.onTap,
   });
 
   final UpdateItem item;
+
+  /// 是否使用实心蓝动作。
+  final bool solid;
+
+  /// 更新回调，为空时按钮不可点。
   final VoidCallback? onUpdate;
+
+  /// 查看详情回调。
   final VoidCallback onTap;
 
   @override
@@ -303,130 +330,120 @@ class _UpdateCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final latest = item.latest;
 
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
+    final version = latest == null
+        ? '已是最新'
+        : '${item.installedVersionCode} → ${latest.versionName}'
+              '${item.forceUpdate ? ' · 强制更新' : ''}';
+
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.9),
-        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+            child: Row(
               children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              AppIcon(name: item.appName, iconUrl: item.iconUrl, size: 46),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            item.appName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (item.isSelf) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            '商店自身',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ],
-                        if (item.forceUpdate) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scheme.errorContainer,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
+                AppIcon(name: item.appName, iconUrl: item.iconUrl, size: 44),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
                             child: Text(
-                              '强制',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 9.5,
-                                color: scheme.onErrorContainer,
+                              item.appName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
+                                letterSpacing: -0.13,
+                                color: scheme.onSurface,
                               ),
                             ),
                           ),
+                          if (item.isSelf) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              '商店自身',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: scheme.primary,
+                              ),
+                            ),
+                          ],
                         ],
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        version,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: scheme.outline,
+                        ),
+                      ),
+                      if (latest != null && latest.changelog.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          latest.changelog,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.4,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '已安装 ${item.installedVersionCode} → v${latest?.versionName ?? ''}（${latest?.versionCode ?? ''}）'
-                      '${latest != null ? ' · ${formatBytes(latest.fileSize)}' : ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 11.5,
-                        color: scheme.onSurfaceVariant,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  height: 27,
+                  child: FilledButton(
+                    onPressed: onUpdate,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: solid
+                          ? scheme.primary
+                          : scheme.primary.withValues(alpha: 0.08),
+                      foregroundColor: solid
+                          ? scheme.onPrimary
+                          : scheme.primary,
+                      disabledBackgroundColor: solid
+                          ? scheme.primary
+                          : scheme.primary.withValues(alpha: 0.08),
+                      disabledForegroundColor: solid
+                          ? scheme.onPrimary
+                          : scheme.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 13),
+                      minimumSize: const Size(0, 27),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      elevation: 0,
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                height: 32,
-                child: FilledButton(
-                  onPressed: onUpdate,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(64, 32),
-                    fixedSize: const Size(64, 32),
-                    padding: EdgeInsets.zero,
-                    elevation: 0,
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.1,
-                    ),
+                    child: Text(item.forceUpdate ? '立即' : '更新'),
                   ),
-                  child: Text(item.forceUpdate ? '立即' : '更新'),
                 ),
-              ),
-            ],
-          ),
-          if (latest != null && latest.changelog.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              latest.changelog,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 11.5,
-                height: 1.45,
-                color: scheme.outline,
-              ),
-            ),
-          ],
-        ],
+              ],
             ),
           ),
         ),

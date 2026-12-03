@@ -49,7 +49,13 @@ export interface AppCardDto {
   updatedAt: string;
   /** 归属开发者，未指派时为 null */
   developer: { id: string; username: string; displayName: string } | null;
-  currentVersion: { versionName: string; versionCode: number; publishedAt: string } | null;
+  currentVersion: {
+    versionName: string;
+    versionCode: number;
+    publishedAt: string;
+    /** 安装包字节数，供客户端列表直接展示体积 */
+    fileSize: number;
+  } | null;
 }
 
 /** 应用详情 */
@@ -219,6 +225,7 @@ function toCard(
           versionName: current.versionName,
           versionCode: current.versionCode,
           publishedAt: (current.publishedAt ?? current.createdAt).toISOString(),
+          fileSize: current.fileSize,
         }
       : null,
   };

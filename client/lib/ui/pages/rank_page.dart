@@ -3,14 +3,21 @@ import 'package:flutter/material.dart';
 import '../../core/api_exception.dart';
 import '../../core/app_sort.dart';
 import '../../core/design.dart';
-import '../../core/formatters.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../services/installed_apps_service.dart';
+import '../store_actions.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_tile.dart';
+import '../widgets/no_glow_scroll.dart';
+import '../widgets/page_title.dart';
+import '../widgets/segmented.dart';
 import '../widgets/state_views.dart';
 
-/// 排行榜页：按下载量、上架时间与名称对全部应用排序展示，置顶始终优先。
+/// 排行榜页：分段控件 + 可左右滑动的三页榜单，每页为领奖台 + 行列表。
+///
+/// 分段与 PageView 双向同步：点分段平滑翻页，左右滑动时高亮跟随，
+/// 切换过程没有水波纹与焦点框，只有一条 260ms 的横向位移。
 class RankPage extends StatefulWidget {
   /// 创建排行榜页。
   const RankPage({super.key});
@@ -27,8 +34,9 @@ class _RankPageState extends State<RankPage> {
     (key: 'name', label: '全部应用', hint: '按名称排序，便于按首字查找'),
   ];
 
+  final PageController _pageController = PageController();
   List<AppSummary> _apps = const [];
-  String _board = 'downloads';
+  int _boardIndex = 0;
   bool _loading = true;
   String? _error;
 
@@ -36,6 +44,12 @@ class _RankPageState extends State<RankPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   /// 拉取全部应用，榜单排序在本地完成。
@@ -69,40 +83,51 @@ class _RankPageState extends State<RankPage> {
     }
   }
 
-  /// 当前榜单对应的说明文案。
-  String get _hint {
-    for (final board in _boards) {
-      if (board.key == _board) return board.hint;
-    }
-    return _boards.first.hint;
+  /// 切换到指定榜单：先更新高亮，再让 PageView 平滑跟上。
+  void _selectBoard(int index) {
+    if (index == _boardIndex) return;
+    setState(() => _boardIndex = index);
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
   }
 
-  /// 榜单名次列表：置顶应用固定在最前，其余按当前榜单排序。
-  List<AppSummary> get _ranked => sortApps(_apps, _board);
-
-  /// 全部应用下载量合计，用于榜单页头部统计。
-  int get _totalDownloads =>
-      _apps.fold<int>(0, (sum, app) => sum + app.downloadCount);
+  /// 榜单名次列表：置顶应用固定在最前，其余按指定榜单排序。
+  List<AppSummary> _rankedOf(String board) => sortApps(_apps, board);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('排行榜'),
-        actions: [
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            tooltip: '刷新榜单',
-          ),
-        ],
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(pageInset, 6, pageInset, 0),
+              child: Column(
+                children: [
+                  const PageTitle(text: '排行'),
+                  const SizedBox(height: 14),
+                  StoreSegmented(
+                    labels: [for (final board in _boards) board.label],
+                    index: _boardIndex,
+                    onChanged: _selectBoard,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Expanded(child: _buildPages()),
+          ],
+        ),
       ),
-      body: _buildBody(),
     );
   }
 
-  /// 按加载状态构建主体。
-  Widget _buildBody() {
+  /// 加载与错误态之外渲染三页榜单。
+  Widget _buildPages() {
     if (_loading && _apps.isEmpty) {
       return const LoadingView(message: '正在生成榜单…');
     }
@@ -110,18 +135,33 @@ class _RankPageState extends State<RankPage> {
       return ErrorRetryView(message: _error!, onRetry: _load);
     }
 
-    final ranked = _ranked;
+    return NoGlowScroll(
+      child: PageView.builder(
+        physics: const PageScrollPhysics().applyTo(const ClampingScrollPhysics()),
+        controller: _pageController,
+        itemCount: _boards.length,
+        onPageChanged: (index) => setState(() => _boardIndex = index),
+        itemBuilder: (context, index) => _buildBoard(index),
+      ),
+    );
+  }
+
+  /// 单页榜单：领奖台 + 第 4 名起的行列表。
+  Widget _buildBoard(int index) {
+    final board = _boards[index];
+    final ranked = _rankedOf(board.key);
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: EdgeInsets.fromLTRB(
+          pageInset,
+          2,
+          pageInset,
+          bottomNavInset(context),
+        ),
         children: [
-          _buildHeader(),
-          const SizedBox(height: 14),
-          _buildBoardTabs(),
-          const SizedBox(height: 14),
           if (ranked.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 48),
@@ -131,15 +171,18 @@ class _RankPageState extends State<RankPage> {
                 icon: Icons.emoji_events_outlined,
               ),
             )
-          else
-            for (var i = 0; i < ranked.length; i++) ...[
+          else ...[
+            _Podium(apps: ranked.take(3).toList(growable: false)),
+            const SizedBox(height: 16),
+            for (var i = 3; i < ranked.length; i++) ...[
               AppTile(app: ranked[i], rank: i + 1),
-              if (i != ranked.length - 1) const SizedBox(height: 8),
+              if (i != ranked.length - 1) const SizedBox(height: 12),
             ],
+          ],
           const SizedBox(height: 18),
           Center(
             child: Text(
-              _hint,
+              board.hint,
               style: TextStyle(
                 fontSize: 11,
                 color: Theme.of(context).colorScheme.outline,
@@ -150,178 +193,111 @@ class _RankPageState extends State<RankPage> {
       ),
     );
   }
+}
 
-  /// 榜单头部：白色卡片，展示收录数量、累计下载与当前榜单说明。
-  Widget _buildHeader() {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+/// 领奖台：三列 1fr / 1.12fr / 1fr，中间第一名略高，卡片底边对齐。
+class _Podium extends StatelessWidget {
+  const _Podium({required this.apps});
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.9),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.emoji_events_rounded, size: 20, color: scheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                '应用仓库排行榜',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                  color: scheme.onSurface,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  'TOP ${_apps.length < 3 ? _apps.length : 3}',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.06,
-                    color: scheme.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _HeaderStat(label: '收录应用', value: '${_apps.length}'),
-              Container(
-                width: 1,
-                height: 26,
-                margin: const EdgeInsets.symmetric(horizontal: 18),
-                color: scheme.outlineVariant,
-              ),
-              _HeaderStat(
-                label: '累计下载',
-                value: formatCount(_totalDownloads),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _hint,
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.4,
-              color: scheme.onSurfaceVariant,
-            ),
+  /// 前三名应用，允许少于 3 个。
+  final List<AppSummary> apps;
+
+  @override
+  Widget build(BuildContext context) {
+    if (apps.isEmpty) return const SizedBox.shrink();
+
+    // 展示顺序 2 / 1 / 3，缺位时用空列补齐，保持中间一列始终最高
+    final order = <int?>[1, 0, 2];
+    final flex = <int>[100, 112, 100];
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (var slot = 0; slot < order.length; slot++) ...[
+          if (slot > 0) const SizedBox(width: 8),
+          Expanded(
+            flex: flex[slot],
+            child: order[slot] != null && order[slot]! < apps.length
+                ? _PodiumColumn(
+                    app: apps[order[slot]!],
+                    rank: order[slot]! + 1,
+                    tall: slot == 1,
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
-      ),
-    );
-  }
-
-  /// 榜单切换：Apple 分段控件，选中项为白色滑块。
-  Widget _buildBoardTabs() {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1C1C1E) : AppColors.parchment,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Row(
-        children: [
-          for (final board in _boards)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _board = board.key),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _board == board.key
-                        ? (isDark ? const Color(0xFF3A3A3C) : AppColors.canvas)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: Border.all(
-                      color: _board == board.key
-                          ? (isDark
-                                ? Colors.white.withValues(alpha: 0.12)
-                                : AppColors.hairline)
-                          : Colors.transparent,
-                    ),
-                  ),
-                  child: Text(
-                    board.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      letterSpacing: -0.1,
-                      fontWeight: _board == board.key
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: _board == board.key
-                          ? scheme.onSurface
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-/// 头部统计项：上方数值、下方标签。
-class _HeaderStat extends StatelessWidget {
-  const _HeaderStat({required this.label, required this.value});
+/// 领奖台单列：纸面卡、序号、38 图标与单行名称。
+class _PodiumColumn extends StatelessWidget {
+  const _PodiumColumn({
+    required this.app,
+    required this.rank,
+    required this.tall,
+  });
 
-  final String label;
-  final String value;
+  /// 应用数据。
+  final AppSummary app;
+
+  /// 名次，1 起。
+  final int rank;
+
+  /// 是否为中间一列，增加顶部内边距。
+  final bool tall;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.4,
-            color: theme.colorScheme.onSurface,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => openAppDetail(context, app),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(8, tall ? 16 : 10, 8, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  rank.toString().padLeft(2, '0'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.66,
+                    color: scheme.outline,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                AppIcon(name: app.name, iconUrl: app.iconUrl, size: 38),
+                const SizedBox(height: 5),
+                Text(
+                  app.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontSize: 10.5,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

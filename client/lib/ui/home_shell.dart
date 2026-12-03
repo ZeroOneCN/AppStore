@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -10,6 +12,8 @@ import 'pages/home_page.dart';
 import 'pages/mine_page.dart';
 import 'pages/rank_page.dart';
 import 'pages/updates_page.dart';
+import 'widgets/bottom_fade.dart';
+import 'widgets/glass_nav_bar.dart';
 import 'widgets/self_update_dialog.dart';
 
 /// 主框架：底部导航承载推荐、排行、分类、更新与我的，并在启动与回到前台时检测全部更新。
@@ -25,6 +29,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   bool _selfPrompted = false;
 
+  /// 是否正在滚动：滚动期间挂起玻璃模糊，避免每帧重采样背景。
+  final ValueNotifier<bool> _scrolling = ValueNotifier<bool>(false);
+
+  /// 停止滚动后的恢复计时器，留出 160ms 让惯性滚动彻底结束。
+  Timer? _scrollIdle;
+
   @override
   void initState() {
     super.initState();
@@ -37,8 +47,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _scrollIdle?.cancel();
+    _scrolling.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// 监听页面滚动：滚动开始挂起模糊，结束后延迟恢复。
+  ///
+  /// 用 ValueNotifier 而不是 setState，避免滚动时重建五个页面。
+  bool _handleScroll(ScrollNotification notification) {
+    if (notification is ScrollEndNotification) {
+      _scrollIdle?.cancel();
+      _scrollIdle = Timer(const Duration(milliseconds: 160), () {
+        if (mounted) _scrolling.value = false;
+      });
+    } else {
+      _scrollIdle?.cancel();
+      if (!_scrolling.value) _scrolling.value = true;
+    }
+    return false;
   }
 
   @override
@@ -122,89 +150,56 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    // 悬浮胶囊需要压在内容之上，页面自行按 bottomNavInset 留出底部空间
+    final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
+
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: [
-          HomePage(onOpenTab: _openTab),
-          const RankPage(),
-          const CategoryPage(),
-          const UpdatesPage(),
-          MinePage(onOpenUpdates: () => _openTab(3)),
-        ],
-      ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant
-                  .withValues(alpha: 0.45),
+      extendBody: true,
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _handleScroll,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IndexedStack(
+                index: _index,
+                children: [
+                  HomePage(onOpenTab: _openTab),
+                  const RankPage(),
+                  const CategoryPage(),
+                  const UpdatesPage(),
+                  MinePage(onOpenUpdates: () => _openTab(3)),
+                ],
+              ),
             ),
-          ),
-        ),
-        child: ValueListenableBuilder<int>(
-          valueListenable: UpdateScanner.updateCount,
-          builder: (context, count, _) {
-            return NavigationBar(
-              selectedIndex: _index,
-              onDestinationSelected: _openTab,
-              destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.explore_outlined),
-                  selectedIcon: Icon(Icons.explore_rounded),
-                  label: '推荐',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.leaderboard_outlined),
-                  selectedIcon: Icon(Icons.leaderboard_rounded),
-                  label: '排行',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.grid_view_outlined),
-                  selectedIcon: Icon(Icons.grid_view_rounded),
-                  label: '分类',
-                ),
-                NavigationDestination(
-                  icon: _UpdateBadge(
-                    count: count,
-                    child: const Icon(Icons.system_update_alt_outlined),
-                  ),
-                  selectedIcon: _UpdateBadge(
-                    count: count,
-                    child: const Icon(Icons.system_update_alt_rounded),
-                  ),
-                  label: '更新',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.person_outline_rounded),
-                  selectedIcon: Icon(Icons.person_rounded),
-                  label: '我的',
-                ),
-              ],
-            );
-          },
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: BottomFade(),
+            ),
+            Positioned(
+              left: 18,
+              right: 18,
+              bottom: 12 + safeBottom,
+              // 角标与滚动状态各自监听，互不牵连，滚动时不重建 5 个页面
+              child: ListenableBuilder(
+                listenable: Listenable.merge([
+                  UpdateScanner.updateCount,
+                  _scrolling,
+                ]),
+                builder: (context, _) {
+                  return GlassNavBar(
+                    index: _index,
+                    updateCount: UpdateScanner.updateCount.value,
+                    suspendBlur: _scrolling.value,
+                    onSelected: _openTab,
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-/// 更新图标角标：可更新数量为 0 时不显示。
-class _UpdateBadge extends StatelessWidget {
-  const _UpdateBadge({required this.count, required this.child});
-
-  /// 可更新数量。
-  final int count;
-
-  /// 原始图标。
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (count <= 0) return child;
-    return Badge(
-      label: Text(count > 99 ? '99+' : '$count'),
-      child: child,
     );
   }
 }

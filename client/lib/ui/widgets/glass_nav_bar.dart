@@ -1,0 +1,432 @@
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+import '../../core/design.dart';
+
+/// 玻璃档位：按刷新率、设备能力与无障碍设置自动选择。
+///
+/// 顺序即成本顺序，降档时按索引递增。
+enum GlassTier {
+  /// 完整玻璃：blur 24 + 66% 填充。
+  full,
+
+  /// 轻玻璃：blur 12 + 82% 填充。
+  light,
+
+  /// 不透明：零模糊。
+  opaque,
+}
+
+/// 自适应玻璃质量：按实测光栅耗时逐级降档，整个会话只降不升。
+///
+/// 高刷屏每帧预算只有 8.3ms（120Hz）或 6.2ms（160Hz），
+/// 实时模糊一旦吃满预算就会掉帧，因此用真实帧耗时而不是机型猜测定档。
+class GlassQuality {
+  GlassQuality._();
+
+  /// 全局单例，导航与详情页浮动操作条共用同一档位。
+  static final GlassQuality instance = GlassQuality._();
+
+  /// 已降档级数：0 保持基础档位，1 降一档，2 直接不透明。
+  final ValueNotifier<int> steps = ValueNotifier<int>(0);
+
+  /// 是否已开始统计，避免重复注册回调。
+  bool _started = false;
+
+  /// 单帧预算，单位微秒。
+  double _budget = 16600;
+
+  /// 统计窗口内的总帧数与超预算帧数。
+  int _window = 0;
+  int _slow = 0;
+
+  /// 连续超预算的窗口数，连续两次才降档，避免偶发卡顿误判。
+  int _badWindows = 0;
+
+  /// 启动后的热身帧数，避免首帧解码把档位误降。
+  int _warmup = 60;
+
+  /// 开始按给定刷新率统计帧耗时。
+  ///
+  /// [refreshRate] 为屏幕刷新率，小于等于 0 时按 60Hz 处理。
+  void start(double refreshRate) {
+    if (_started) return;
+    _started = true;
+    _budget = 1000000 / (refreshRate > 0 ? refreshRate : 60);
+    // 真机自查用：logcat 里能直接看到识别到的刷新率与预算
+    debugPrint(
+      '[GlassQuality] 刷新率 ${refreshRate.toStringAsFixed(0)}Hz '
+      '单帧预算 ${(_budget / 1000).toStringAsFixed(1)}ms',
+    );
+    SchedulerBinding.instance.addTimingsCallback(_onTimings);
+  }
+
+  /// 统计回调：窗口内超过 30% 的帧超预算就降一档。
+  void _onTimings(List<FrameTiming> timings) {
+    for (final timing in timings) {
+      if (_warmup > 0) {
+        _warmup--;
+        continue;
+      }
+      _window++;
+      if (timing.rasterDuration.inMicroseconds > _budget) _slow++;
+    }
+    if (_window < 45) return;
+
+    final ratio = _slow / _window;
+    _window = 0;
+    _slow = 0;
+    _badWindows = ratio > 0.3 ? _badWindows + 1 : 0;
+    if (_badWindows < 2 || steps.value >= 2) return;
+
+    _badWindows = 0;
+    steps.value += 1;
+    debugPrint('[GlassQuality] 光栅连续超预算，降档 steps=${steps.value}');
+    // 已到不透明档，再统计没有意义
+    if (steps.value >= 2) {
+      SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    }
+  }
+}
+
+/// 悬浮胶囊玻璃导航：内容从它下方穿过，5 个一级入口常驻。
+///
+/// 性能上做了四件事：
+/// 1. 玻璃层与图标层分离，药丸动画不会触发背景重模糊；
+/// 2. ImageFilter 静态复用，避免每次 build 新建滤镜导致图层失效；
+/// 3. 滚动过程中挂起模糊（提高不透明度补偿），停止滚动后恢复；
+/// 4. 120Hz 及以上默认轻玻璃，并按实测帧耗时继续降档。
+class GlassNavBar extends StatefulWidget {
+  /// 创建玻璃胶囊导航。
+  const GlassNavBar({
+    super.key,
+    required this.index,
+    required this.onSelected,
+    this.updateCount = 0,
+    this.suspendBlur = false,
+  });
+
+  /// 当前选中的一级页序号。
+  final int index;
+
+  /// 切换一级页回调。
+  final ValueChanged<int> onSelected;
+
+  /// 可更新数量，大于 0 时在「更新」上显示角标。
+  final int updateCount;
+
+  /// 是否为挂起模糊状态（滚动中），挂起时用更高不透明度补偿。
+  final bool suspendBlur;
+
+  /// 胶囊高度。
+  static const double _height = 60;
+
+  /// 内边距，使 44 高的命中区正好填满胶囊。
+  static const double _inset = 8;
+
+  /// 完整玻璃滤镜，静态复用。
+  static final ImageFilter _blurFull = ImageFilter.blur(
+    sigmaX: 24,
+    sigmaY: 24,
+    tileMode: TileMode.clamp,
+  );
+
+  /// 轻玻璃滤镜，静态复用。
+  static final ImageFilter _blurLight = ImageFilter.blur(
+    sigmaX: 12,
+    sigmaY: 12,
+    tileMode: TileMode.clamp,
+  );
+
+  /// 五个一级入口的图标与文案。
+  static const List<({IconData icon, IconData activeIcon, String label})>
+  _items = [
+    (icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded, label: '推荐'),
+    (
+      icon: Icons.leaderboard_outlined,
+      activeIcon: Icons.leaderboard_rounded,
+      label: '排行',
+    ),
+    (
+      icon: Icons.grid_view_outlined,
+      activeIcon: Icons.grid_view_rounded,
+      label: '分类',
+    ),
+    (
+      icon: Icons.system_update_alt_outlined,
+      activeIcon: Icons.system_update_alt_rounded,
+      label: '更新',
+    ),
+    (icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: '我的'),
+  ];
+
+  /// 安卓 API 等级，解析失败时返回 null，按完整玻璃处理。
+  static final int? _androidApi = _parseAndroidApi();
+
+  /// 从系统版本串里提取 API 等级，例如「Android 14 (API 34)」。
+  static int? _parseAndroidApi() {
+    if (!Platform.isAndroid) return null;
+    final match = RegExp(r'API (\d+)').firstMatch(Platform.operatingSystemVersion);
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  /// 读取屏幕刷新率，取不到时按 60Hz 处理。
+  static double refreshRateOf(BuildContext context) {
+    final rate = View.of(context).display.refreshRate;
+    return rate > 0 ? rate : 60;
+  }
+
+  /// 解析基础档位，未叠加自适应降档。
+  ///
+  /// 高刷屏（≥120Hz）默认轻玻璃：每帧预算只有 6–8ms，完整模糊很容易吃满；
+  /// 高对比或关闭动画时直接不透明；安卓 9 及以下退回轻玻璃。
+  static GlassTier resolveTier(BuildContext context) {
+    final media = MediaQuery.maybeOf(context);
+    if (media != null && (media.highContrast || media.disableAnimations)) {
+      return GlassTier.opaque;
+    }
+    final api = _androidApi;
+    if (api != null && api < 29) return GlassTier.light;
+    if (refreshRateOf(context) >= 120) return GlassTier.light;
+    return GlassTier.full;
+  }
+
+  /// 把基础档位与自适应降档级数合并为最终档位。
+  static GlassTier effectiveTier(GlassTier base, int steps) {
+    if (steps <= 0) return base;
+    final index = base.index + steps;
+    return GlassTier.values[index > 2 ? 2 : index];
+  }
+
+  /// 解析当前档位下的玻璃填充色。
+  ///
+  /// [suspended] 为真时提高不透明度，补偿挂起模糊带来的可读性损失。
+  static Color fillFor(GlassTier tier, bool isDark, bool suspended) {
+    switch (tier) {
+      case GlassTier.full:
+        return isDark
+            ? (suspended ? const Color(0xE61C1C1E) : AppColors.glassFillOnDark)
+            : (suspended ? const Color(0xE6FFFFFF) : AppColors.glassFill);
+      case GlassTier.light:
+        return isDark ? AppColors.glassFillSoftOnDark : AppColors.glassFillSoft;
+      case GlassTier.opaque:
+        return isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
+    }
+  }
+
+  @override
+  State<GlassNavBar> createState() => _GlassNavBarState();
+}
+
+class _GlassNavBarState extends State<GlassNavBar> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    GlassQuality.instance.start(GlassNavBar.refreshRateOf(context));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(GlassNavBar._height / 2);
+
+    return ValueListenableBuilder<int>(
+      valueListenable: GlassQuality.instance.steps,
+      builder: (context, steps, _) {
+        final tier = GlassNavBar.effectiveTier(
+          GlassNavBar.resolveTier(context),
+          steps,
+        );
+        final blurring =
+            tier != GlassTier.opaque && !widget.suspendBlur;
+
+        // 阴影放在外层，避免被后续的圆角裁剪吃掉
+        return RepaintBoundary(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.14),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: SizedBox(
+              height: GlassNavBar._height,
+              child: Stack(
+                children: [
+                  // 玻璃层：只在档位或挂起状态变化时重建，药丸动画不触碰它
+                  Positioned.fill(child: GlassSurface(
+                    tier: tier,
+                    isDark: isDark,
+                    blurring: blurring,
+                  )),
+                  // 内容层：图标与药丸在滤镜之上，动画不触发背景重模糊
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(GlassNavBar._inset),
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < GlassNavBar._items.length; i++)
+                            Expanded(
+                              child: _NavItem(
+                                item: GlassNavBar._items[i],
+                                selected: i == widget.index,
+                                badge: i == 3 ? widget.updateCount : 0,
+                                isDark: isDark,
+                                onTap: () => widget.onSelected(i),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 玻璃表面：填充、1px 高光边与可选的背景模糊。
+///
+/// 导航胶囊与详情页浮动工具条共用这一处实现，保证全工程玻璃只有一种做法。
+class GlassSurface extends StatelessWidget {
+  /// 创建玻璃表面。
+  const GlassSurface({
+    super.key,
+    required this.tier,
+    required this.isDark,
+    required this.blurring,
+    this.radius = 30,
+  });
+
+  /// 当前档位。
+  final GlassTier tier;
+
+  /// 是否为深色模式。
+  final bool isDark;
+
+  /// 是否启用实时模糊。
+  final bool blurring;
+
+  /// 圆角半径，圆形按钮传直径的一半。
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(radius);
+    final surface = DecoratedBox(
+      decoration: BoxDecoration(
+        color: GlassNavBar.fillFor(tier, isDark, !blurring),
+        borderRadius: borderRadius,
+        border: Border.all(
+          color: isDark ? AppColors.glassStrokeOnDark : AppColors.glassStroke,
+        ),
+      ),
+      child: const SizedBox.expand(),
+    );
+
+    if (!blurring) return surface;
+
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        filter: tier == GlassTier.full
+            ? GlassNavBar._blurFull
+            : GlassNavBar._blurLight,
+        child: surface,
+      ),
+    );
+  }
+}
+
+/// 单个导航项：始终只显示图标，选中项用浅蓝圆底标识，不再展开文字。
+///
+/// 页面顶部已有 26pt 大标题，导航再展开文字等于同一句话出现两次；
+/// 选中态只靠浅蓝圆底 + 蓝色激活图标表达。
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.item,
+    required this.selected,
+    required this.badge,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  /// 图标与文案。
+  final ({IconData icon, IconData activeIcon, String label}) item;
+
+  /// 是否为当前页。
+  final bool selected;
+
+  /// 角标数量，0 时不显示。
+  final int badge;
+
+  /// 是否为深色模式。
+  final bool isDark;
+
+  /// 点击回调。
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // 选中态用品牌蓝：浅蓝圆底 + 蓝色激活图标，深色模式提高底色不透明度
+    final accent = scheme.primary;
+    final ink = accent.withValues(alpha: isDark ? 0.22 : 0.12);
+    final onPill = accent;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Center(
+          child: AnimatedContainer(
+            duration: AppMotion.navSwitch,
+            curve: Curves.easeOutCubic,
+            width: 56,
+            height: 46,
+            decoration: BoxDecoration(
+              color: selected ? ink : Colors.transparent,
+              borderRadius: BorderRadius.circular(23),
+            ),
+            child: Center(
+              child: badge > 0
+                  ? Badge(
+                      label: Text(badge > 99 ? '99+' : '$badge'),
+                      backgroundColor: const Color(0xFFD70015),
+                      child: Icon(
+                        selected ? item.activeIcon : item.icon,
+                        size: 22,
+                        color: selected
+                            ? onPill
+                            : scheme.onSurface.withValues(alpha: 0.55),
+                      ),
+                    )
+                  : Icon(
+                      selected ? item.activeIcon : item.icon,
+                      size: 22,
+                      color: selected
+                          ? onPill
+                          : scheme.onSurface.withValues(alpha: 0.55),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

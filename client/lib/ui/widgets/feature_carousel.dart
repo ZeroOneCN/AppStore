@@ -9,9 +9,12 @@ import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
 
-/// 焦点轮播：Apple 商店卡片风格，纯白卡片 + 发丝线描边，无渐变无阴影。
+/// 焦点 Banner：纸面卡片 + 发丝线描边，整卡可点，右下角一个实心蓝胶囊。
+///
+/// 这是推荐页唯一的实心蓝，因此卡内不再出现第二个蓝色按钮或角标；
+/// 右上角放应用图标，让 Banner 一眼能认出是哪个应用，而不只是一段介绍。
 class FeatureCarousel extends StatefulWidget {
-  /// 创建焦点轮播。
+  /// 创建焦点 Banner。
   const FeatureCarousel({super.key, required this.apps});
 
   /// 轮播应用列表，空列表时由调用方跳过渲染。
@@ -92,9 +95,9 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
   Widget build(BuildContext context) {
     if (widget.apps.isEmpty) return const SizedBox.shrink();
 
-    // 卡片高度跟随系统字体缩放增长，避免标题换行后被固定高度裁切
+    // 卡片最小高度 158，随系统字体缩放增长；内部文字最大放大 1.3×
     final factor = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
-    final cardHeight = 186 + (factor - 1.0) * 80;
+    final cardHeight = 158 + (factor - 1.0) * 150;
 
     return Column(
       children: [
@@ -111,7 +114,7 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
                   left: index == 0 ? 0 : 5,
                   right: index == widget.apps.length - 1 ? 0 : 5,
                 ),
-                child: _FeatureCard(
+                child: _FeatureBanner(
                   app: app,
                   busy: _installing == app.slug,
                   onAction: () => _handleAction(app),
@@ -140,10 +143,9 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
                     height: 4,
                     decoration: BoxDecoration(
                       color: i == _index
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(
-                              context,
-                            ).colorScheme.outlineVariant.withValues(alpha: 0.9),
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).colorScheme.outlineVariant
+                                .withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                   ),
@@ -156,9 +158,9 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
   }
 }
 
-/// 单张焦点卡片：白色底、发丝线描边，安装按钮固定在卡片右下角。
-class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({
+/// 单张 Banner：纸面底、18 圆角、发丝线描边，右上角应用图标，右下角实心蓝胶囊。
+class _FeatureBanner extends StatelessWidget {
+  const _FeatureBanner({
     required this.app,
     required this.busy,
     required this.onAction,
@@ -174,27 +176,24 @@ class _FeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    // 卡片内部文字缩放上限，避免超大字体的机型把标题挤成省略号
-    final scaler = TextScaler.linear(
-      MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
-    );
     final version = app.currentVersion;
+    final kicker = app.recommendPosition != null
+        ? '编辑推荐'
+        : app.pinned
+        ? '置顶推荐'
+        : '今日推荐';
     final meta = <String>[
       if (app.category.isNotEmpty) app.category,
       if (version != null) 'v${version.versionName}',
-      if (version != null && version.fileSize > 0) formatBytes(version.fileSize),
+      if (version != null && version.fileSize > 0)
+        formatBytes(version.fileSize),
     ];
 
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : AppColors.hairline,
-        ),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -203,130 +202,105 @@ class _FeatureCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.card),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scheme.primary.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.pill,
-                              ),
-                            ),
-                            child: Text(
-                              app.recommendPosition != null
-                                  ? '编辑精选'
-                                  : app.pinned
-                                  ? '置顶推荐'
-                                  : '今日推荐',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.06,
-                                color: scheme.primary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 9),
-                          Text(
-                            app.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textScaler: scaler,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontSize: 25,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.5,
-                              height: 1.1,
-                              color: scheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            app.summary.isEmpty ? '自建应用仓库精选作品' : app.summary,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textScaler: scaler,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.4,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Container(
-                      width: 76,
-                      height: 76,
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.06)
-                            : AppColors.parchment,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.1)
-                              : AppColors.hairline,
-                        ),
-                      ),
-                      child: AppIcon(
-                        name: app.name,
-                        iconUrl: app.iconUrl,
-                        size: 62,
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                // 底部行：左侧版本信息，右侧安装按钮固定在卡片右下角
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        meta.isEmpty ? '应用仓库' : meta.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 13),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Stack(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        kicker,
                         style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1,
+                          color: scheme.primary,
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      Padding(
+                        // 右侧给 64 图标留位，标题不压到图标上
+                        padding: const EdgeInsets.only(right: 82),
+                        child: Text(
+                          app.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.53,
+                            height: 1.22,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 82),
+                        child: Text(
+                          app.summary.isEmpty ? '自建应用仓库精选作品' : app.summary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            letterSpacing: -0.1,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                meta.isEmpty ? '应用仓库' : meta.join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  letterSpacing: -0.1,
+                                  color: scheme.outline,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            ValueListenableBuilder<Set<String>>(
+                              valueListenable:
+                                  InstalledAppsService.instance.packages,
+                              builder: (context, installedPackages, _) {
+                                final packageName = app.packageName;
+                                final installed =
+                                    packageName != null &&
+                                    packageName.isNotEmpty &&
+                                    installedPackages.contains(packageName);
+                                return _GetPill(
+                                  label: (installed || app.isWeb) ? '打开' : '获取',
+                                  busy: busy,
+                                  onPressed: onAction,
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    top: 14,
+                    right: 0,
+                    child: AppIcon(
+                      name: app.name,
+                      iconUrl: app.iconUrl,
+                      size: 64,
                     ),
-                    const SizedBox(width: 10),
-                    ValueListenableBuilder<Set<String>>(
-                      valueListenable: InstalledAppsService.instance.packages,
-                      builder: (context, installedPackages, _) {
-                        final packageName = app.packageName;
-                        final installed =
-                            packageName != null &&
-                            packageName.isNotEmpty &&
-                            installedPackages.contains(packageName);
-                        return _InstallPill(
-                          busy: busy,
-                          label: (installed || app.isWeb) ? '打开' : '安装',
-                          onPressed: onAction,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -335,46 +309,49 @@ class _FeatureCard extends StatelessWidget {
   }
 }
 
-/// 卡片右下角的胶囊安装按钮。
-class _InstallPill extends StatelessWidget {
-  const _InstallPill({
-    required this.busy,
+/// Banner 右下角的实心蓝胶囊：高 30、左右 15 内边距。
+class _GetPill extends StatelessWidget {
+  const _GetPill({
     required this.label,
+    required this.busy,
     required this.onPressed,
   });
 
-  final bool busy;
   final String label;
+  final bool busy;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return SizedBox(
-      height: 34,
+      height: 30,
       child: FilledButton(
         onPressed: busy ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primaryFocus,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primaryFocus,
-          disabledForegroundColor: Colors.white,
-          minimumSize: const Size(76, 34),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          disabledBackgroundColor: scheme.primary,
+          disabledForegroundColor: scheme.onPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          minimumSize: const Size(0, 30),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           elevation: 0,
           shape: const StadiumBorder(),
           textStyle: const TextStyle(
-            fontSize: 13,
+            fontSize: 12.5,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.1,
           ),
         ),
         child: busy
-            ? const SizedBox(
-                width: 13,
-                height: 13,
+            ? SizedBox(
+                width: 12,
+                height: 12,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.white,
+                  color: scheme.onPrimary,
                 ),
               )
             : Text(label),

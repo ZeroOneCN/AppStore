@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
+import '../../core/design.dart';
 import '../../data/app_repository.dart';
 import '../../services/install_service.dart';
+import '../../services/installed_apps_service.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/page_title.dart';
 
-/// 我的页：展示商店信息、更新入口、服务端地址设置与安装权限状态。
+/// 我的页：品牌 profile 卡、三格统计与设置分组卡。
+///
+/// Logo 从导航与页头撤回后，只在这一页出现；设置项保持单行 + 右侧 chevron，
+/// 具体表单收进底部弹窗，避免把设置页堆成一列卡片。
 class MinePage extends StatefulWidget {
   /// 创建我的页。
   const MinePage({super.key, required this.onOpenUpdates});
@@ -21,16 +26,9 @@ class MinePage extends StatefulWidget {
 }
 
 class _MinePageState extends State<MinePage> {
-  final TextEditingController _controller = TextEditingController(
-    text: AppConfig.instance.baseUrl,
-  );
-
-  bool _saving = false;
-  bool _testing = false;
-  String? _message;
-  bool _messageIsError = false;
   bool? _canInstall;
   PackageInfo? _packageInfo;
+  int? _storeCount;
 
   @override
   void initState() {
@@ -38,13 +36,7 @@ class _MinePageState extends State<MinePage> {
     _loadMeta();
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  /// 读取应用版本信息与「安装未知应用」权限状态。
+  /// 读取应用版本、安装权限与仓库应用总数。
   Future<void> _loadMeta() async {
     try {
       final info = await PackageInfo.fromPlatform();
@@ -57,56 +49,13 @@ class _MinePageState extends State<MinePage> {
     } catch (_) {
       // 读取失败时保持占位状态，不影响其他功能
     }
-  }
 
-  /// 更新提示信息。
-  void _setMessage(String message, {bool isError = false}) {
-    setState(() {
-      _message = message;
-      _messageIsError = isError;
-    });
-  }
-
-  /// 保存基地址；保存成功后通知其他页面重新加载数据。
-  Future<void> _save() async {
-    final input = _controller.text.trim();
-    if (input.isEmpty) {
-      _setMessage('请输入服务端地址', isError: true);
-      return;
-    }
-
-    setState(() => _saving = true);
-    final saved = await AppConfig.instance.save(input);
-    if (!mounted) return;
-    setState(() => _saving = false);
-
-    if (!saved) {
-      _setMessage('地址格式不正确，示例：http://192.168.1.10:3000', isError: true);
-      return;
-    }
-    _controller.text = AppConfig.instance.baseUrl;
-    _setMessage('已保存：${AppConfig.instance.baseUrl}');
-  }
-
-  /// 使用当前基地址请求应用列表，验证服务端可达性。
-  Future<void> _testConnection() async {
-    setState(() => _testing = true);
-    final stopwatch = Stopwatch()..start();
     try {
       final apps = await AppRepository.instance.listApps();
-      stopwatch.stop();
       if (!mounted) return;
-      _setMessage(
-        '连接成功，获取到 ${apps.length} 个应用（${stopwatch.elapsedMilliseconds} ms）',
-      );
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      _setMessage('连接失败：${error.message}', isError: true);
-    } catch (error) {
-      if (!mounted) return;
-      _setMessage('连接失败：$error', isError: true);
-    } finally {
-      if (mounted) setState(() => _testing = false);
+      setState(() => _storeCount = apps.length);
+    } catch (_) {
+      // 服务端不可达时不展示上架数量
     }
   }
 
@@ -125,380 +74,337 @@ class _MinePageState extends State<MinePage> {
       AppConfig.instance.baseUrl,
     );
     if (!mounted) return;
-    if (!opened) _setMessage('无法打开浏览器', isError: true);
+    if (!opened) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('无法打开浏览器')));
+    }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// 打开来源与服务器设置弹窗。
+  /// 打开关于弹窗：版本与浏览器入口。
+  Future<void> _openAboutSheet() async {
+    final info = _packageInfo;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final info = _packageInfo;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('我的'),
-        actions: [
-          IconButton(
-            onPressed: _loadMeta,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: '刷新状态',
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-        children: [
-          _buildProfile(info),
-          const SizedBox(height: 12),
-          _UpdateEntry(onTap: widget.onOpenUpdates),
-          const SizedBox(height: 12),
-          _SectionCard(
-            title: '服务端地址',
-            subtitle: '填写自建商店的访问地址，支持局域网 IP 或域名',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: _controller,
-                  keyboardType: TextInputType.url,
-                  textInputAction: TextInputAction.done,
-                  autocorrect: false,
-                  decoration: const InputDecoration(
-                    hintText: 'http://192.168.1.10:3000',
-                    prefixIcon: Icon(Icons.dns_rounded),
-                  ),
-                  onSubmitted: (_) => _save(),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _saving ? null : _save,
-                        icon: _saving
-                            ? SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: scheme.onPrimary,
-                                ),
-                              )
-                            : const Icon(Icons.save_rounded),
-                        label: Text(_saving ? '保存中…' : '保存'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _testing ? null : _testConnection,
-                        icon: _testing
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.wifi_tethering_rounded),
-                        label: Text(_testing ? '测试中…' : '测试连接'),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_message != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: _messageIsError
-                          ? scheme.errorContainer
-                          : scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      _message!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: _messageIsError
-                            ? scheme.onErrorContainer
-                            : scheme.onSecondaryContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(pageInset, 0, pageInset, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '关于应用仓库',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.34,
+                color: scheme.onSurface,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          _SectionCard(
-            title: '安装权限',
-            subtitle: '安装下载的安装包需要「安装未知应用」权限',
-            child: Row(
-              children: [
-                Icon(
-                  _canInstall == true
-                      ? Icons.verified_rounded
-                      : Icons.info_outline_rounded,
-                  color: _canInstall == true ? scheme.primary : scheme.outline,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _canInstall == null
-                        ? '正在检测…'
-                        : (_canInstall! ? '已授权，可直接安装' : '未授权，安装时需允许'),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-                TextButton(
-                  onPressed: _openInstallSettings,
-                  child: const Text('去设置'),
-                ),
-              ],
+            const SizedBox(height: 12),
+            _InfoRow(
+              label: '版本',
+              value: info == null
+                  ? '—'
+                  : 'v${info.version}（${info.buildNumber}）',
             ),
-          ),
-          const SizedBox(height: 12),
-          _SectionCard(
-            title: '关于',
-            subtitle: '应用仓库客户端',
-            child: Column(
-              children: [
-                _InfoRow(
-                  label: '版本',
-                  value: info == null
-                      ? '—'
-                      : 'v${info.version}（${info.buildNumber}）',
-                ),
-                _InfoRow(label: '包名', value: info?.packageName ?? '—'),
-                _InfoRow(label: '当前地址', value: AppConfig.instance.baseUrl),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _openWebStore,
-                    icon: const Icon(Icons.public_rounded),
-                    label: const Text('在浏览器中打开商店'),
-                  ),
-                ),
-              ],
+            _InfoRow(
+              label: '已上架',
+              value: _storeCount == null ? '—' : '$_storeCount 款应用',
             ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            '下载的安装包来自你自建的商店服务端，安装前会校验 SHA-256，下载中断支持断点续传。',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
-          ),
-        ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _openWebStore,
+                icon: const Icon(Icons.public_rounded),
+                label: const Text('在浏览器中打开商店'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  /// 顶部品牌卡片：LOGO、名称、版本与一句话说明。
-  Widget _buildProfile(PackageInfo? info) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final info = _packageInfo;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Row(
-        children: [
-          const BrandMark(size: 52),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '应用仓库',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            pageInset,
+            6,
+            pageInset,
+            bottomNavInset(context),
+          ),
+          children: [
+            const PageTitle(text: '我的'),
+            const SizedBox(height: 14),
+            _ProfileCard(info: info),
+            const SizedBox(height: 9),
+            _StatsRow(storeCount: _storeCount),
+            const SizedBox(height: 14),
+            _SettingsCard(
+              rows: [
+                (
+                  label: '安装与更新',
+                  value: _canInstall == true ? '已授权' : '去授权',
+                  onTap: _openInstallSettings,
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  '自建应用分发中心',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontSize: 11.5,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                (
+                  label: '应用更新',
+                  value: '${UpdateScanner.updateCount.value} 个可更新',
+                  onTap: widget.onOpenUpdates,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  info == null
-                      ? '版本读取中…'
+                (
+                  label: '关于应用仓库',
+                  value: info == null
+                      ? '—'
                       : 'v${info.version}（${info.buildNumber}）',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 10.5,
-                    color: scheme.outline,
-                  ),
+                  onTap: _openAboutSheet,
                 ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 14),
+            Center(
+              child: Text(
+                '下载的安装包来自自建商店服务端，安装前校验 SHA-256',
+                style: TextStyle(fontSize: 10.5, color: scheme.outline),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// 更新入口：展示可更新数量并跳转到更新标签。
-class _UpdateEntry extends StatelessWidget {
-  const _UpdateEntry({required this.onTap});
+/// profile 卡：品牌 Logo 头像、名称与一句话状态。
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({required this.info});
 
-  final VoidCallback onTap;
+  /// 应用版本信息，未读取完成时为空。
+  final PackageInfo? info;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final version = info == null
+        ? '版本读取中…'
+        : 'v${info!.version}（${info!.buildNumber}）';
 
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.4),
-            ),
-          ),
-          child: Row(
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+      ),
+      child: ValueListenableBuilder<Map<String, int>>(
+        valueListenable: InstalledAppsService.instance.versions,
+        builder: (context, versions, _) {
+          return Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  Icons.system_update_alt_rounded,
-                  size: 21,
-                  color: scheme.primary,
+              ClipOval(
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  color: scheme.onSurface.withValues(alpha: 0.05),
+                  alignment: Alignment.center,
+                  child: const BrandMark(size: 32),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: ValueListenableBuilder<int>(
-                  valueListenable: UpdateScanner.updateCount,
-                  builder: (context, count, _) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              '应用更新',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (count > 0) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: scheme.error,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  count > 99 ? '99+' : '$count',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: scheme.onError,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          count > 0 ? '发现 $count 个可更新项' : '已安装应用均为最新版本',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontSize: 11,
-                            color: scheme.outline,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '本机用户',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.14,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '已安装 ${versions.length} 个应用 · $version',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: scheme.outline),
+                    ),
+                  ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: scheme.outline,
-              ),
             ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 三格统计：已安装、可更新与已上架。
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({required this.storeCount});
+
+  /// 仓库上架的应用总数，未知时为空。
+  final int? storeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Map<String, int>>(
+      valueListenable: InstalledAppsService.instance.versions,
+      builder: (context, versions, _) {
+        return ValueListenableBuilder<int>(
+          valueListenable: UpdateScanner.updateCount,
+          builder: (context, updates, _) {
+            return Row(
+              children: [
+                _StatCell(value: '${versions.length}', label: '已安装'),
+                const SizedBox(width: 9),
+                _StatCell(value: '$updates', label: '可更新'),
+                const SizedBox(width: 9),
+                _StatCell(
+                  value: storeCount == null ? '—' : '$storeCount',
+                  label: '已上架',
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// 单格统计：数值 16、标签 10 ink-3。
+class _StatCell extends StatelessWidget {
+  const _StatCell({required this.value, required this.label});
+
+  /// 数值文案。
+  final String value;
+
+  /// 标签文案。
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.9),
           ),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.32,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              label,
+              style: TextStyle(fontSize: 10, color: scheme.outline),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// 带标题的分组卡片。
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.title, required this.child, this.subtitle});
+/// 设置分组卡：单行设置项，行间发丝线，右侧取值与 chevron。
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({required this.rows});
 
-  final String title;
-  final String? subtitle;
-  final Widget child;
+  /// 设置项：文案、右侧取值与点击回调。
+  final List<({String label, String value, VoidCallback onTap})> rows;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-        ),
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              subtitle!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 11.5,
-                color: theme.colorScheme.outline,
+          for (var i = 0; i < rows.length; i++) ...[
+            InkWell(
+              onTap: rows[i].onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(13, 11, 11, 11),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        rows[i].label,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          letterSpacing: -0.1,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        rows[i].value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: scheme.outline,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: scheme.outline,
+                    ),
+                  ],
+                ),
               ),
             ),
+            if (i != rows.length - 1)
+              Container(
+                height: 1,
+                margin: const EdgeInsets.only(left: 13),
+                color: scheme.outlineVariant.withValues(alpha: 0.7),
+              ),
           ],
-          const SizedBox(height: 12),
-          child,
         ],
       ),
     );
@@ -514,10 +420,10 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -525,12 +431,15 @@ class _InfoRow extends StatelessWidget {
             width: 76,
             child: Text(
               label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
+              style: TextStyle(fontSize: 12, color: scheme.outline),
             ),
           ),
-          Expanded(child: Text(value, style: theme.textTheme.bodySmall)),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(fontSize: 12, color: scheme.onSurface),
+            ),
+          ),
         ],
       ),
     );

@@ -1,22 +1,32 @@
 import 'package:flutter/material.dart';
 
-import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
 import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
 
-/// 商店风格应用条目：图标、名称、辅助信息与右侧安装按钮，支持排行榜序号。
+/// 商店列表行：无卡片、无底色，直接铺在画布上。
+///
+/// 结构固定为「序号（可选）+ 44 图标 + 名称 / 下载次数与体积 + 右侧动作胶囊」。
+/// 未安装应用的「获取」用实心蓝，已安装的「打开」用 8% 浅蓝，一眼能分辨待安装项。
 class AppTile extends StatefulWidget {
-  /// 创建应用条目。
-  const AppTile({super.key, required this.app, this.rank});
+  /// 创建列表行。
+  const AppTile({
+    super.key,
+    required this.app,
+    this.rank,
+    this.showAction = true,
+  });
 
   /// 应用数据。
   final AppSummary app;
 
   /// 排行榜序号，为空时不展示序号列。
   final int? rank;
+
+  /// 是否展示右侧动作，已是最新的行只展示信息。
+  final bool showAction;
 
   @override
   State<AppTile> createState() => _AppTileState();
@@ -49,136 +59,117 @@ class _AppTileState extends State<AppTile> {
     }
   }
 
-  /// 排行榜前三名使用品牌蓝与两级灰阶，其余使用更浅的中性序号色。
-  Color _rankColor(ColorScheme scheme, int rank) {
-    switch (rank) {
-      case 1:
-        return scheme.primary;
-      case 2:
-        return const Color(0xFF7A7A7A);
-      case 3:
-        return const Color(0xFFB0B0B5);
-      default:
-        return scheme.outlineVariant;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final app = widget.app;
-    final version = app.currentVersion;
     final rank = widget.rank;
 
-    // 辅助信息只保留最有用的三项，避免条目过高
-    final meta = <String>[
-      if (app.category.isNotEmpty) app.category,
-      if (version != null) 'v${version.versionName}',
-      if (version != null && version.fileSize > 0) formatBytes(version.fileSize),
-      '${formatCount(app.downloadCount)}次下载',
-    ];
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.9),
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          onTap: () => openAppDetail(context, app),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (rank != null) ...[
-                  SizedBox(
-                    width: 24,
-                    child: Text(
-                      '$rank',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: rank <= 3 ? 19 : 15,
-                        fontWeight: rank <= 3 ? FontWeight.w800 : FontWeight.w600,
-                        fontStyle: FontStyle.italic,
-                        color: _rankColor(scheme, rank),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                AppIcon(name: app.name, iconUrl: app.iconUrl, size: 50),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              app.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.1,
-                              ),
-                            ),
-                          ),
-                          if (app.pinned) ...[
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.push_pin_rounded,
-                              size: 12,
-                              color: scheme.tertiary,
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        app.summary.isEmpty ? '暂无简介' : app.summary,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 11.5,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        meta.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10.5,
-                          color: scheme.outline,
-                        ),
-                      ),
-                    ],
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => openAppDetail(context, app),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            if (rank != null) ...[
+              SizedBox(
+                width: 20,
+                child: Text(
+                  '$rank',
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.outline,
                   ),
                 ),
-                const SizedBox(width: 8),
-                _buildAction(scheme),
-              ],
+              ),
+              const SizedBox(width: 9),
+            ],
+            AppIcon(name: app.name, iconUrl: app.iconUrl, size: 44),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          app.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.14,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      if (app.pinned) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.push_pin_rounded,
+                          size: 11,
+                          color: scheme.tertiary,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  _buildMeta(scheme),
+                ],
+              ),
             ),
-          ),
+            if (widget.showAction) ...[
+              const SizedBox(width: 10),
+              _buildAction(scheme),
+            ],
+          ],
         ),
       ),
     );
   }
 
-  /// 右侧操作按钮：已安装应用与网页作品展示「打开」，其余展示「安装」。
+  /// 副信息：下载次数与安装包体积，各带一个小图标；体积未知时只显示下载次数。
+  Widget _buildMeta(ColorScheme scheme) {
+    final version = widget.app.currentVersion;
+    final size = version != null && version.fileSize > 0
+        ? formatBytes(version.fileSize)
+        : null;
+
+    return Row(
+      children: [
+        Icon(Icons.download_rounded, size: 11, color: scheme.outline),
+        const SizedBox(width: 3),
+        Text(
+          formatCount(widget.app.downloadCount),
+          style: TextStyle(fontSize: 11.5, color: scheme.outline),
+        ),
+        if (size != null) ...[
+          const SizedBox(width: 9),
+          Icon(Icons.archive_outlined, size: 11, color: scheme.outline),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              size,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, color: scheme.outline),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 右侧动作胶囊：未安装为实心蓝「获取」，已安装为浅蓝「打开」。
   Widget _buildAction(ColorScheme scheme) {
     final packageName = widget.app.packageName;
 
@@ -190,43 +181,78 @@ class _AppTileState extends State<AppTile> {
             packageName.isNotEmpty &&
             installedPackages.contains(packageName);
         final isOpen = installed || widget.app.isWeb;
-        final background = isOpen
-            ? scheme.primary.withValues(alpha: 0.12)
-            : scheme.primary;
-        final foreground = isOpen ? scheme.primary : scheme.onPrimary;
 
-        return SizedBox(
-          width: 62,
-          height: 31,
-          child: FilledButton(
-            onPressed: _busy ? null : () => _handleAction(installed),
-            style: FilledButton.styleFrom(
-              backgroundColor: background,
-              foregroundColor: foreground,
-              disabledBackgroundColor: background,
-              disabledForegroundColor: foreground,
-              fixedSize: const Size(62, 31),
-              padding: EdgeInsets.zero,
-              elevation: 0,
-              shape: const StadiumBorder(),
-              textStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            child: _busy
-                ? SizedBox(
-                    width: 13,
-                    height: 13,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: foreground,
-                    ),
-                  )
-                : Text(isOpen ? '打开' : '安装'),
-          ),
+        return _ActionPill(
+          label: isOpen ? '打开' : '获取',
+          solid: !isOpen,
+          busy: _busy,
+          onPressed: () => _handleAction(installed),
         );
       },
+    );
+  }
+}
+
+/// 动作胶囊：`solid` 为实心蓝白字，其余为 8% 浅蓝底蓝字。
+class _ActionPill extends StatelessWidget {
+  const _ActionPill({
+    required this.label,
+    required this.solid,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  /// 按钮文案。
+  final String label;
+
+  /// 是否实心蓝。
+  final bool solid;
+
+  /// 是否处于安装中。
+  final bool busy;
+
+  /// 点击回调。
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = solid ? scheme.onPrimary : scheme.primary;
+    final background = solid
+        ? scheme.primary
+        : scheme.primary.withValues(alpha: 0.08);
+
+    return SizedBox(
+      height: 27,
+      child: FilledButton(
+        onPressed: busy ? null : onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: background,
+          foregroundColor: foreground,
+          disabledBackgroundColor: background,
+          disabledForegroundColor: foreground,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          minimumSize: const Size(0, 27),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          elevation: 0,
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.1,
+          ),
+        ),
+        child: busy
+            ? SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: foreground,
+                ),
+              )
+            : Text(label),
+      ),
     );
   }
 }
