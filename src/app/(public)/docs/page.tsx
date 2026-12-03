@@ -18,6 +18,7 @@ const TOC = [
   { id: "install-report", label: "安装上报（单点）" },
   { id: "version-report", label: "版本扫描上报（单点）" },
   { id: "dev-api", label: "开发接口与脚本接入" },
+  { id: "chunked-upload", label: "分片上传（断点续传）" },
   { id: "public-apis", label: "其他公开接口" },
   { id: "errors", label: "错误码与限流" },
   { id: "faq", label: "常见问题" },
@@ -902,7 +903,8 @@ curl -H "Authorization: Bearer ak_xxx" ${base}/api/dev/apps`}</pre>
               </thead>
               <tbody className="text-neutral-600 dark:text-neutral-300">
                 {[
-                  ["POST /api/dev/apps/{id}/releases", "请求体为 APK 二进制流；更新日志放 X-Version-Changelog 头（URL 编码）"],
+                  ["POST /api/dev/apps/{id}/releases", "请求体为 APK 二进制流（兼容旧脚本）；大文件建议改用分片上传 + staged 提交"],
+                  ["POST /api/dev/apps/{id}/releases/staged", "用分片上传 complete 返回的 token 提交版本，支持图标与更新日志"],
                   ["?publish=0", "只建草稿，缺省上传后直接发布为当前版本"],
                   ["?overwrite=1", "版本号已存在时用本次安装包覆盖，保留版本 ID 与下载次数"],
                   ["?forceUpdate=1", "标记强制更新，客户端不允许跳过"],
@@ -937,6 +939,75 @@ curl -X PATCH ${base}/api/dev/apps/APP_ID/screenshots \\
             <li>· <code className="font-mono text-[11px]">minSupportedVersionCode</code> 传 null 清除限制，且不能高于该版本自身 versionCode。</li>
             <li>· 截图排序的 order 是「原索引按新顺序排列」，缺项、重复或越界都会返回 400。</li>
             <li>· 管理端同款接口：<code className="font-mono text-[11px]">/api/admin/releases/&#123;id&#125;</code>、<code className="font-mono text-[11px]">/api/admin/apps/&#123;id&#125;/releases</code>、<code className="font-mono text-[11px]">/api/admin/apps/&#123;id&#125;/screenshots</code>，仅接受管理员 Cookie。</li>
+          </ul>
+        </section>
+
+        <section id="chunked-upload" className="surface scroll-mt-24 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold">分片上传（断点续传）</h2>
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
+              推荐
+            </span>
+          </div>
+          <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
+            大文件不再一次性整包上传：前端按 5 MB 切片，每片单独校验 SHA-256 后落盘，
+            服务端记录已完成分片。网络中断或刷新页面后，重新选择同一个文件只会补传缺失分片，
+            已上传部分不会重来。管理后台的上传向导已默认走这套协议；脚本也可按下面的流程接入。
+          </p>
+
+          <h3 className="mt-5 text-sm font-semibold">接口流程</h3>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-[13px]">
+              <thead className="text-xs text-neutral-500 dark:text-neutral-400">
+                <tr className="border-b border-black/[0.06] dark:border-white/[0.08]">
+                  <th className="py-2 pr-4 font-medium">步骤</th>
+                  <th className="py-2 pr-4 font-medium">接口</th>
+                  <th className="py-2 font-medium">说明</th>
+                </tr>
+              </thead>
+              <tbody className="text-neutral-600 dark:text-neutral-300">
+                {[
+                  ["1. 初始化 / 续传", "POST /api/apk-upload", "传 filename、fileSize、chunkSize 与可选 uploadId，返回 uploadId、totalChunks、received"],
+                  ["2. 查进度", "GET /api/apk-upload/{id}", "断线后先查 received，只补缺失下标；24 小时内有效"],
+                  ["3. 传分片", "PUT /api/apk-upload/{id}/chunks/{index}", "body 为分片二进制，X-Chunk-Sha256 为分片摘要；相同内容幂等"],
+                  ["4. 合并解析", "POST /api/apk-upload/{id}/complete", "校验大小与整文件 SHA-256，返回暂存 token 与解析结果"],
+                  ["5. 提交版本", "POST /api/{admin|dev}/apps/{id}/releases/staged", "用上一步的 token 发布或存草稿，支持封面与更新日志"],
+                  ["放弃上传", "DELETE /api/apk-upload/{id}", "删除会话与已落盘分片"],
+                ].map(([step, api, desc]) => (
+                  <tr key={step} className="border-b border-black/[0.04] last:border-0 dark:border-white/[0.06]">
+                    <td className="py-2 pr-4 whitespace-nowrap">{step}</td>
+                    <td className="py-2 pr-4 font-mono text-[11.5px]">{api}</td>
+                    <td className="py-2 text-neutral-500 dark:text-neutral-400">{desc}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <pre className="code-block mt-3 text-[11.5px]">{`# 1. 初始化（Cookie 或开发者 Bearer 均可）
+curl -b cookie.txt -X POST \${BASE}/api/apk-upload \\
+  -H 'Content-Type: application/json' \\
+  -d '{"filename":"app.apk","fileSize":51380224,"chunkSize":5242880}'
+# → {"uploadId":"…","chunkSize":5242880,"totalChunks":10,"received":[],"uploadedBytes":0}
+
+# 2. 切片并按 received 只补缺失分片
+split -b 5242880 -d -a 4 app.apk part-
+for f in part-*; do
+  i=\$((10#\${f##*-}))
+  curl -b cookie.txt -X PUT "\${BASE}/api/apk-upload/\${ID}/chunks/\${i}" \\
+    -H "X-Chunk-Sha256: \$(sha256sum "\$f" | cut -d' ' -f1)" \\
+    --data-binary @"\$f"
+done
+
+# 3. 合并并解析，拿到 token 后走 staged 提交
+curl -b cookie.txt -X POST "\${BASE}/api/apk-upload/\${ID}/complete"`}</pre>
+
+          <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
+            <li>· 分片默认 5 MB，可传 1–16 MB；单会话最多 4096 片，24 小时未完成自动清理。</li>
+            <li>· 每个分片必须与声明的字节数完全一致，服务端会重算 SHA-256，不符直接 400。</li>
+            <li>· 缺少分片时 complete 返回 400，<code className="font-mono text-[11px]">details.missing</code> 给出补传下标；整文件摘要不符也会拒绝合并。</li>
+            <li>· 上传会话绑定账号，其他人的 uploadId 无法查询、续传或合并。</li>
+            <li>· 浏览器端续传 ID 存在 localStorage，按「文件名 + 大小 + 修改时间」区分；换文件会重新建会话。</li>
           </ul>
         </section>
 

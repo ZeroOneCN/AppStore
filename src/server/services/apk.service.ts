@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
 import fs from "node:fs/promises";
 import { Transform, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -89,6 +89,19 @@ export async function streamApkToTemp(
   }
 
   return { tempPath, sha256: hash.digest("hex"), fileSize };
+}
+
+/**
+ * 计算文件 SHA-256，流式读取，避免大文件整体载入内存。
+ * @param filePath 文件绝对路径
+ * @returns 小写十六进制摘要
+ */
+export async function hashFile(filePath: string): Promise<string> {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(filePath)) {
+    hash.update(chunk as Buffer);
+  }
+  return hash.digest("hex");
 }
 
 /**

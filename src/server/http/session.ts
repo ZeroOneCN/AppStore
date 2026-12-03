@@ -177,6 +177,38 @@ export async function requireDeveloperApp(
 }
 
 /**
+ * 分片上传身份：管理员与开发者共用上传接口，以 role + actor 区分归属。
+ */
+export interface UploadActor {
+  role: "admin" | "developer";
+  /** 会话归属标记：管理员为用户名，开发者为 dev:<用户名>，与现有暂存提交校验保持一致 */
+  actor: string;
+}
+
+/**
+ * 校验分片上传身份：优先 Cookie 会话（管理员或开发者），其次开发者 API Key。
+ *
+ * 上传会话按 actor 绑定，避免拿到别人的 uploadId 续传或合并；
+ * 该标记必须与 /apk/stage 及 staged 提交的 actor 规则完全一致，否则提交会被判为他人会话。
+ *
+ * @returns 上传者身份
+ * @throws AppError 未登录或凭据无效时抛出 UNAUTHORIZED
+ */
+export async function requireUploadActor(): Promise<UploadActor> {
+  const session = await getSession();
+  if (session) {
+    return {
+      role: session.role,
+      actor: session.role === "admin" ? session.username : `dev:${session.username}`,
+    };
+  }
+
+  // 浏览器 Cookie 不可用时，允许开发者用 Bearer API Key 走脚本上传
+  const developer = await requireDeveloper();
+  return { role: "developer", actor: `dev:${developer.username}` };
+}
+
+/**
  * 提取登录限流使用的客户端标识。
  * 优先使用反向代理写入的 X-Real-IP；否则取 X-Forwarded-For 最后一跳（由最近的代理追加），
  * 避免攻击者伪造最左侧地址绕过限流。

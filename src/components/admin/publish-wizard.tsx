@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkApkFile } from "@/lib/apk-file";
+import { uploadApkInChunks } from "@/lib/chunked-upload";
 import { formatBytes } from "@/lib/format";
 import { HelpTip } from "./help-tip";
 import type { AdminReleaseData } from "./types";
@@ -189,45 +190,28 @@ export function PublishWizard({
     setProgress(0);
     setError(null);
 
-    const xhr = new XMLHttpRequest();
-    const query = new URLSearchParams({ filename: file.name });
-    xhr.open("POST", `${apiBase}/apk/stage?${query.toString()}`);
-    xhr.setRequestHeader("Content-Type", "application/octet-stream");
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) setProgress(Math.round((event.loaded / event.total) * 100));
-    };
-
-    xhr.onload = () => {
+    try {
+      // 5 MB 分片 + 断点续传：弱网断开后再次点击只补传缺失分片
+      const payload = await uploadApkInChunks<StageResponse>(file, {
+        onProgress: (next) => setProgress(next.percent),
+      });
+      setStaged(payload);
+      setIconId(payload.icons[0]?.id ?? "");
+      const duplicated = releases.some(
+        (release) => release.versionCode === payload.parsed.versionCode,
+      );
+      setOverwrite(duplicated);
+      setProgress(100);
+      setStep(2);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : `解析失败（HTTP 未知），请检查安装包后重试`,
+      );
+    } finally {
       setUploading(false);
-      let data: unknown = null;
-      try {
-        data = JSON.parse(xhr.responseText) as unknown;
-      } catch {
-        data = null;
-      }
-
-      if (xhr.status >= 200 && xhr.status < 300 && data) {
-        const payload = data as StageResponse;
-        setStaged(payload);
-        setIconId(payload.icons[0]?.id ?? "");
-        const duplicated = releases.some(
-          (release) => release.versionCode === payload.parsed.versionCode,
-        );
-        setOverwrite(duplicated);
-        setProgress(100);
-        setStep(2);
-      } else {
-        setError(errorMessageOf(data, `解析失败（HTTP ${xhr.status}），请检查安装包后重试`));
-      }
-    };
-
-    xhr.onerror = () => {
-      setUploading(false);
-      setError("上传失败：网络中断或连接被重置");
-    };
-
-    xhr.send(file);
+    }
   }
 
   /**

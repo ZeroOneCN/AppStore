@@ -5,7 +5,7 @@ import type { Readable } from "node:stream";
 import { AppError } from "../infra/errors";
 import { storagePath } from "../infra/paths";
 import { extractScreenshotCandidates } from "./apk-screenshot.service";
-import { assertZipMagic, parseApk, streamApkToTemp } from "./apk.service";
+import { assertZipMagic, hashFile, parseApk, streamApkToTemp } from "./apk.service";
 import { cleanupExpiredDrafts } from "./release.service";
 
 /** 暂存目录相对 tmp 的子目录 */
@@ -125,12 +125,78 @@ export async function stageApkUpload(input: {
   void cleanupExpiredDrafts().catch(() => undefined);
 
   const uploaded = await streamApkToTemp(input.body, input.maxBytes);
-  let stagedTempPath: string | null = uploaded.tempPath;
+  try {
+    return await finishStaging({
+      tempPath: uploaded.tempPath,
+      sha256: uploaded.sha256,
+      fileSize: uploaded.fileSize,
+      actor: input.actor,
+    });
+  } catch (error) {
+    await fs.rm(uploaded.tempPath, { force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
+/**
+ * 从已落盘的完整文件暂存并解析。
+ *
+ * 供分片上传合并完成后复用：调用方已完成分片校验与 SHA-256 计算时可直接传入，
+ * 省掉一次整文件读取；未提供时内部流式计算。
+ *
+ * @param input 文件路径、大小上限、上传者、可选摘要与文件大小
+ * @returns token、解析结果与图标候选（含预览图）
+ * @throws AppError 文件不存在、超限或解析失败时抛出
+ */
+export async function stageApkFromFile(input: {
+  filePath: string;
+  maxBytes: number;
+  actor: string;
+  sha256?: string;
+  fileSize?: number;
+}): Promise<StagedApkSummary> {
+  void cleanupExpiredStaging();
+  void cleanupExpiredDrafts().catch(() => undefined);
+
+  const stat = await fs.stat(input.filePath).catch(() => null);
+  if (!stat || !stat.isFile()) {
+    throw new AppError("VALIDATION_FAILED", "上传文件不存在或已被清理，请重新上传");
+  }
+  const fileSize = input.fileSize ?? stat.size;
+  if (fileSize <= 0) {
+    throw new AppError("VALIDATION_FAILED", "上传文件为空，请重新选择安装包");
+  }
+  if (fileSize > input.maxBytes) {
+    throw new AppError("FILE_TOO_LARGE", "APK 体积超过上传上限");
+  }
+
+  return finishStaging({
+    tempPath: input.filePath,
+    sha256: input.sha256 ?? (await hashFile(input.filePath)),
+    fileSize,
+    actor: input.actor,
+  });
+}
+
+/**
+ * 暂存收尾：校验 ZIP 头、解析 APK、写入图标与截图候选及元数据。
+ *
+ * 调用方负责在失败时清理源文件；本函数只清理自己创建的暂存目录。
+ *
+ * @param input 源文件路径、摘要、大小与上传者
+ * @returns token、解析结果与图标候选
+ */
+async function finishStaging(input: {
+  tempPath: string;
+  sha256: string;
+  fileSize: number;
+  actor: string;
+}): Promise<StagedApkSummary> {
   let createdDir: string | null = null;
 
   try {
-    await assertZipMagic(uploaded.tempPath);
-    const parsed = await parseApk(uploaded.tempPath);
+    await assertZipMagic(input.tempPath);
+    const parsed = await parseApk(input.tempPath);
 
     const token = randomUUID();
     const dir = stagingDir(token);
@@ -140,17 +206,16 @@ export async function stageApkUpload(input: {
 
     const apkPath = path.join(/*turbopackIgnore: true*/ dir, "app.apk");
     try {
-      await fs.rename(uploaded.tempPath, apkPath);
+      await fs.rename(input.tempPath, apkPath);
     } catch (error) {
       // 跨磁盘分区时退化为复制后删除
       if ((error as NodeJS.ErrnoException).code === "EXDEV") {
-        await fs.copyFile(uploaded.tempPath, apkPath);
-        await fs.rm(uploaded.tempPath, { force: true });
+        await fs.copyFile(input.tempPath, apkPath);
+        await fs.rm(input.tempPath, { force: true });
       } else {
         throw error;
       }
     }
-    stagedTempPath = null;
 
     const icons: StagedApkMeta["icons"] = [];
     const summaries: StagedIconSummary[] = [];
@@ -192,16 +257,16 @@ export async function stageApkUpload(input: {
       actor: input.actor,
       createdAt: new Date().toISOString(),
       apkPath,
-      sha256: uploaded.sha256,
-      fileSize: uploaded.fileSize,
+      sha256: input.sha256,
+      fileSize: input.fileSize,
       parsed: {
         packageName: parsed.packageName,
         versionCode: parsed.versionCode,
         versionName: parsed.versionName,
         minSdk: parsed.minSdk,
         signFingerprint: parsed.signFingerprint,
-        fileSize: uploaded.fileSize,
-        sha256: uploaded.sha256,
+        fileSize: input.fileSize,
+        sha256: input.sha256,
       },
       icons,
       screenshots: screenshotMeta,
@@ -217,7 +282,6 @@ export async function stageApkUpload(input: {
     if (createdDir) {
       await fs.rm(createdDir, { recursive: true, force: true }).catch(() => undefined);
     }
-    if (stagedTempPath) await fs.rm(stagedTempPath, { force: true }).catch(() => undefined);
     throw error;
   }
 }

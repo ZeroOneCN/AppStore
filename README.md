@@ -177,6 +177,7 @@
 | B122 | 全部更新去掉二次确认：点一下直接按顺序开始下载，不再弹「将依次下载并安装 N 个更新」的确认框；下载进度、排队状态与「点按停止」都在列表内可见，误触可随时中止；版本升至 1.6.6(50) | 已完成 |
 | B123 | 队列期间保留「已下载」：安装器等待用户确认时，按钮不再 8 秒后回落成「更新」，否则既像队列卡住，也可能被再点一次而重复下载；队列结束后才恢复。版本升至 1.6.8(52) | 已完成 |
 | B124 | 设备唯一识别改用 MAC：Android 原生新增 `deviceIdentity`（`NetworkInterface` → `/sys/class/net` → `WifiManager` 三级读取，过滤 `02:00:00:00:00:00` 等占位地址与本地管理位为 1 的随机 MAC，失败回退 `ANDROID_ID`，最后才用本地随机串），`InstallService` 桥接、`AnalyticsService` 以 `mac:<12 位十六进制>` 作为稳定 `deviceId` 并携带 `deviceMac`；服务端新增 `deviceMac` 字段与迁移（`AnalyticsEvent` / `DeviceAppState`），新增 `device-identity` 统一设备键解析，安装、设备快照、一站式同步三个接口均接收 `deviceMac`（`deviceId` 与 `deviceMac` 至少一项），有 MAC 时安装去重窗口 24h 且清理同 MAC 的旧随机 ID 快照；统计页「安装设备」改为按设备去重计数、型号名折叠空白，新增「最近活跃设备」表（掩码 MAC / 系统 / 安装次数 / 最近上报），docs 与 OpenAPI 同步；版本升至 1.6.9(53) | 已完成 |
+| B125 | APK 分片上传与断点续传：新增 `apk-upload.service`（会话目录 `storage/tmp/apk-uploads/{id}`，默认 5 MB 分片、1–16 MB 可调、最多 4096 片、24h 有效），分片按 SHA-256 命名落盘、`index.json` 凭证幂等写入，`complete` 顺序合并并校验整文件大小与摘要后复用 `stageApkFromFile` 解析；新增 `requireUploadActor`（管理员/开发者 Cookie 或开发者 Bearer）与四个路由 `POST /api/apk-upload`、`GET|DELETE /api/apk-upload/{id}`、`PUT /api/apk-upload/{id}/chunks/{index}`、`POST /api/apk-upload/{id}/complete`，proxy 放行并补限流；`apk-staging` 抽出 `stageApkFromFile`，`apk.service` 新增流式 `hashFile`；前端新增 `lib/chunked-upload.ts`（5 MB 切片、3 路并发、逐片 SHA-256、指数退避、localStorage 按文件信息续传），创建/发布向导替换整包 XHR；docs 新增「分片上传（断点续传）」章节、OpenAPI 增加 upload tag 与四个路径；旧 `/apk/stage` 与二进制发版接口保留兼容 | 已完成 |
 
 ## 四、约定
 

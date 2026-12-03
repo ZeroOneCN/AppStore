@@ -23,6 +23,17 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-03",
     entries: [
       {
+        tag: "功能",
+        title: "上传改为 5 MB 分片，断了只补缺失片",
+        items: [
+          "新增分片上传协议：POST /api/apk-upload 初始化、PUT /chunks/{index} 逐片上传、POST /complete 合并解析、GET 查进度、DELETE 放弃会话",
+          "服务端按分片 SHA-256 落盘并记录完成凭证，重复上传相同分片幂等；缺片时 complete 返回 details.missing，整文件大小与摘要双重校验",
+          "上传会话绑定账号、24 小时有效，按文件信息恢复；已上传分片不会因断网或刷新页面重来",
+          "管理后台的创建/发布向导改为 5 MB 分片、3 路并发、失败指数退避重试，续传 ID 存在 localStorage；弱网下只补缺失分片",
+          "旧的 APK 二进制直传接口保留兼容，大文件建议走分片 + staged 提交；/docs 新增「分片上传」章节并同步 OpenAPI",
+        ],
+      },
+      {
         tag: "数据",
         title: "设备唯一 ID 改用 MAC，同机不再重复计数",
         items: [

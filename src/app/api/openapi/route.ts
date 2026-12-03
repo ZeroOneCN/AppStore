@@ -18,6 +18,7 @@ function filterPaths(
     Object.entries(paths).filter(([key]) => {
       if (key.startsWith("/api/admin")) return false;
       if (key.startsWith("/api/dev")) return role === "developer";
+      if (key.startsWith("/api/apk-upload")) return role !== null;
       return true;
     }),
   );
@@ -54,6 +55,7 @@ export async function GET(request: Request): Promise<Response> {
         { name: "update", description: "应用内更新检查" },
         { name: "client", description: "客户端一站式同步（推荐）：检查更新 + 版本快照 + 安装事件" },
         { name: "analytics", description: "客户端可选上报（页面浏览、安装与更新）" },
+        { name: "upload", description: "APK 分片上传：5 MB 分片、断点续传、按分片哈希落盘" },
         { name: "ops", description: "运维与健康检查" },
         { name: "admin", description: "管理后台接口，需管理员会话 Cookie" },
         { name: "dev", description: "开发者接口，仅能访问本人数据" },
@@ -61,6 +63,7 @@ export async function GET(request: Request): Promise<Response> {
     ).filter((tag) => {
       if (tag.name === "admin") return role === "admin";
       if (tag.name === "dev") return role === "admin" || role === "developer";
+      if (tag.name === "upload") return role !== null;
       return true;
     }),
     components: {
@@ -644,6 +647,180 @@ export async function GET(request: Request): Promise<Response> {
               headers: { "Retry-After": { $ref: "#/components/headers/RetryAfter" } },
               content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
             },
+          },
+        },
+      },
+      "/api/apk-upload": {
+        post: {
+          tags: ["upload"],
+          summary: "初始化或恢复 APK 分片上传",
+          description:
+            "把 APK 切成 5 MB 分片，服务端按分片 SHA-256 落盘并记录完成凭证。传入 uploadId 时校验文件名、大小一致后返回已完成分片，客户端只补传缺失部分。需要管理员会话 Cookie，或开发者 Cookie / Bearer API Key。单 IP 每分钟最多 30 次。",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["filename", "fileSize"],
+                  properties: {
+                    filename: { type: "string", maxLength: 200 },
+                    fileSize: { type: "integer", minimum: 1, description: "APK 总字节数" },
+                    chunkSize: {
+                      type: "integer",
+                      description: "分片大小，默认 5 MB，允许 1–16 MB",
+                    },
+                    sha256: {
+                      type: "string",
+                      pattern: "^[0-9a-fA-F]{64}$",
+                      description: "可选，整文件摘要；合并时会再次校验",
+                    },
+                    uploadId: {
+                      type: "string",
+                      description: "续传时传上次的会话 ID；失效会自动新建",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "会话状态",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      uploadId: { type: "string" },
+                      filename: { type: "string" },
+                      fileSize: { type: "integer" },
+                      chunkSize: { type: "integer" },
+                      totalChunks: { type: "integer" },
+                      received: { type: "array", items: { type: "integer" } },
+                      uploadedBytes: { type: "integer" },
+                    },
+                  },
+                },
+              },
+            },
+            "400": { description: "参数非法或文件信息与续传会话不一致" },
+            "401": { description: "未登录或凭据无效" },
+            "413": { description: "APK 超过站点配置的上传上限" },
+            "429": {
+              description: "同一 IP 每分钟超过 30 次",
+              headers: { "Retry-After": { $ref: "#/components/headers/RetryAfter" } },
+            },
+          },
+        },
+      },
+      "/api/apk-upload/{id}": {
+        get: {
+          tags: ["upload"],
+          summary: "查询分片上传进度",
+          description: "返回 received 分片下标与已上传字节数，用于断点续传。",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": { description: "会话状态，字段同初始化接口" },
+            "403": { description: "会话属于其他账号" },
+            "404": { description: "会话不存在或已过期" },
+          },
+        },
+        delete: {
+          tags: ["upload"],
+          summary: "放弃分片上传",
+          description: "删除会话目录与全部分片，释放磁盘。",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": { description: "已删除：{ ok: true }" },
+            "403": { description: "会话属于其他账号" },
+            "404": { description: "会话不存在或已过期" },
+          },
+        },
+      },
+      "/api/apk-upload/{id}/chunks/{index}": {
+        put: {
+          tags: ["upload"],
+          summary: "上传单个分片",
+          description:
+            "请求体为分片二进制，需与声明的分片大小完全一致；X-Chunk-Sha256 为客户端计算的摘要，服务端会重新计算比对。相同内容重复上传幂等，不同内容返回 409。单 IP 每分钟最多 600 次。",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            {
+              name: "index",
+              in: "path",
+              required: true,
+              schema: { type: "integer", minimum: 0 },
+              description: "从 0 开始的分片下标",
+            },
+            {
+              name: "X-Chunk-Sha256",
+              in: "header",
+              required: false,
+              schema: { type: "string", pattern: "^[0-9a-fA-F]{64}$" },
+              description: "分片 SHA-256，缺省时服务端自行计算",
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/octet-stream": { schema: { type: "string", format: "binary" } },
+            },
+          },
+          responses: {
+            "200": { description: "最新会话状态（received / uploadedBytes）" },
+            "400": { description: "下标越界、分片大小或摘要不符" },
+            "409": { description: "该分片已存在不同内容，需要重新开始上传" },
+            "413": { description: "分片体积超过上限" },
+            "429": { description: "同一 IP 每分钟超过 600 次" },
+          },
+        },
+      },
+      "/api/apk-upload/{id}/complete": {
+        post: {
+          tags: ["upload"],
+          summary: "合并分片并解析 APK",
+          description:
+            "按顺序合并全部分片，校验整文件大小与 SHA-256，再复用暂存解析流程。缺少分片时返回 400，details.missing 给出需要补传的下标。成功返回的 token 可直接用于发布接口的 staged 提交。",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: {
+            "200": {
+              description: "暂存结果：token、parsed、icons、screenshots",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      token: { type: "string" },
+                      parsed: {
+                        type: "object",
+                        properties: {
+                          packageName: { type: "string" },
+                          versionCode: { type: "integer" },
+                          versionName: { type: "string" },
+                          minSdk: { type: ["integer", "null"] },
+                          fileSize: { type: "integer" },
+                          sha256: { type: "string" },
+                        },
+                      },
+                      icons: { type: "array", items: { type: "object" } },
+                      screenshots: { type: "array", items: { type: "object" } },
+                    },
+                  },
+                },
+              },
+            },
+            "400": {
+              description: "分片缺失（details.missing）、整文件摘要不符或分片大小不符",
+            },
+            "409": { description: "同一会话正在合并中" },
+            "422": { description: "不是有效 APK 或解析失败" },
           },
         },
       },
