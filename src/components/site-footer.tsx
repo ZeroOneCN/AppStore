@@ -23,14 +23,14 @@ const GROUPS = [
 ];
 
 /**
- * 前台页脚：Apple 式米白瓷砖收尾，12px 细字与发丝线分隔。
+ * 前台页脚：清玻璃收尾，12px 细字与发丝线分隔，与全站极光画布连续。
  * @returns 页脚结构
  */
 export async function SiteFooter() {
   const { siteName } = await getSiteSettings();
 
   return (
-    <footer className="mt-20 border-t border-hairline bg-parchment">
+    <footer className="mt-20 border-t border-[rgba(29,29,31,0.06)] bg-[rgba(255,255,255,0.48)] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-2xl backdrop-saturate-150">
       <div className="page-shell py-12">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
           <div>
@@ -59,7 +59,7 @@ export async function SiteFooter() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-5 text-[11px] text-ink-muted">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(29,29,31,0.06)] pt-5 text-[11px] text-ink-muted">
           <span>© {siteName}</span>
           <span>数据存储在自建服务器上</span>
         </div>
