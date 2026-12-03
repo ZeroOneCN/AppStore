@@ -133,7 +133,7 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
           />
         </div>
       ) : (
-        <div className="mt-4 grid flex-1 auto-rows-fr content-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
+        <div className="mt-4 grid flex-1 auto-rows-fr content-start grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((app) => (
             <AppCard key={app.id} app={app} />
           ))}
@@ -152,7 +152,7 @@ function AppsSkeleton() {
     <div className="page-shell flex flex-1 animate-pulse flex-col py-8 sm:py-10">
       <div className="h-20 w-full max-w-xl rounded-[18px] bg-black/[0.04]" />
       <div className="mt-6 h-32 rounded-[18px] bg-black/[0.04]" />
-      <div className="mt-4 grid flex-1 content-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]">
+      <div className="mt-4 grid flex-1 content-start grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: 8 }).map((_, index) => (
           <div key={index} className="h-44 rounded-[18px] bg-black/[0.04]" />
         ))}
