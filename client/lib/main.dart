@@ -24,8 +24,11 @@ Future<void> main() async {
     ),
   );
   await AppConfig.instance.load();
-  // 玻璃折射 shader 预加载，失败会自动回退为纯模糊，不阻塞首屏
-  unawaited(LiquidGlassShader.preload());
+  // 玻璃折射 shader 预加载：本地 asset 通常几十毫秒，超时则回退纯模糊
+  await LiquidGlassShader.preload().timeout(
+    const Duration(milliseconds: 400),
+    onTimeout: () {},
+  );
   // 后台确认上次拉起安装的应用是否已安装完成并上报统计，不阻塞首屏
   unawaited(AnalyticsService.instance.flushPendingInstalls());
   runApp(const AppStoreApp());

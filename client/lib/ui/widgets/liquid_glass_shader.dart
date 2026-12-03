@@ -15,6 +15,14 @@ class LiquidGlassShader {
   static bool _started = false;
   static bool _available = false;
 
+  /// shader 就绪状态：玻璃层监听它，决定何时从实色过渡到模糊折射。
+  static final ValueNotifier<bool> ready = ValueNotifier<bool>(false);
+
+  static ui.ImageFilter? _cached;
+  static double _cachedWidth = 0;
+  static double _cachedHeight = 0;
+  static double _cachedRadius = 0;
+
   /// shader 是否已成功加载。
   static bool get isReady => _available;
 
@@ -28,6 +36,7 @@ class LiquidGlassShader {
       );
       _shader = _program!.fragmentShader();
       _available = true;
+      ready.value = true;
     } catch (error) {
       debugPrint('[LiquidGlass] shader 加载失败，回退纯模糊：$error');
     }
@@ -48,17 +57,32 @@ class LiquidGlassShader {
     final height = size.height * devicePixelRatio;
     if (width < 2 || height < 2) return null;
 
+    // 尺寸不变时复用滤镜，避免每帧新建 filter 导致 backdrop 图层重建
+    final radiusPixel = radius * devicePixelRatio;
+    if (_cached != null &&
+        _cachedWidth == width &&
+        _cachedHeight == height &&
+        _cachedRadius == radiusPixel) {
+      return _cached;
+    }
+
     try {
       shader
         ..setFloat(0, width)
         ..setFloat(1, height)
-        ..setFloat(2, radius * devicePixelRatio)
+        ..setFloat(2, radiusPixel)
         ..setFloat(3, refract * devicePixelRatio)
         ..setFloat(4, band * devicePixelRatio);
-      return ui.ImageFilter.shader(shader);
+      final filter = ui.ImageFilter.shader(shader);
+      _cached = filter;
+      _cachedWidth = width;
+      _cachedHeight = height;
+      _cachedRadius = radiusPixel;
+      return filter;
     } catch (error) {
       debugPrint('[LiquidGlass] 折射滤镜创建失败，永久回退：$error');
       _available = false;
+      ready.value = false;
       return null;
     }
   }
