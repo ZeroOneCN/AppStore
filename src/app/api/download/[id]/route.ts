@@ -3,13 +3,12 @@ import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import { prisma } from "@/server/db";
 import { AppError, isAppError, toErrorResponse } from "@/server/infra/errors";
-import { logger } from "@/server/infra/logger";
 import { resolveStoredPath } from "@/server/infra/paths";
 import { SIGN_TTL_SECONDS } from "@/server/infra/constants";
 import { parseRange } from "@/server/http/range";
 import { getReleaseWithApp } from "@/server/services/release.service";
-import { syncAchievementsForApp } from "@/server/services/achievement.service";
 import { recordDownload } from "@/server/services/analytics.service";
+import { incrementDownloadCounters } from "@/server/services/download-counter.service";
 import { verifyDownloadSignature } from "@/server/services/signing.service";
 
 /**
@@ -141,29 +140,6 @@ async function renderDownloadError(error: unknown, releaseId: string): Promise<R
       "X-Robots-Tag": "noindex",
     },
   });
-}
-
-/**
- * 下载计数自增，失败只记录日志，不影响下载本身。
- * @param appId 应用 ID
- * @param releaseId 版本 ID
- * @returns 无
- */
-function incrementDownloadCounters(appId: string, releaseId: string): void {
-  void Promise.all([
-    // 使用原生 SQL 自增，避免 Prisma 自动刷新 App.updatedAt 导致「更新时间」跟着下载变动
-    prisma.$executeRaw`UPDATE "App" SET "downloadCount" = "downloadCount" + 1 WHERE "id" = ${appId}`,
-    prisma.release.update({ where: { id: releaseId }, data: { downloadCount: { increment: 1 } } }),
-  ])
-    // 计数写回后再判定成就，确保新下载量参与阈值比较
-    .then(() => syncAchievementsForApp(appId))
-    .catch((error: unknown) => {
-      logger.warn("下载计数更新失败", {
-        appId,
-        releaseId,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    });
 }
 
 /**

@@ -5,6 +5,7 @@ import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { parseRange } from "@/server/http/range";
 import { locatePatchFile } from "@/server/services/patch.service";
 import { getReleaseWithApp } from "@/server/services/release.service";
+import { incrementDownloadCounters } from "@/server/services/download-counter.service";
 import { verifyPatchSignature } from "@/server/services/signing.service";
 
 /**
@@ -56,6 +57,11 @@ export async function GET(
     const end = range ? range.end : size - 1;
     headers.set("Content-Length", String(end - start + 1));
     if (range) headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+
+    if (start === 0) {
+      // 增量更新同样算一次下载；断点续传不重复计数
+      incrementDownloadCounters(release.appId, release.id);
+    }
 
     const stream = Readable.toWeb(createReadStream(patchPath, { start, end })) as ReadableStream<Uint8Array>;
     return new Response(stream, { status: range ? 206 : 200, headers });
