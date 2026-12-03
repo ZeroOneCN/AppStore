@@ -49,6 +49,8 @@ class LiquidGlassShader {
     required double devicePixelRatio,
     double refract = 20,
     double band = 30,
+    double blur = 14,
+    double saturation = 1.6,
   }) {
     final shader = _shader;
     if (!_available || shader == null) return null;
@@ -72,7 +74,9 @@ class LiquidGlassShader {
         ..setFloat(1, height)
         ..setFloat(2, radiusPixel)
         ..setFloat(3, refract * devicePixelRatio)
-        ..setFloat(4, band * devicePixelRatio);
+        ..setFloat(4, band * devicePixelRatio)
+        ..setFloat(5, blur * devicePixelRatio)
+        ..setFloat(6, saturation);
       final filter = ui.ImageFilter.shader(shader);
       _cached = filter;
       _cachedWidth = width;

@@ -470,7 +470,8 @@ class GlassSurface extends StatelessWidget {
         ? GlassNavBar._blurFull
         : GlassNavBar._blurLight;
 
-    // 先模糊再折射：shader 拿到的就是糊开的背景，边缘弯折才自然
+    // 模糊与遮罩都在 shader 内完成：滤镜链只剩一层，圆角外由 mask 保证透明，
+    // 不再依赖宿主裁剪，滚动时也不会露出四个矩形角
     return LayoutBuilder(
       builder: (context, constraints) {
         final refract = LiquidGlassShader.filter(
@@ -478,13 +479,10 @@ class GlassSurface extends StatelessWidget {
           radius: radius,
           devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
         );
-        final filter = refract == null
-            ? blur
-            : ImageFilter.compose(outer: refract, inner: blur);
 
         return ClipRRect(
           borderRadius: borderRadius,
-          child: BackdropFilter(filter: filter, child: glass),
+          child: BackdropFilter(filter: refract ?? blur, child: glass),
         );
       },
     );

@@ -167,6 +167,7 @@
 | B114 | 修复滚动时导航露出矩形伪影：Impeller 在滚动中重采样 backdrop 时会跳过 `ClipRRect` 的圆角裁剪，`ImageFilter.shader` 于是在圆角外输出不透明矩形。shader 改为按 SDF 生成 alpha 遮罩（`mask = 1 - smoothstep(-1, 1, d)`）并输出预乘色，圆角外彻底透明，即使宿主忘记裁剪也不会露底；版本升至 1.5.3(38) | 已完成 |
 | B115 | 彻底消除冷启动瞬间的矩形：① `LiquidGlassShader` 暴露 `ready` 通知，`GlassSurface` 在就绪前**不挂 backdrop**、改铺接近不透明的填充（浅色 78% / 深色 75%），就绪后自动过渡到玻璃，杜绝"无遮挡的裸模糊"那一帧；② 折射滤镜按尺寸/圆角做缓存，避免每帧新建 `ImageFilter` 触发 backdrop 图层重建；③ `main()` 改为 await 预加载（400ms 超时），首帧即完整滤镜；版本升至 1.5.4(39) | 已完成 |
 | B116 | 修复两处矩形高亮：① 导航项由 `InkWell` 改为 `GestureDetector`，切换时不再出现 Material 的直角按压阴影，只保留绽放与颜色过渡；② `AppTile` 关闭 `overlayColor/highlightColor/splashColor`，长按应用行不再有越出圆角的矩形灰块；③ 领奖台卡与分类卡的 `Material` 补 `clipBehavior: Clip.antiAlias`，高亮裁剪进圆角；版本升至 1.5.5(40) | 已完成 |
+| B117 | 滚动四角矩形的根因是 `ImageFilter.compose(outer: shader, inner: blur)` 的执行顺序：模糊在 shader 的圆角 mask 之后执行，把 mask 边缘糊开，四个角又出现半透明矩形。改为**模糊进 shader**：`liquid_glass.frag` 内置 13 点近似高斯（中心 + 内圈 8 + 外圈 4），配合折射位移、色散、饱和度与 SDF 遮罩，滤镜链只剩 `ImageFilter.shader` 一层；`GlassSurface` 不再做 `compose`，未就绪时仍回退纯模糊；版本升至 1.5.6(41) | 已完成 |
 
 ## 四、约定
 
