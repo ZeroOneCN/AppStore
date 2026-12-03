@@ -44,17 +44,17 @@ class AppColors {
   /// 导航选中态药丸（深色模式：近白）。
   static const Color navPillOnDark = Color(0xFFF5F5F7);
 
-  /// 玻璃胶囊填充，完整档：浅色 52%。
-  static const Color glassFill = Color(0x85FFFFFF);
+  /// 玻璃胶囊填充，完整档：浅色 45%。
+  static const Color glassFill = Color(0x73FFFFFF);
 
-  /// 玻璃胶囊填充，完整档：深色 50%。
-  static const Color glassFillOnDark = Color(0x801C1C1E);
+  /// 玻璃胶囊填充，完整档：深色 46%。
+  static const Color glassFillOnDark = Color(0x751C1C1E);
 
-  /// 玻璃胶囊填充，轻玻璃档：浅色 64%。
-  static const Color glassFillSoft = Color(0xA3FFFFFF);
+  /// 玻璃胶囊填充，轻玻璃档：浅色 56%。
+  static const Color glassFillSoft = Color(0x8FFFFFFF);
 
-  /// 玻璃胶囊填充，轻玻璃档：深色 64%。
-  static const Color glassFillSoftOnDark = Color(0xA31C1C1E);
+  /// 玻璃胶囊填充，轻玻璃档：深色 58%。
+  static const Color glassFillSoftOnDark = Color(0x941C1C1E);
 
   /// 玻璃 1px 高光边，浅色。
   static const Color glassStroke = Color(0x99FFFFFF);

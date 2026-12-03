@@ -9,6 +9,7 @@ import 'core/app_config.dart';
 import 'core/design.dart';
 import 'services/analytics_service.dart';
 import 'ui/home_shell.dart';
+import 'ui/widgets/liquid_glass_shader.dart';
 
 /// 应用入口：先读取本地保存的服务端地址，再启动界面。
 Future<void> main() async {
@@ -23,6 +24,8 @@ Future<void> main() async {
     ),
   );
   await AppConfig.instance.load();
+  // 玻璃折射 shader 预加载，失败会自动回退为纯模糊，不阻塞首屏
+  unawaited(LiquidGlassShader.preload());
   // 后台确认上次拉起安装的应用是否已安装完成并上报统计，不阻塞首屏
   unawaited(AnalyticsService.instance.flushPendingInstalls());
   runApp(const AppStoreApp());

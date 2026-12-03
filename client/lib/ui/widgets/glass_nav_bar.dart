@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../core/design.dart';
+import 'liquid_glass_shader.dart';
 
 /// 玻璃档位：按刷新率、设备能力与无障碍设置自动选择。
 ///
@@ -447,14 +448,27 @@ class GlassSurface extends StatelessWidget {
 
     if (!blurring) return glass;
 
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: BackdropFilter(
-        filter: tier == GlassTier.full
-            ? GlassNavBar._blurFull
-            : GlassNavBar._blurLight,
-        child: glass,
-      ),
+    final blur = tier == GlassTier.full
+        ? GlassNavBar._blurFull
+        : GlassNavBar._blurLight;
+
+    // 先模糊再折射：shader 拿到的就是糊开的背景，边缘弯折才自然
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final refract = LiquidGlassShader.filter(
+          size: Size(constraints.maxWidth, constraints.maxHeight),
+          radius: radius,
+          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+        );
+        final filter = refract == null
+            ? blur
+            : ImageFilter.compose(outer: refract, inner: blur);
+
+        return ClipRRect(
+          borderRadius: borderRadius,
+          child: BackdropFilter(filter: filter, child: glass),
+        );
+      },
     );
   }
 }
