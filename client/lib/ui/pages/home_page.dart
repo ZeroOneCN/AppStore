@@ -88,8 +88,10 @@ class _HomePageState extends State<HomePage> {
   /// 轮播数据：后台推荐位优先且按序号排列，其余置顶应用次之，再按下载量补齐，最多 6 张。
   List<AppSummary> get _featured {
     final sorted = sortApps(_apps, 'downloads');
-    final recommended = sorted.where((app) => app.recommendPosition != null).toList()
-      ..sort((a, b) => a.recommendPosition!.compareTo(b.recommendPosition!));
+    final recommended =
+        sorted.where((app) => app.recommendPosition != null).toList()..sort(
+          (a, b) => a.recommendPosition!.compareTo(b.recommendPosition!),
+        );
     final pinned = sorted.where(
       (app) => app.recommendPosition == null && app.pinned,
     );
@@ -104,9 +106,8 @@ class _HomePageState extends State<HomePage> {
 
   /// 打开搜索页。
   void _openSearch() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const SearchPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SearchPage()));
   }
 
   @override
@@ -182,11 +183,8 @@ class _HomePageState extends State<HomePage> {
           trailing: '全部 ${curated.length} 个',
           onTap: () => widget.onOpenTab(1),
         ),
-        const SizedBox(height: 12),
-        for (var i = 0; i < curated.length; i++) ...[
-          AppTile(app: curated[i]),
-          if (i != curated.length - 1) const SizedBox(height: 12),
-        ],
+        const SizedBox(height: 10),
+        for (final app in curated) AppTile(app: app),
       ],
     );
   }

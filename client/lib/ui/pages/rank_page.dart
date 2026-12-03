@@ -199,10 +199,8 @@ class _BoardViewState extends State<_BoardView>
           else ...[
             _Podium(apps: ranked.take(3).toList(growable: false)),
             const SizedBox(height: 16),
-            for (var i = 3; i < ranked.length; i++) ...[
+            for (var i = 3; i < ranked.length; i++)
               AppTile(app: ranked[i], rank: i + 1),
-              if (i != ranked.length - 1) const SizedBox(height: 12),
-            ],
           ],
           const SizedBox(height: 18),
           Center(

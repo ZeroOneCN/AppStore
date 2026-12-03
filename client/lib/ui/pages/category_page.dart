@@ -140,7 +140,10 @@ class _CategoryPageState extends State<CategoryPage>
                   const SizedBox(height: 14),
                   StoreTabBar(
                     controller: _tabs,
-                    labels: ['全部', for (final section in _sections) section.name],
+                    labels: [
+                      '全部',
+                      for (final section in _sections) section.name,
+                    ],
                   ),
                 ],
               ),
@@ -286,18 +289,14 @@ class _SectionPageState extends State<_SectionPage>
                   name: name,
                   count: counts[name]!,
                   color: widget.dotColors[i % widget.dotColors.length],
-                  onTap: () =>
-                      widget.onOpenList(title: name, category: name),
+                  onTap: () => widget.onOpenList(title: name, category: name),
                 );
               },
             ),
           const SizedBox(height: 18),
           SectionHead(title: '全部应用', trailing: '按最近更新'),
-          const SizedBox(height: 12),
-          for (var i = 0; i < apps.length; i++) ...[
-            AppTile(app: apps[i]),
-            if (i != apps.length - 1) const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 10),
+          for (final app in apps) AppTile(app: app),
         ],
       ),
     );
@@ -533,10 +532,7 @@ class _CategoryAppsPageState extends State<CategoryAppsPage> {
             ],
           ),
           const SizedBox(height: 10),
-          for (var i = 0; i < _apps.length; i++) ...[
-            AppTile(app: _apps[i]),
-            if (i != _apps.length - 1) const SizedBox(height: 12),
-          ],
+          for (final app in _apps) AppTile(app: app),
         ],
       ),
     );

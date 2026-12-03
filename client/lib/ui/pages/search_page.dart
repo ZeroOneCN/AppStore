@@ -213,9 +213,8 @@ class _SearchPageState extends State<SearchPage> {
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
             itemCount: _results.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
-            itemBuilder: (context, index) =>
-                AppTile(app: _results[index]),
+            separatorBuilder: (context, index) => const SizedBox(height: 4),
+            itemBuilder: (context, index) => AppTile(app: _results[index]),
           ),
         ),
       ],

@@ -25,8 +25,7 @@ class UpdatesPage extends StatefulWidget {
   State<UpdatesPage> createState() => _UpdatesPageState();
 }
 
-class _UpdatesPageState extends State<UpdatesPage>
-    with WidgetsBindingObserver {
+class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
   bool _loading = true;
   bool _scanning = false;
   String? _error;
@@ -102,7 +101,8 @@ class _UpdatesPageState extends State<UpdatesPage>
       packageName: item.packageName,
       iconUrl: item.iconUrl,
       slug: item.slug,
-      fileKey: '${item.packageName}-${item.latest?.versionCode ?? item.installedVersionCode}',
+      fileKey:
+          '${item.packageName}-${item.latest?.versionCode ?? item.installedVersionCode}',
       loadRelease: () async {
         // 重新检查以获取最新的签名下载地址
         final check = await UpdateRepository.instance.check(
@@ -243,14 +243,12 @@ class _UpdatesPageState extends State<UpdatesPage>
               },
             ),
             const SizedBox(height: 12),
-            for (var i = 0; i < _items.length; i++) ...[
+            for (final item in _items)
               _UpdateCard(
-                item: _items[i],
-                onUpdate: () => _updateOne(_items[i]),
-                onTap: () => _openDetail(_items[i]),
+                item: item,
+                onUpdate: () => _updateOne(item),
+                onTap: () => _openDetail(item),
               ),
-              if (i != _items.length - 1) const SizedBox(height: 12),
-            ],
           ],
           if (_items.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -366,138 +364,119 @@ class _UpdateCard extends StatelessWidget {
         : 'v${latest.versionName}（${latest.versionCode}）'
               '${item.forceUpdate ? ' · 强制更新' : ''}';
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-            child: Row(
-              children: [
-                AppIcon(name: item.appName, iconUrl: item.iconUrl, size: 44),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    // 更新行与推荐/排行共用无底色列表样式：不再套卡片与描边，行距更紧凑
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            AppIcon(name: item.appName, iconUrl: item.iconUrl, size: 44),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              item.appName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.13,
-                                color: scheme.onSurface,
-                              ),
-                            ),
-                          ),
-                          if (item.isSelf) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              '商店自身',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: scheme.primary,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        version,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: scheme.outline,
-                        ),
-                      ),
-                      if (latest != null && latest.changelog.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          latest.changelog,
-                          maxLines: 2,
+                      Flexible(
+                        child: Text(
+                          item.appName,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 10.5,
-                            height: 1.4,
-                            color: scheme.onSurfaceVariant,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.14,
+                            color: scheme.onSurface,
                           ),
+                        ),
+                      ),
+                      if (item.isSelf) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '商店自身',
+                          style: TextStyle(fontSize: 10, color: scheme.primary),
                         ),
                       ],
                     ],
                   ),
-                ),
-                const SizedBox(width: 10),
-                // 下载/安装进度直接落在这一颗胶囊上，不再跳转下载页
-                ValueListenableBuilder<InstallTask?>(
-                  valueListenable: InstallTaskService.instance.watch(
-                    item.packageName,
+                  const SizedBox(height: 1),
+                  Text(
+                    version,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10.5, color: scheme.outline),
                   ),
-                  builder: (context, task, _) {
-                    // 排队、下载、安装中都不接受点按，缺权限与失败各自可点
-                    final busy =
-                        (task?.busy ?? false) || (task?.pending ?? false);
-                    final active =
-                        busy ||
-                        task?.phase == InstallPhase.needPermission ||
-                        task?.phase == InstallPhase.failed;
-                    return SizedBox(
-                      height: 27,
-                      child: FilledButton(
-                        onPressed:
-                            installTapAction(task, item.packageName, () {
-                              onUpdate?.call();
-                            }) ??
-                            () {},
-                        style: FilledButton.styleFrom(
-                          backgroundColor: scheme.primary.withValues(
-                            alpha: tint,
-                          ),
-                          foregroundColor: scheme.primary,
-                          disabledBackgroundColor: scheme.primary.withValues(
-                            alpha: tint,
-                          ),
-                          disabledForegroundColor: scheme.primary,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: active ? 9 : 13,
-                          ),
-                          minimumSize: Size(active ? 70 : 0, 27),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          elevation: 0,
-                          shape: const StadiumBorder(),
-                          textStyle: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.1,
-                          ),
-                        ),
-                        child: InstallPillContent(
-                          task: task,
-                          idleLabel: item.forceUpdate ? '立即' : '更新',
-                          color: scheme.primary,
-                        ),
+                  if (latest != null && latest.changelog.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      latest.changelog,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        height: 1.4,
+                        color: scheme.onSurfaceVariant,
                       ),
-                    );
-                  },
-                ),
-              ],
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 10),
+            // 下载/安装进度直接落在这一颗胶囊上，不再跳转下载页
+            ValueListenableBuilder<InstallTask?>(
+              valueListenable: InstallTaskService.instance.watch(
+                item.packageName,
+              ),
+              builder: (context, task, _) {
+                // 排队、下载、安装中都不接受点按，缺权限与失败各自可点
+                final busy = (task?.busy ?? false) || (task?.pending ?? false);
+                final active =
+                    busy ||
+                    task?.phase == InstallPhase.needPermission ||
+                    task?.phase == InstallPhase.failed;
+                return SizedBox(
+                  height: 27,
+                  child: FilledButton(
+                    onPressed:
+                        installTapAction(task, item.packageName, () {
+                          onUpdate?.call();
+                        }) ??
+                        () {},
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.primary.withValues(alpha: tint),
+                      foregroundColor: scheme.primary,
+                      disabledBackgroundColor: scheme.primary.withValues(
+                        alpha: tint,
+                      ),
+                      disabledForegroundColor: scheme.primary,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: active ? 9 : 13,
+                      ),
+                      minimumSize: Size(active ? 70 : 0, 27),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      elevation: 0,
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    child: InstallPillContent(
+                      task: task,
+                      idleLabel: item.forceUpdate ? '立即' : '更新',
+                      color: scheme.primary,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
