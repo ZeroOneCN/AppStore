@@ -59,8 +59,8 @@ export function ConsoleNav({
               aria-current={active ? "page" : undefined}
               className={`inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[12px] leading-none whitespace-nowrap transition ${
                 active
-                  ? "bg-brand-soft font-medium text-brand"
-                  : "text-ink-muted hover:bg-parchment hover:text-ink"
+                  ? "bg-white/85 font-medium text-brand shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_1px_2px_rgba(22,32,64,0.06)]"
+                  : "text-ink-muted hover:bg-white/55 hover:text-ink"
               }`}
             >
               {item.label}
@@ -97,8 +97,8 @@ export function ConsoleNav({
               aria-current={active ? "page" : undefined}
               className={`flex h-9 w-full items-center gap-2.5 rounded-[11px] px-3 text-[13px] leading-none transition ${
                 active
-                  ? "bg-brand-soft font-medium text-brand"
-                  : "text-ink-muted hover:bg-parchment hover:text-ink"
+                  ? "bg-white/85 font-medium text-brand shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_1px_2px_rgba(22,32,64,0.06)]"
+                  : "text-ink-muted hover:bg-white/55 hover:text-ink"
               }`}
             >
               <svg

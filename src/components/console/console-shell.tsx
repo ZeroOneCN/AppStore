@@ -29,10 +29,10 @@ export function ConsoleShell({
   const initial = username.slice(0, 1).toUpperCase() || "A";
 
   return (
-    <div className="console-shell min-h-screen bg-parchment/60 text-ink">
+    <div className="console-shell min-h-screen text-ink">
       {/* 桌面侧边栏：仅品牌与菜单 */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-hairline bg-white md:flex">
-        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-hairline px-5">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-[rgba(29,29,31,0.06)] bg-[rgba(255,255,255,0.52)] shadow-[inset_-1px_0_0_rgba(255,255,255,0.75)] backdrop-blur-2xl backdrop-saturate-150 md:flex">
+        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[rgba(29,29,31,0.06)] px-5">
           <BrandLogo size={26} />
           <div className="min-w-0">
             <p className="truncate text-[14px] leading-5 font-semibold tracking-[-0.01em]">应用仓库</p>
@@ -44,7 +44,7 @@ export function ConsoleShell({
           <ConsoleNav items={items} />
         </div>
 
-        <div className="shrink-0 border-t border-hairline px-5 py-3 text-[11px] leading-5 text-ink-muted">
+        <div className="shrink-0 border-t border-[rgba(29,29,31,0.06)] px-5 py-3 text-[11px] leading-5 text-ink-muted">
           自托管分发 · {consoleName}
         </div>
       </aside>
