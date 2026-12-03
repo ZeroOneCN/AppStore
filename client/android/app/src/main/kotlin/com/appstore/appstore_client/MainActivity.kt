@@ -71,6 +71,15 @@ class MainActivity : FlutterActivity() {
                         }
                         "deviceInfo" -> result.success(deviceInfo())
                         "deviceIdentity" -> result.success(deviceIdentity())
+                        "extractInstalledApk" -> {
+                            val packageName = call.argument<String>("packageName")
+                            val targetPath = call.argument<String>("targetPath")
+                            if (packageName.isNullOrBlank() || targetPath.isNullOrBlank()) {
+                                result.error("INVALID_ARGUMENT", "包名或目标路径为空", null)
+                            } else {
+                                extractInstalledApk(packageName, targetPath, result)
+                            }
+                        }
                         else -> result.notImplemented()
                     }
                 } catch (error: Exception) {
@@ -143,6 +152,93 @@ class MainActivity : FlutterActivity() {
             }
         }
         return result
+    }
+
+    /**
+     * 把已安装应用的 base.apk 复制到指定路径，供增量更新做差分源包。
+     *
+     * 从 /data/app/.../base.apk 读取，系统拷贝安装时保持字节不变，
+     * 因此复制结果与服务端记录的源包 SHA-256 一致。拆分安装包（split APK）
+     * 无法用单个 base.apk 代表完整安装内容，直接返回失败由调用方回退全量下载。
+     *
+     * 文件复制在后台线程执行，避免 60MB 级安装包阻塞主线程触发 ANR；
+     * 结果统一切回主线程回调。
+     *
+     * @param packageName 目标应用包名
+     * @param targetPath 复制目标文件的绝对路径
+     * @param result Flutter 方法通道结果回调
+     */
+    private fun extractInstalledApk(
+        packageName: String,
+        targetPath: String,
+        result: MethodChannel.Result,
+    ) {
+        Thread {
+            var temp: File? = null
+            try {
+                val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    packageManager.getPackageInfo(
+                        packageName,
+                        PackageManager.PackageInfoFlags.of(0),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageManager.getPackageInfo(packageName, 0)
+                }
+                val app = info.applicationInfo
+                    ?: throw IllegalStateException("应用信息为空")
+
+                val splits = app.splitSourceDirs?.filter { it.isNotBlank() }.orEmpty()
+                if (splits.isNotEmpty()) {
+                    throw IllegalStateException("该应用使用拆分安装包，无法提取单包")
+                }
+
+                val source = File(app.sourceDir)
+                if (!source.isFile) {
+                    throw IllegalStateException("已安装安装包不存在：${source.path}")
+                }
+
+                val target = File(targetPath)
+                target.parentFile?.mkdirs()
+                val part = File("$targetPath.part")
+                temp = part
+                source.inputStream().use { input ->
+                    part.outputStream().use { output ->
+                        input.copyTo(output, 64 * 1024)
+                    }
+                }
+                if (target.exists() && !target.delete()) {
+                    throw IllegalStateException("旧基线文件被占用：${target.path}")
+                }
+                if (!part.renameTo(target)) {
+                    part.copyTo(target, true)
+                    part.delete()
+                }
+                temp = null
+
+                val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    info.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    info.versionCode.toLong()
+                }
+                val payload = mapOf(
+                    "path" to target.absolutePath,
+                    "size" to target.length(),
+                    "versionCode" to versionCode,
+                )
+                runOnUiThread { result.success(payload) }
+            } catch (error: Throwable) {
+                try {
+                    temp?.delete()
+                } catch (_: Exception) {
+                    // 临时文件清理失败不影响错误回调
+                }
+                val message = error.message?.takeIf { it.isNotBlank() }
+                    ?: error.javaClass.simpleName
+                runOnUiThread { result.error("EXTRACT_FAILED", message, null) }
+            }
+        }.start()
     }
 
     /**

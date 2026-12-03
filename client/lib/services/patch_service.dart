@@ -1,17 +1,19 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../core/api_exception.dart';
 import '../core/app_config.dart';
 import '../data/models.dart';
 import 'download_service.dart';
+import 'installed_apk_extractor.dart';
 
 /// 增量更新服务：下载差异补丁并与本地旧安装包合并重建新安装包。
 ///
-/// 仅当本机已安装较低版本、且该版本的安装包仍缓存在本地下载目录时才会命中。
+/// 仅当本机已安装较低版本，且能拿到该版本的安装包时才命中：
+/// 优先用下载目录里的旧包，缺失时从本机已安装应用提取 base.apk 补齐基线。
 /// 任一环节失败都不会影响正常使用，调用方回退到全量下载即可。
 class PatchService {
   PatchService._();
@@ -55,15 +57,30 @@ class PatchService {
     CancelToken? cancelToken,
   }) async {
     final dir = await DownloadService.instance.ensureDownloadsDir();
-    final oldFile = await _findCachedApk(dir, installedVersionCode, packageName, slug);
-    if (oldFile == null) return null;
-
     final info = await loadInfo();
     if (!info.available || info.size <= 0 || info.url.isEmpty) return null;
     if (info.targetSha256.isNotEmpty &&
         info.targetSha256.toLowerCase() != release.sha256.toLowerCase()) {
       return null;
     }
+
+    // 缓存里没有旧包（例如刚清理过安装包缓存）时，从本机已安装应用提取 base.apk。
+    // 系统安装时按原字节拷贝，提取结果与服务端源包摘要一致即可继续差分；
+    // 提取失败或摘要不符则回退全量下载。
+    var oldFile = await _findCachedApk(
+      dir,
+      installedVersionCode,
+      packageName,
+      slug,
+    );
+    if (oldFile == null && packageName != null && packageName.isNotEmpty) {
+      oldFile = await InstalledApkExtractor.instance.extract(
+        packageName: packageName,
+        versionCode: installedVersionCode,
+        targetDir: dir,
+      );
+    }
+    if (oldFile == null) return null;
 
     final oldSize = await oldFile.length();
     if (oldSize <= 0) return null;
@@ -89,11 +106,14 @@ class PatchService {
 
       final patchBytes = await patchFile.readAsBytes();
       if (info.sha256.isNotEmpty &&
-          sha256.convert(patchBytes).toString().toLowerCase() != info.sha256.toLowerCase()) {
+          sha256.convert(patchBytes).toString().toLowerCase() !=
+              info.sha256.toLowerCase()) {
         throw const ApiException('补丁校验失败');
       }
 
-      final targetFile = File('${dir.path}/${DownloadService.sanitizeKey(fileKey)}.apk');
+      final targetFile = File(
+        '${dir.path}/${DownloadService.sanitizeKey(fileKey)}.apk',
+      );
       await _applyPatch(
         oldFile: oldFile,
         patch: patchBytes,
@@ -103,10 +123,15 @@ class PatchService {
       );
 
       final targetSha = await _sha256OfFile(targetFile);
-      if (release.sha256.isNotEmpty && targetSha != release.sha256.toLowerCase()) {
+      if (release.sha256.isNotEmpty &&
+          targetSha != release.sha256.toLowerCase()) {
         await targetFile.delete();
         throw const ApiException('增量重建校验失败');
       }
+      debugPrint(
+        '[Patch] ${packageName ?? fileKey} 增量重建完成 '
+        '${await targetFile.length()} 字节（补丁 ${info.size} 字节）',
+      );
 
       // 旧版本安装包已被新版本替代，删除以释放空间
       try {
@@ -132,7 +157,8 @@ class PatchService {
     String? slug,
   ) async {
     final keys = <String>[
-      if (packageName != null && packageName.isNotEmpty) '$packageName-$versionCode',
+      if (packageName != null && packageName.isNotEmpty)
+        '$packageName-$versionCode',
       if (slug != null && slug.isNotEmpty) '$slug-$versionCode',
     ];
 
@@ -230,12 +256,17 @@ class PatchService {
     if (body == null) throw const ApiException('补丁响应为空');
 
     final contentLength =
-        int.tryParse(response.headers.value(Headers.contentLengthHeader) ?? '') ?? 0;
+        int.tryParse(
+          response.headers.value(Headers.contentLengthHeader) ?? '',
+        ) ??
+        0;
     var received = existing;
     final total = status == 206 ? existing + contentLength : contentLength;
     final append = status == 206 && existing > 0;
 
-    final raf = await file.open(mode: append ? FileMode.append : FileMode.write);
+    final raf = await file.open(
+      mode: append ? FileMode.append : FileMode.write,
+    );
     try {
       await for (final chunk in body.stream) {
         raf.writeFromSync(chunk);
