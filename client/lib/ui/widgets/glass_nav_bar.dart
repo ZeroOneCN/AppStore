@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../core/design.dart';
-import 'liquid_glass_shader.dart';
 
 /// 玻璃档位：按刷新率、设备能力与无障碍设置自动选择。
 ///
@@ -327,14 +326,6 @@ class GlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: LiquidGlassShader.ready,
-      builder: (context, shaderReady, _) => _buildSurface(context, shaderReady),
-    );
-  }
-
-  /// 构建玻璃表面；`shaderReady` 为 false 时暂不启用背景模糊。
-  Widget _buildSurface(BuildContext context, bool shaderReady) {
     final borderRadius = BorderRadius.circular(radius);
     final base = GlassNavBar.fillFor(tier, isDark, !blurring);
     // 纵向高光：顶部接近实白、中部透、底部回亮，模拟玻璃的厚边与内反光
@@ -353,16 +344,6 @@ class GlassSurface extends StatelessWidget {
     final glass = Stack(
       children: [
         Positioned.fill(child: ColoredBox(color: base)),
-        // 折射 shader 预热期先铺接近不透明的填充：此时不挂 backdrop，
-        // 也就不会出现"未裁圆角的裸模糊"矩形，就绪后自动切回玻璃。
-        if (blurring && !shaderReady)
-          Positioned.fill(
-            child: ColoredBox(
-              color: isDark
-                  ? const Color(0xC01C1C1E)
-                  : const Color(0xC8FFFFFF),
-            ),
-          ),
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -464,28 +445,18 @@ class GlassSurface extends StatelessWidget {
       ],
     );
 
-    if (!blurring || !shaderReady) return glass;
+    // 裁剪必须包在 BackdropFilter 外面：Impeller 的 backdrop 滤镜按裁剪区域采样，
+    // 少了这一层就会把滤镜结果铺满整个图层，四角露出矩形（历史伪影的根因）
+    final withBlur = blurring && tier != GlassTier.opaque
+        ? BackdropFilter(
+            filter: tier == GlassTier.full
+                ? GlassNavBar._blurFull
+                : GlassNavBar._blurLight,
+            child: glass,
+          )
+        : glass;
 
-    final blur = tier == GlassTier.full
-        ? GlassNavBar._blurFull
-        : GlassNavBar._blurLight;
-
-    // 模糊与遮罩都在 shader 内完成：滤镜链只剩一层，圆角外由 mask 保证透明，
-    // 不再依赖宿主裁剪，滚动时也不会露出四个矩形角
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final refract = LiquidGlassShader.filter(
-          size: Size(constraints.maxWidth, constraints.maxHeight),
-          radius: radius,
-          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-        );
-
-        return ClipRRect(
-          borderRadius: borderRadius,
-          child: BackdropFilter(filter: refract ?? blur, child: glass),
-        );
-      },
-    );
+    return ClipRRect(borderRadius: borderRadius, child: withBlur);
   }
 }
 
