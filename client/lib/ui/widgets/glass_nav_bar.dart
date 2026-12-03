@@ -10,7 +10,7 @@ import '../../core/design.dart';
 ///
 /// 顺序即成本顺序，降档时按索引递增。
 enum GlassTier {
-  /// 完整玻璃：blur 24 + 66% 填充。
+  /// 完整玻璃：blur 34 + 66% 填充。
   full,
 
   /// 轻玻璃：blur 12 + 82% 填充。
@@ -129,15 +129,15 @@ class GlassNavBar extends StatefulWidget {
 
   /// 完整玻璃滤镜，静态复用。
   static final ImageFilter _blurFull = ImageFilter.blur(
-    sigmaX: 24,
-    sigmaY: 24,
+    sigmaX: 34,
+    sigmaY: 34,
     tileMode: TileMode.clamp,
   );
 
   /// 轻玻璃滤镜，静态复用。
   static final ImageFilter _blurLight = ImageFilter.blur(
-    sigmaX: 12,
-    sigmaY: 12,
+    sigmaX: 24,
+    sigmaY: 24,
     tileMode: TileMode.clamp,
   );
 
@@ -260,6 +260,8 @@ class _GlassNavBarState extends State<GlassNavBar> {
             child: SizedBox(
               height: GlassNavBar._height,
               child: Stack(
+                // 允许点击时的绽放光环溢出胶囊边界
+                clipBehavior: Clip.none,
                 children: [
                   // 玻璃层：只在档位或挂起状态变化时重建，药丸动画不触碰它
                   Positioned.fill(child: GlassSurface(
@@ -325,18 +327,66 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(radius);
-    final surface = DecoratedBox(
-      decoration: BoxDecoration(
-        color: GlassNavBar.fillFor(tier, isDark, !blurring),
-        borderRadius: borderRadius,
-        border: Border.all(
-          color: isDark ? AppColors.glassStrokeOnDark : AppColors.glassStroke,
+    final base = GlassNavBar.fillFor(tier, isDark, !blurring);
+    // 纵向高光：顶部接近实白、中部透、底部回亮，模拟玻璃的厚边与内反光
+    final highlight = isDark
+        ? [
+            Colors.white.withValues(alpha: 0.18),
+            Colors.white.withValues(alpha: 0.03),
+            Colors.white.withValues(alpha: 0.07),
+          ]
+        : [
+            Colors.white.withValues(alpha: 0.5),
+            Colors.white.withValues(alpha: 0.04),
+            Colors.white.withValues(alpha: 0.24),
+          ];
+
+    final glass = Stack(
+      children: [
+        Positioned.fill(child: ColoredBox(color: base)),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: highlight,
+                stops: const [0, 0.52, 1],
+              ),
+            ),
+          ),
         ),
-      ),
-      child: const SizedBox.expand(),
+        // 顶部 1.2px 内高光棱边，玻璃感主要来自这一道亮线
+        Positioned(
+          top: 0.9,
+          left: radius * 0.75,
+          right: radius * 0.75,
+          child: Container(
+            height: 1.2,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: isDark ? 0.3 : 0.9),
+              borderRadius: BorderRadius.circular(1),
+            ),
+          ),
+        ),
+        // 内描边：深色用低透明白，浅色用 10% 墨色，勾勒玻璃边缘
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              border: Border.all(
+                color: isDark
+                    ? AppColors.glassStrokeOnDark
+                    : AppColors.glassStroke,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
 
-    if (!blurring) return surface;
+    if (!blurring) return glass;
 
     return ClipRRect(
       borderRadius: borderRadius,
@@ -344,17 +394,14 @@ class GlassSurface extends StatelessWidget {
         filter: tier == GlassTier.full
             ? GlassNavBar._blurFull
             : GlassNavBar._blurLight,
-        child: surface,
+        child: glass,
       ),
     );
   }
 }
 
-/// 单个导航项：始终只显示图标，选中项用浅蓝圆底标识，不再展开文字。
-///
-/// 页面顶部已有 26pt 大标题，导航再展开文字等于同一句话出现两次；
-/// 选中态只靠浅蓝圆底 + 蓝色激活图标表达。
-class _NavItem extends StatelessWidget {
+/// 单个导航项：始终只显示图标，选中项用浅蓝圆底标识，点击时播放一次绽放光环。
+class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.item,
     required this.selected,
@@ -379,53 +426,141 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_NavItem> createState() => _NavItemState();
+}
+
+class _NavItemState extends State<_NavItem>
+    with SingleTickerProviderStateMixin {
+  /// 绽放动画：点击图标或切到该页时播放一次，560ms 结束。
+  late final AnimationController _bloom = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+  );
+
+  @override
+  void didUpdateWidget(covariant _NavItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 滑动切页或其他入口切换时也放一次，保持反馈一致
+    if (widget.selected && !oldWidget.selected) _bloom.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _bloom.dispose();
+    super.dispose();
+  }
+
+  /// 点击：先起绽放，再通知外层切换页面。
+  void _handleTap() {
+    _bloom.forward(from: 0);
+    widget.onTap();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // 选中态用品牌蓝：浅蓝圆底 + 蓝色激活图标，深色模式提高底色不透明度
     final accent = scheme.primary;
-    final ink = accent.withValues(alpha: isDark ? 0.22 : 0.12);
-    final onPill = accent;
+    final ink = accent.withValues(alpha: widget.isDark ? 0.22 : 0.12);
 
     return Semantics(
       button: true,
-      selected: selected,
-      label: item.label,
+      selected: widget.selected,
+      label: widget.item.label,
       child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        onTap: _handleTap,
+        borderRadius: BorderRadius.circular(23),
         child: Center(
-          child: AnimatedContainer(
-            duration: AppMotion.navSwitch,
-            curve: Curves.easeOutCubic,
-            width: 56,
-            height: 46,
-            decoration: BoxDecoration(
-              color: selected ? ink : Colors.transparent,
-              borderRadius: BorderRadius.circular(23),
-            ),
-            child: Center(
-              child: badge > 0
-                  ? Badge(
-                      label: Text(badge > 99 ? '99+' : '$badge'),
-                      backgroundColor: const Color(0xFFD70015),
-                      child: Icon(
-                        selected ? item.activeIcon : item.icon,
-                        size: 22,
-                        color: selected
-                            ? onPill
-                            : scheme.onSurface.withValues(alpha: 0.55),
-                      ),
-                    )
-                  : Icon(
-                      selected ? item.activeIcon : item.icon,
-                      size: 22,
-                      color: selected
-                          ? onPill
-                          : scheme.onSurface.withValues(alpha: 0.55),
+          child: AnimatedBuilder(
+            animation: _bloom,
+            builder: (context, _) {
+              final t = _bloom.value;
+              final eased = Curves.easeOutCubic.transform(t);
+              // 内环跑得更快，两层错开才有「绽开」的层次
+              final inner = Curves.easeOutCubic.transform(
+                (t * 1.4).clamp(0.0, 1.0),
+              );
+              // 图标先放大 20% 再回落，形成呼吸感
+              final pop = t < 0.34
+                  ? Curves.easeOutCubic.transform(t / 0.34)
+                  : 1 - Curves.easeInCubic.transform((t - 0.34) / 0.66);
+
+              return Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  if (t > 0 && t < 1) ...[
+                    _Ring(
+                      diameter: 96 * (0.32 + eased * 0.95),
+                      color: accent.withValues(alpha: (1 - eased) * 0.42),
                     ),
-            ),
+                    _Ring(
+                      diameter: 64 * (0.4 + inner),
+                      color: accent.withValues(alpha: (1 - inner) * 0.5),
+                    ),
+                  ],
+                  Transform.scale(
+                    scale: 1 + 0.2 * pop,
+                    child: _buildPill(scheme, ink, accent),
+                  ),
+                ],
+              );
+            },
           ),
         ),
+      ),
+    );
+  }
+
+  /// 选中底与图标：选中为 56×46 浅蓝圆角底，未选中完全透明。
+  Widget _buildPill(ColorScheme scheme, Color ink, Color accent) {
+    final iconColor = widget.selected
+        ? accent
+        : scheme.onSurface.withValues(alpha: 0.55);
+    final icon = Icon(
+      widget.selected ? widget.item.activeIcon : widget.item.icon,
+      size: 22,
+      color: iconColor,
+    );
+
+    return AnimatedContainer(
+      duration: AppMotion.navSwitch,
+      curve: Curves.easeOutCubic,
+      width: 56,
+      height: 46,
+      decoration: BoxDecoration(
+        color: widget.selected ? ink : Colors.transparent,
+        borderRadius: BorderRadius.circular(23),
+      ),
+      child: Center(
+        child: widget.badge > 0
+            ? Badge(
+                label: Text(widget.badge > 99 ? '99+' : '${widget.badge}'),
+                backgroundColor: const Color(0xFFD70015),
+                child: icon,
+              )
+            : icon,
+      ),
+    );
+  }
+}
+
+/// 绽放光环：一块纯色圆，尺寸由外层按动画进度放大。
+class _Ring extends StatelessWidget {
+  const _Ring({required this.diameter, required this.color});
+
+  /// 圆的直径。
+  final double diameter;
+
+  /// 圆的颜色，已带衰减透明度。
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: diameter,
+        height: diameter,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
       ),
     );
   }
