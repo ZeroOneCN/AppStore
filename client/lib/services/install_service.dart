@@ -81,6 +81,24 @@ class InstallService {
     }
   }
 
+  /// 读取设备唯一身份：优先硬件 MAC，取不到时回退 ANDROID_ID。
+  ///
+  /// 返回 `mac`（小写冒号分隔）、`androidId` 与服务端可直接使用的 `deviceId`；
+  /// 非 Android 环境或原生不可用时返回空映射。
+  Future<Map<String, String>> deviceIdentity() async {
+    try {
+      final result = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'deviceIdentity',
+      );
+      if (result == null) return const {};
+      return result.map((key, value) => MapEntry('$key', '${value ?? ''}'));
+    } on PlatformException {
+      return const {};
+    } on MissingPluginException {
+      return const {};
+    }
+  }
+
   /// 调起已安装应用的主界面。
   ///
   /// 返回 `true` 表示系统找到启动入口并已拉起，`false` 表示无启动入口。

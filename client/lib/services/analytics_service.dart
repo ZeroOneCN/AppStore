@@ -25,6 +25,9 @@ class AnalyticsService {
   /// 设备标识的本地存储键，服务端用它做安装去重与独立设备统计。
   static const String _deviceIdKey = 'analytics.device_id';
 
+  /// 最近一次成功读取的硬件 MAC，便于排查与后续灰度。
+  static const String _deviceMacKey = 'analytics.device_mac';
+
   /// 版本扫描上报时间的本地存储键，按天节流。
   static const String _scanReportedKey = 'analytics.version_reported_at';
 
@@ -34,25 +37,70 @@ class AnalyticsService {
   /// 设备信息缓存，避免每次上报都跨平台通道查询。
   Map<String, String>? _deviceInfoCache;
 
+  /// 设备身份缓存（MAC / ANDROID_ID / 派生 ID）。
+  Map<String, String>? _identityCache;
+
   /// 设备标识缓存。
   String? _deviceIdCache;
 
-  /// 读取或生成持久化设备标识，卸载重装前保持不变。
+  /// 读取设备身份：硬件 MAC 优先，其次 ANDROID_ID，均不可用时为空。
+  Future<Map<String, String>> deviceIdentity() async {
+    final cached = _identityCache;
+    if (cached != null) return cached;
+
+    final native = await InstallService.instance.deviceIdentity();
+    final identity = <String, String>{
+      'mac': (native['mac'] ?? '').trim().toLowerCase(),
+      'androidId': (native['androidId'] ?? '').trim(),
+      'deviceId': (native['deviceId'] ?? '').trim(),
+    };
+    _identityCache = identity;
+    return identity;
+  }
+
+  /// 读取或生成持久化设备标识。
+  ///
+  /// 优先使用硬件 MAC 派生的 `mac:<12 位十六进制>`；取不到 MAC 时使用
+  /// ANDROID_ID 派生值；两者都不可用时才退回本地随机串（卸载重装会变化）。
+  /// 旧版本写入的随机 ID 会在首次拿到 MAC 后被替换，服务端据此归并同一设备，
+  /// 不会再在统计页把一台设备显示成多台。
   Future<String> deviceId() async {
     final cached = _deviceIdCache;
     if (cached != null) return cached;
 
     final prefs = await SharedPreferences.getInstance();
+    final identity = await deviceIdentity();
+    final nativeId = identity['deviceId'] ?? '';
+    final mac = identity['mac'] ?? '';
+
     var stored = prefs.getString(_deviceIdKey);
-    if (stored == null || stored.isEmpty) {
-      final random = Random.secure();
-      stored = List<int>.generate(16, (_) => random.nextInt(256))
-          .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-          .join();
+    if (nativeId.isNotEmpty) {
+      stored = nativeId;
+      await prefs.setString(_deviceIdKey, nativeId);
+    } else if (stored == null || stored.isEmpty) {
+      stored = _randomDeviceId();
       await prefs.setString(_deviceIdKey, stored);
     }
+    if (mac.isNotEmpty) {
+      await prefs.setString(_deviceMacKey, mac);
+    }
+
     _deviceIdCache = stored;
     return stored;
+  }
+
+  /// 读取硬件 MAC，取不到时返回空字符串。
+  Future<String> deviceMac() async {
+    final identity = await deviceIdentity();
+    return identity['mac'] ?? '';
+  }
+
+  /// 生成 32 位十六进制随机设备标识，仅在原生身份完全不可用时兜底。
+  String _randomDeviceId() {
+    final random = Random.secure();
+    return List<int>.generate(16, (_) => random.nextInt(256))
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 
   /// 读取设备型号与系统版本，原生不可用时回退到 dart:io 系统信息。
@@ -201,6 +249,7 @@ class AnalyticsService {
         AppConfig.instance.resolve('/api/analytics/devices'),
         data: {
           'deviceId': await deviceId(),
+          'deviceMac': await deviceMac(),
           'apps': entries,
           'deviceModel': device['deviceModel'],
           'osVersion': device['osVersion'],
@@ -240,6 +289,7 @@ class AnalyticsService {
           'osVersion': device['osVersion'],
           'channel': 'appstore-client',
           'deviceId': await deviceId(),
+          'deviceMac': await deviceMac(),
         },
       );
       return response.statusCode == 200;

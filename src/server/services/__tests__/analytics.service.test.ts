@@ -99,6 +99,45 @@ describe("分析服务", () => {
     expect(overview.systems[0]?.name).toBe("Android 15");
   });
 
+  it("同一 MAC 的多条安装事件只算一台设备", async () => {
+    await seedApp();
+
+    // 同一台设备先装 v3 再更新到 v4，MAC 大小写与型号空格不同，都应归并到同一设备
+    await recordInstall({
+      request: makeRequest("/install-report", "203.0.113.14"),
+      packageName: PACKAGE_NAME,
+      versionCode: 3,
+      installType: "install",
+      deviceModel: "  Xiaomi   M2012K11AC ",
+      osVersion: "Android 15",
+      deviceId: "a42b8c4e7a1b5c60",
+      deviceMac: "A4:2B:8C:4E:7A:1B",
+    });
+    await recordInstall({
+      request: makeRequest("/install-report", "203.0.113.14"),
+      packageName: PACKAGE_NAME,
+      versionCode: 4,
+      installType: "update",
+      deviceModel: "Xiaomi M2012K11AC",
+      osVersion: "Android 15",
+      deviceId: "a42b8c4e7a1b5c60",
+      deviceMac: "a4-2b-8c-4e-7a-1b",
+    });
+
+    const overview = await getAnalyticsOverview({ days: 7 });
+    expect(overview.totals.installs).toBe(2);
+    expect(overview.totals.uniqueDevices).toBe(1);
+    expect(overview.devices).toHaveLength(1);
+    expect(overview.devices[0]).toMatchObject({ name: "Xiaomi M2012K11AC", count: 1 });
+    expect(overview.devices[0]?.hint).toContain("MAC a4:2b:**:**:7a:1b");
+    expect(overview.deviceList).toHaveLength(1);
+    expect(overview.deviceList[0]).toMatchObject({
+      identity: "a4:2b:**:**:7a:1b",
+      deviceModel: "Xiaomi M2012K11AC",
+      installs: 2,
+    });
+  });
+
   it("未知包名的安装上报不会写入", async () => {
     const matched = await recordInstall({
       request: makeRequest("/install-report", "203.0.113.13"),

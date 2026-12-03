@@ -1,11 +1,12 @@
 import { clientIpFromRequest, recordInstall, type InstallType } from "@/server/services/analytics.service";
 import { normalizeShortText } from "@/server/http/analytics-schema";
+import { normalizeDeviceMac } from "@/server/services/device-identity";
 import { recordDeviceApps } from "@/server/services/device-version.service";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 
 /**
  * 安装上报：客户端在安装或更新完成后调用，用于统计首次安装、更新与设备信息。
- * 请求体：{ packageName, versionCode, installType, deviceModel?, osVersion?, channel? }
+ * 请求体：{ packageName, versionCode, installType, deviceModel?, deviceMac?, osVersion?, channel? }
  * @param request HTTP 请求
  * @returns 成功或应用不存在的 JSON 结果
  */
@@ -39,6 +40,8 @@ export async function POST(request: Request): Promise<Response> {
     channel?: unknown;
     visitorId?: unknown;
     deviceId?: unknown;
+    deviceMac?: unknown;
+    mac?: unknown;
   };
 
   const packageName = normalizeShortText(data.packageName, 128);
@@ -67,6 +70,8 @@ export async function POST(request: Request): Promise<Response> {
     osVersion: normalizeShortText(data.osVersion, 80),
     channel: normalizeShortText(data.channel, 64),
     deviceId: normalizeShortText(data.deviceId ?? data.visitorId, 64),
+    // 兼容 deviceMac / mac 两种写法，服务端统一规范化并优先据此派生设备键
+    deviceMac: normalizeDeviceMac(data.deviceMac ?? data.mac),
   });
 
   if (!matched) {
@@ -78,11 +83,13 @@ export async function POST(request: Request): Promise<Response> {
 
   // 安装完成后顺带刷新设备版本快照，老客户端无需改造也能进入版本分布统计
   const deviceId = normalizeShortText(data.deviceId ?? data.visitorId, 64);
-  if (deviceId) {
+  const deviceMac = normalizeDeviceMac(data.deviceMac ?? data.mac);
+  if (deviceId || deviceMac) {
     await recordDeviceApps({
       deviceId,
       apps: [{ packageName, versionCode }],
       deviceModel: normalizeShortText(data.deviceModel, 120),
+      deviceMac,
       osVersion: normalizeShortText(data.osVersion, 80),
       channel: normalizeShortText(data.channel, 64),
       client: "appstore-client",

@@ -4,6 +4,7 @@ import { logger } from "../infra/logger";
 import { lookupIpLocations } from "./ip-location.service";
 import { listApkSectionKeys } from "./section.service";
 import { syncAchievementsForApp } from "./achievement.service";
+import { maskDeviceMac, normalizeDeviceMac, normalizeDeviceModel, resolveDeviceKey } from "./device-identity";
 
 /** 统计事件类型 */
 type AnalyticsEventType = "page_view" | "download" | "install";
@@ -41,6 +42,18 @@ export interface AnalyticsTopApp {
   installs: number;
 }
 
+/** 最近活跃设备明细，按设备唯一键聚合 */
+export interface AnalyticsDevice {
+  /** 展示用设备标识：掩码 MAC、ANDROID_ID 短码或旧版哈希短码 */
+  identity: string;
+  deviceModel: string;
+  osVersion: string;
+  /** 该设备产生的安装/更新上报次数 */
+  installs: number;
+  /** 最近一次上报时间，东八区 YYYY-MM-DD HH:mm */
+  lastSeenAt: string;
+}
+
 /** 趋势粒度 */
 export type AnalyticsGranularity = "day" | "week" | "month";
 
@@ -61,6 +74,8 @@ export interface AnalyticsOverview {
   series: AnalyticsPoint[];
   channels: AnalyticsBreakdown[];
   devices: AnalyticsBreakdown[];
+  /** 最近活跃设备明细，同型号多台设备可通过 MAC 区分 */
+  deviceList: AnalyticsDevice[];
   systems: AnalyticsBreakdown[];
   /** 访问来源 IP 排行，管理员与开发者均可查看 */
   ips: AnalyticsBreakdown[];
@@ -131,6 +146,15 @@ const monthFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Shanghai",
   year: "numeric",
   month: "2-digit",
+});
+/** 按分钟格式化（东八区），用于设备最近上报时间 */
+const minuteFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Shanghai",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
 });
 
 /**
@@ -263,6 +287,7 @@ async function insertEvent(data: {
   visitorId?: string;
   userAgent?: string;
   deviceModel?: string;
+  deviceMac?: string;
   osVersion?: string;
   installType?: string;
   versionCode?: number | null;
@@ -351,6 +376,8 @@ export async function recordInstall(input: {
   channel?: string;
   /** 客户端持久化的设备标识，用于精确去重与独立设备统计 */
   deviceId?: string;
+  /** 设备硬件 MAC，可用时优先据此派生设备键 */
+  deviceMac?: string;
 }): Promise<boolean> {
   const app = await prisma.app.findFirst({
     where: { packageName: input.packageName, type: { in: await listApkSectionKeys() } },
@@ -364,18 +391,20 @@ export async function recordInstall(input: {
   });
 
   const ctx = buildContext(input.request, input.channel ?? "", null);
-  const deviceId = (input.deviceId ?? "").trim().slice(0, 64);
+  const deviceMac = normalizeDeviceMac(input.deviceMac);
+  // MAC 可用时统一由服务端派生设备键，避免客户端版本差异导致同一台设备出现多个 ID
+  const deviceId = resolveDeviceKey(input.deviceId, deviceMac);
 
   if (deviceId) {
     // 设备标识可用时按「设备 + 版本 + 类型」查库去重，跨进程与重启后依然有效，
-    // 也不会因为多名用户共享出口 IP 而互相吞掉上报
+    // 也不会因为多名用户共享出口 IP 而互相吞掉上报；同时兼容历史随机 ID 同 MAC 的记录
     const duplicate = await prisma.analyticsEvent.findFirst({
       where: {
         type: "install",
         appId: app.id,
         versionCode: input.versionCode,
         installType: input.installType,
-        visitorId: deviceId,
+        OR: [{ visitorId: deviceId }, ...(deviceMac ? [{ deviceMac }] : [])],
         createdAt: { gte: new Date(Date.now() - INSTALL_DEVICE_DEDUPE_MS) },
       },
       select: { id: true },
@@ -398,6 +427,7 @@ export async function recordInstall(input: {
     visitorId: deviceId || ctx.visitorId,
     userAgent: ctx.userAgent,
     deviceModel: (input.deviceModel ?? "").slice(0, 120),
+    deviceMac,
     osVersion: (input.osVersion ?? "").slice(0, 80),
     installType: input.installType,
     versionCode: input.versionCode,
@@ -561,6 +591,7 @@ function emptyOverview(range: ResolvedRange): AnalyticsOverview {
     })),
     channels: [],
     devices: [],
+    deviceList: [],
     systems: [],
     ips: [],
     topApps: [],
@@ -612,7 +643,13 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
   const deviceSet = new Set<string>();
   const bucketVisitors = new Map<string, Set<string>>();
   const channelMap = new Map<string, number>();
-  const deviceMap = new Map<string, number>();
+  // 型号维度按「设备」去重：同一台设备装多个应用只算一台，同一型号多台设备分别计数
+  const deviceModelMap = new Map<string, { devices: Set<string>; installs: number; macs: Set<string> }>();
+  // 设备维度明细：用于展示同型号下的不同设备与最近上报时间
+  const deviceStats = new Map<
+    string,
+    { model: string; os: string; mac: string; installs: number; lastSeen: number }
+  >();
   const systemMap = new Map<string, number>();
   const ipMap = new Map<string, number>();
   const appMap = new Map<string, { pv: number; downloads: number; installs: number }>();
@@ -643,6 +680,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       ipHash: true,
       visitorId: true,
       deviceModel: true,
+      deviceMac: true,
       osVersion: true,
       installType: true,
       createdAt: true,
@@ -664,13 +702,35 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       if (point) point.installs += 1;
       if (event.installType === "update") updates += 1;
       else newInstalls += 1;
-      // 有设备标识时按设备统计；老数据没有标识，退回「IP 哈希 + 机型」近似设备指纹
-      const deviceKey =
-        event.visitorId || `${event.ipHash}:${event.deviceModel || "unknown"}`;
-      if (deviceKey) deviceSet.add(deviceKey);
-      const deviceName = event.deviceModel || "未知设备";
+
+      // 设备键优先级：MAC 派生键 > 客户端持久 ID > 旧数据「IP 哈希 + 机型」近似指纹。
+      // 同一台设备安装多个应用时只算一台，避免型号分布里重复出现同型号条目。
+      const normalizedMac = normalizeDeviceMac(event.deviceMac);
+      const deviceKey = normalizedMac
+        ? `mac:${normalizedMac.replace(/:/g, "")}`
+        : event.visitorId || `${event.ipHash}:${event.deviceModel || "unknown"}`;
+      const deviceName = normalizeDeviceModel(event.deviceModel);
       const systemName = event.osVersion || "未知系统";
-      deviceMap.set(deviceName, (deviceMap.get(deviceName) ?? 0) + 1);
+
+      if (deviceKey) {
+        deviceSet.add(deviceKey);
+        const previous = deviceStats.get(deviceKey);
+        const occurredAt = event.createdAt.getTime();
+        deviceStats.set(deviceKey, {
+          model: previous && previous.lastSeen > occurredAt ? previous.model : deviceName,
+          os: previous && previous.lastSeen > occurredAt ? previous.os : systemName,
+          mac: normalizedMac || previous?.mac || "",
+          installs: (previous?.installs ?? 0) + 1,
+          lastSeen: Math.max(previous?.lastSeen ?? 0, occurredAt),
+        });
+      }
+
+      const modelStat =
+        deviceModelMap.get(deviceName) ?? { devices: new Set<string>(), installs: 0, macs: new Set<string>() };
+      if (deviceKey) modelStat.devices.add(deviceKey);
+      modelStat.installs += 1;
+      if (normalizedMac) modelStat.macs.add(normalizedMac);
+      deviceModelMap.set(deviceName, modelStat);
       systemMap.set(systemName, (systemMap.get(systemName) ?? 0) + 1);
     }
 
@@ -731,6 +791,34 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
     if (location) item.hint = location;
   }
 
+  // 型号分布按设备数排序，hint 暴露 MAC 掩码与安装次数，便于确认同一型号下有几台设备
+  const devices: AnalyticsBreakdown[] = [...deviceModelMap.entries()]
+    .map(([name, stat]) => {
+      const hints: string[] = [];
+      const macs = [...stat.macs];
+      if (macs.length === 1) hints.push(`MAC ${maskDeviceMac(macs[0])}`);
+      else if (macs.length > 1) hints.push(`${macs.length} 个 MAC`);
+      if (stat.installs > stat.devices.size) hints.push(`${stat.installs} 次安装`);
+      return { name, count: stat.devices.size, hint: hints.join(" · ") || undefined };
+    })
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  const deviceList: AnalyticsDevice[] = [...deviceStats.entries()]
+    .sort((a, b) => b[1].lastSeen - a[1].lastSeen)
+    .slice(0, 10)
+    .map(([key, stat]) => ({
+      identity: stat.mac
+        ? maskDeviceMac(stat.mac)
+        : key.startsWith("aid:")
+          ? `ANDROID ${key.slice(4, 12)}`
+          : `ID ${key.slice(0, 8)}`,
+      deviceModel: stat.model,
+      osVersion: stat.os,
+      installs: stat.installs,
+      lastSeenAt: minuteFormatter.format(new Date(stat.lastSeen)),
+    }));
+
   return {
     days: range.days,
     range: { start: dayFormatter.format(range.start), end: dayFormatter.format(range.end) },
@@ -746,7 +834,8 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
     },
     series,
     channels: topBreakdown(channelMap),
-    devices: topBreakdown(deviceMap, 6),
+    devices,
+    deviceList,
     systems: topBreakdown(systemMap, 6),
     ips: ipItems,
     topApps,

@@ -150,6 +150,55 @@ function BreakdownCard({
 }
 
 /**
+ * 最近活跃设备：按设备唯一键（优先 MAC）聚合，同型号多台设备也能区分。
+ * @param props.devices 设备明细
+ * @returns 设备表格
+ */
+function DeviceTable({ devices }: { devices: AnalyticsOverview["deviceList"] }) {
+  return (
+    <section className="surface overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
+        <h2 className="text-sm font-semibold">最近活跃设备</h2>
+        <span className="text-[11px] text-ink-muted">按 MAC 去重 · 最近 10 台</span>
+      </div>
+      {devices.length === 0 ? (
+        <p className="px-5 py-8 text-center text-xs text-ink-muted">
+          暂无安装上报，客户端上报 MAC 后会在这里按设备聚合
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="text-xs text-ink-muted">
+              <tr className="border-b border-hairline">
+                <th className="px-5 py-2 text-left font-medium">设备型号</th>
+                <th className="px-3 py-2 text-left font-medium">系统</th>
+                <th className="px-3 py-2 text-left font-medium">设备标识</th>
+                <th className="px-3 py-2 text-right font-medium">安装次数</th>
+                <th className="px-5 py-2 text-right font-medium">最近上报</th>
+              </tr>
+            </thead>
+            <tbody>
+              {devices.map((device) => (
+                <tr
+                  key={`${device.identity}:${device.deviceModel}`}
+                  className="border-b border-hairline last:border-0"
+                >
+                  <td className="max-w-[200px] truncate px-5 py-2.5">{device.deviceModel}</td>
+                  <td className="max-w-[180px] truncate px-3 py-2.5 text-ink-muted">{device.osVersion}</td>
+                  <td className="px-3 py-2.5 font-mono text-[11px] text-ink-muted">{device.identity}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">{device.installs}</td>
+                  <td className="px-5 py-2.5 text-right tabular-nums text-ink-muted">{device.lastSeenAt}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
  * 安装构成卡片：首次安装与更新安装的占比。
  * @param props.overview 概览数据
  * @returns 安装构成
@@ -404,12 +453,16 @@ export function AnalyticsDashboard({
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         <BreakdownCard title="流量渠道" items={data.channels} emptyText="暂无访问记录" />
         <BreakdownCard title="访问 IP" items={data.ips} emptyText="暂无 IP 记录" scrollable />
-        <BreakdownCard title="安装设备" items={data.devices} emptyText="暂无安装上报" />
+        <BreakdownCard title="安装设备（按设备去重）" items={data.devices} emptyText="暂无安装上报" />
         <BreakdownCard title="系统版本" items={data.systems} emptyText="暂无安装上报" />
       </div>
       <p className="text-xs leading-6 text-ink-muted">
         访问 IP 为访客网络出口地址，归属地由 IP 库解析，可能与真实位置存在偏差，仅用于排查异常流量。
+        安装设备按硬件 MAC 归并，同一台设备安装多个应用只计一台；Android 10+ 使用系统随机 MAC，
+        取不到时回退 ANDROID_ID，后台仅展示掩码形式。
       </p>
+
+      <DeviceTable devices={data.deviceList} />
 
       <VersionCard insights={versions} />
 

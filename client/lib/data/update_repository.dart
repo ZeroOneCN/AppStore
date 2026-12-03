@@ -37,6 +37,7 @@ class UpdateRepository {
     required int selfVersionCode,
     required Map<String, int> installed,
     String? deviceModel,
+    String? deviceMac,
     String? osVersion,
     String? channel,
   }) async {
@@ -48,6 +49,7 @@ class UpdateRepository {
           .map((item) => {'packageName': item.key, 'versionCode': item.value})
           .toList(),
       if (deviceModel != null && deviceModel.isNotEmpty) 'deviceModel': deviceModel,
+      if (deviceMac != null && deviceMac.isNotEmpty) 'deviceMac': deviceMac,
       if (osVersion != null && osVersion.isNotEmpty) 'osVersion': osVersion,
       if (channel != null && channel.isNotEmpty) 'channel': channel,
     });

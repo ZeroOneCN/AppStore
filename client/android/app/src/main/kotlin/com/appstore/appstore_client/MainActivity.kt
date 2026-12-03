@@ -1,8 +1,10 @@
 package com.appstore.appstore_client
 
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -10,6 +12,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.net.NetworkInterface
 
 /**
  * 主 Activity：通过 MethodChannel 向 Flutter 提供 APK 安装、未知来源权限、
@@ -67,6 +70,7 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         "deviceInfo" -> result.success(deviceInfo())
+                        "deviceIdentity" -> result.success(deviceIdentity())
                         else -> result.notImplemented()
                     }
                 } catch (error: Exception) {
@@ -151,6 +155,114 @@ class MainActivity : FlutterActivity() {
             "model" to Build.MODEL.orEmpty(),
             "osVersion" to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
         )
+    }
+
+    /**
+     * 读取设备唯一身份：优先硬件 MAC，取不到时回退 ANDROID_ID。
+     *
+     * Android 6 起第三方应用通过 WifiInfo 只能拿到 02:00:00:00:00:00 占位地址，
+     * Android 10 起默认按 SSID 使用随机 MAC，因此这里按
+     * NetworkInterface → /sys/class/net → WifiManager 的顺序尽力读取，
+     * 全部失败时由 Dart 侧按 ANDROID_ID 派生或退回本地持久随机 ID。
+     *
+     * @return mac（小写冒号分隔）、androidId 与派生的 deviceId
+     */
+    private fun deviceIdentity(): Map<String, String> {
+        val mac = readMacAddress()
+        val rawAndroidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+        val androidId = if (isUsableAndroidId(rawAndroidId)) rawAndroidId else ""
+        val deviceId = when {
+            mac.isNotEmpty() -> "mac:" + mac.replace(":", "")
+            androidId.isNotEmpty() -> "aid:$androidId"
+            else -> ""
+        }
+        return mapOf(
+            "mac" to mac,
+            "androidId" to androidId,
+            "deviceId" to deviceId,
+        )
+    }
+
+    /**
+     * 尽力读取无线或有线网卡的硬件地址。
+     * @return 可用的 MAC，读取失败时为空字符串
+     */
+    private fun readMacAddress(): String {
+        val candidates = mutableListOf<String>()
+
+        try {
+            val interfaces = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            for (networkInterface in interfaces) {
+                if (!networkInterface.isUp || networkInterface.isLoopback) continue
+                val name = networkInterface.name.lowercase()
+                // 只看常见物理网卡，跳过 p2p / dummy / rmnet 等虚拟接口
+                if (name != "wlan0" && name != "eth0" && !name.startsWith("wlan")) continue
+                val bytes = networkInterface.hardwareAddress ?: continue
+                if (bytes.size == 6) candidates.add(formatMac(bytes))
+            }
+        } catch (_: Exception) {
+            // 部分系统读取网卡信息会抛 SecurityException / SocketException，忽略后继续回退
+        }
+
+        // 个别 ROM 通过 Java API 拿不到地址，但 sysfs 仍可读
+        for (path in listOf("/sys/class/net/wlan0/address", "/sys/class/net/eth0/address")) {
+            try {
+                val value = File(path).readText().trim()
+                if (isUsableMac(value)) candidates.add(value.lowercase().replace("-", ":"))
+            } catch (_: Exception) {
+                // 文件不存在或无权限时跳过
+            }
+        }
+
+        if (candidates.none { isUsableMac(it) }) {
+            try {
+                @Suppress("DEPRECATION")
+                val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                @Suppress("DEPRECATION")
+                val wifiMac = wifiManager?.connectionInfo?.macAddress.orEmpty()
+                if (isUsableMac(wifiMac)) candidates.add(wifiMac.lowercase().replace("-", ":"))
+            } catch (_: Exception) {
+                // 未授予定位/附近设备权限时读取 WifiInfo 会失败，忽略
+            }
+        }
+
+        return candidates.firstOrNull { isUsableMac(it) }?.lowercase()?.replace("-", ":") ?: ""
+    }
+
+    /**
+     * 将 6 字节硬件地址格式化为 aa:bb:cc:dd:ee:ff。
+     * @param bytes 网卡硬件地址
+     * @return 小写 MAC 文本
+     */
+    private fun formatMac(bytes: ByteArray): String {
+        return bytes.joinToString(":") { "%02x".format(it.toInt() and 0xff) }
+    }
+
+    /**
+     * 判断 MAC 是否可用于设备识别，过滤系统占位、随机 MAC 与非法格式。
+     *
+     * 首字节的本地管理位（0x02）为 1 表示系统随机 MAC（Android 10+ 按 SSID 轮换），
+     * 换 Wi-Fi 就会变化，拿来当唯一 ID 反而会把同一台设备统计成多台，因此直接弃用。
+     *
+     * @param value 原始 MAC
+     * @return 可用返回 true
+     */
+    private fun isUsableMac(value: String): Boolean {
+        val normalized = value.trim().lowercase().replace("-", ":")
+        if (!Regex("^[0-9a-f]{2}(:[0-9a-f]{2}){5}$").matches(normalized)) return false
+        if (normalized == "00:00:00:00:00:00" || normalized == "ff:ff:ff:ff:ff:ff") return false
+        val firstByte = normalized.substring(0, 2).toInt(16)
+        return firstByte and 0x02 == 0
+    }
+
+    /**
+     * 判断 ANDROID_ID 是否可用：空值、过短或已知异常值都不可用。
+     * @param value 系统 ANDROID_ID
+     * @return 可用返回 true
+     */
+    private fun isUsableAndroidId(value: String): Boolean {
+        val trimmed = value.trim()
+        return trimmed.length >= 8 && trimmed != "9774d56d682e549c"
     }
 
     /**

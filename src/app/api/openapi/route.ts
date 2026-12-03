@@ -450,9 +450,14 @@ export async function GET(request: Request): Promise<Response> {
               "application/json": {
                 schema: {
                   type: "object",
-                  required: ["deviceId"],
+                  anyOf: [{ required: ["deviceId"] }, { required: ["deviceMac"] }],
                   properties: {
                     deviceId: { type: "string", minLength: 8, maxLength: 64 },
+                    deviceMac: {
+                      type: "string",
+                      description: "设备硬件 MAC，六段十六进制；同时传 deviceId 时以 MAC 为准",
+                      pattern: "^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$",
+                    },
                     self: {
                       type: "object",
                       description: "商店自身包名与版本号",
@@ -536,6 +541,16 @@ export async function GET(request: Request): Promise<Response> {
                     packageName: { type: "string" },
                     versionCode: { type: "integer" },
                     installType: { type: "string", enum: ["install", "update"] },
+                    deviceId: {
+                      type: "string",
+                      description: "设备持久标识；提供 deviceMac 时可省略",
+                      maxLength: 64,
+                    },
+                    deviceMac: {
+                      type: "string",
+                      description: "设备硬件 MAC，用于跨重装归并同一设备",
+                      pattern: "^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$",
+                    },
                     deviceModel: { type: "string" },
                     osVersion: { type: "string" },
                     channel: { type: "string" },
@@ -574,9 +589,15 @@ export async function GET(request: Request): Promise<Response> {
               "application/json": {
                 schema: {
                   type: "object",
-                  required: ["deviceId", "apps"],
+                  required: ["apps"],
+                  anyOf: [{ required: ["deviceId"] }, { required: ["deviceMac"] }],
                   properties: {
                     deviceId: { type: "string", minLength: 8, maxLength: 64 },
+                    deviceMac: {
+                      type: "string",
+                      description: "设备硬件 MAC；提供时服务端删除同 MAC 的旧随机 ID 记录",
+                      pattern: "^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$",
+                    },
                     apps: {
                       type: "array",
                       maxItems: 200,

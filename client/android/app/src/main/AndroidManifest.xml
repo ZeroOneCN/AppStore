@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- 读取已安装应用版本号，用于更新检测（个人自建商店，不上架应用市场） -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <!-- 读取 WLAN 网卡 MAC（读取失败时自动回退 ANDROID_ID） -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
 
     <application
         android:label="应用仓库"

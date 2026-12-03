@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { originFromRequest } from "@/server/http/base-url";
 import { normalizeShortText } from "@/server/http/analytics-schema";
+import { normalizeDeviceMac } from "@/server/services/device-identity";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 import { clientIpFromRequest } from "@/server/services/analytics.service";
 import { syncClient, type SyncInstalledApp } from "@/server/services/client-sync.service";
@@ -12,7 +13,7 @@ import { syncClient, type SyncInstalledApp } from "@/server/services/client-sync
  *   deviceId,
  *   self?: { packageName, versionCode },
  *   installed: [{ packageName, versionCode }],
- *   deviceModel?, osVersion?, channel?
+ *   deviceModel?, deviceMac?, osVersion?, channel?
  * }
  *
  * @param request HTTP 请求
@@ -46,14 +47,17 @@ export async function POST(request: Request): Promise<Response> {
     self?: unknown;
     installed?: unknown;
     deviceModel?: unknown;
+    deviceMac?: unknown;
+    mac?: unknown;
     osVersion?: unknown;
     channel?: unknown;
   };
 
   const deviceId = normalizeShortText(data.deviceId, 64);
-  if (deviceId.length < 8) {
+  const deviceMac = normalizeDeviceMac(data.deviceMac ?? data.mac);
+  if (deviceId.length < 8 && !deviceMac) {
     return Response.json(
-      { error: { code: "VALIDATION_FAILED", message: "deviceId 必填，且至少 8 个字符" } },
+      { error: { code: "VALIDATION_FAILED", message: "deviceId 或 deviceMac 必填，deviceId 至少 8 个字符" } },
       { status: 400 },
     );
   }
@@ -98,6 +102,7 @@ export async function POST(request: Request): Promise<Response> {
       self,
       installed,
       deviceModel: normalizeShortText(data.deviceModel, 120),
+      deviceMac,
       osVersion: normalizeShortText(data.osVersion, 80),
       channel: normalizeShortText(data.channel, 64),
     },

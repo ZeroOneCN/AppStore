@@ -1,12 +1,13 @@
 import { clientIpFromRequest } from "@/server/services/analytics.service";
 import { normalizeShortText } from "@/server/http/analytics-schema";
+import { normalizeDeviceMac } from "@/server/services/device-identity";
 import { enforceRateLimit } from "@/server/http/rate-limit";
 import { MAX_SCAN_APPS, recordDeviceApps, type ScannedApp } from "@/server/services/device-version.service";
 
 /**
  * 设备版本上报：客户端启动扫描本机已安装的仓库应用后批量上报，
  * 服务端据此判断每个历史版本当前还有多少设备在用。
- * 请求体：{ deviceId, apps: [{ packageName, versionCode }], deviceModel?, osVersion?, channel?, client? }
+ * 请求体：{ deviceId, apps: [{ packageName, versionCode }], deviceModel?, deviceMac?, osVersion?, channel?, client? }
  * @param request HTTP 请求
  * @returns 上报条数与匹配条数
  */
@@ -34,15 +35,18 @@ export async function POST(request: Request): Promise<Response> {
     deviceId?: unknown;
     apps?: unknown;
     deviceModel?: unknown;
+    deviceMac?: unknown;
+    mac?: unknown;
     osVersion?: unknown;
     channel?: unknown;
     client?: unknown;
   };
 
   const deviceId = normalizeShortText(data.deviceId, 64);
-  if (deviceId.length < 8) {
+  const deviceMac = normalizeDeviceMac(data.deviceMac ?? data.mac);
+  if (deviceId.length < 8 && !deviceMac) {
     return Response.json(
-      { error: { code: "VALIDATION_FAILED", message: "deviceId 必填，且至少 8 个字符" } },
+      { error: { code: "VALIDATION_FAILED", message: "deviceId 或 deviceMac 必填，deviceId 至少 8 个字符" } },
       { status: 400 },
     );
   }
@@ -75,6 +79,7 @@ export async function POST(request: Request): Promise<Response> {
     deviceId,
     apps,
     deviceModel: normalizeShortText(data.deviceModel, 120),
+    deviceMac,
     osVersion: normalizeShortText(data.osVersion, 80),
     channel: normalizeShortText(data.channel, 64),
     client: normalizeShortText(data.client, 40) || "unknown",

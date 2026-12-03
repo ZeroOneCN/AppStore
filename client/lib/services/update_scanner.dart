@@ -272,6 +272,7 @@ class UpdateScanner {
   ) async {
     try {
       final deviceId = await AnalyticsService.instance.deviceId();
+      final deviceMac = await AnalyticsService.instance.deviceMac();
       final device = await AnalyticsService.instance.deviceInfo();
       final payload = Map<String, int>.from(installed)..remove(info.packageName);
       return await UpdateRepository.instance.sync(
@@ -280,6 +281,7 @@ class UpdateScanner {
         selfVersionCode: ownCode,
         installed: payload,
         deviceModel: device['deviceModel'],
+        deviceMac: deviceMac,
         osVersion: device['osVersion'],
         channel: 'appstore-client',
       );

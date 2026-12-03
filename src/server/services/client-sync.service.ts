@@ -2,6 +2,7 @@ import { prisma } from "../db";
 import { logger } from "../infra/logger";
 import { recordInstall } from "./analytics.service";
 import { MAX_SCAN_APPS, recordDeviceApps, type ScannedApp } from "./device-version.service";
+import { normalizeDeviceMac, resolveDeviceKey } from "./device-identity";
 import { listApkSectionKeys } from "./section.service";
 import { signDownloadPath } from "./signing.service";
 
@@ -154,13 +155,16 @@ export async function syncClient(
     self?: { packageName: string; versionCode: number } | null;
     installed: SyncInstalledApp[];
     deviceModel?: string;
+    deviceMac?: string;
     osVersion?: string;
     channel?: string;
   },
   request: Request,
   origin?: string,
 ): Promise<ClientSyncResult> {
-  const deviceId = input.deviceId.trim().slice(0, 64);
+  // 与安装事件、设备快照共用同一套设备键规则，避免同机多 ID
+  const deviceMac = normalizeDeviceMac(input.deviceMac);
+  const deviceId = resolveDeviceKey(input.deviceId, deviceMac);
   const installed = normalizeInstalled(input.installed ?? []);
   const apkSections = await listApkSectionKeys();
 
@@ -278,6 +282,7 @@ export async function syncClient(
     deviceId,
     apps: monitored,
     deviceModel: input.deviceModel,
+    deviceMac,
     osVersion: input.osVersion,
     channel: input.channel,
     client: "appstore-client",
@@ -310,6 +315,7 @@ export async function syncClient(
           versionCode: item.versionCode,
           installType,
           deviceModel: input.deviceModel,
+          deviceMac,
           osVersion: input.osVersion,
           channel: input.channel,
           deviceId,

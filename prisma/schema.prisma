@@ -230,6 +230,8 @@ model AnalyticsEvent {
   userAgent   String   @default("")
   /// 安装设备型号，客户端上报
   deviceModel String   @default("")
+  /// 设备硬件 MAC（小写，AA:BB:CC:DD:EE:FF），取不到时为空
+  deviceMac   String   @default("")
   /// 系统版本，客户端上报
   osVersion   String   @default("")
   /// install | update，仅安装事件
@@ -240,6 +242,7 @@ model AnalyticsEvent {
   @@index([type, createdAt])
   @@index([appId, createdAt])
   @@index([visitorId, createdAt])
+  @@index([deviceMac, createdAt])
   @@index([createdAt])
 }
 
@@ -258,6 +261,8 @@ model DeviceAppState {
   /// 安装来源渠道，可选
   channel     String   @default("")
   deviceModel String   @default("")
+  /// 设备硬件 MAC（小写，AA:BB:CC:DD:EE:FF），同一设备换随机 ID 时据此合并
+  deviceMac   String   @default("")
   osVersion   String   @default("")
   /// 最近一次上报时间，超出统计窗口即视为不再活跃
   lastSeenAt  DateTime @default(now())
@@ -265,6 +270,7 @@ model DeviceAppState {
 
   @@unique([appId, deviceId])
   @@index([appId, versionCode, lastSeenAt])
+  @@index([deviceMac, lastSeenAt])
   @@index([lastSeenAt])
 }
 

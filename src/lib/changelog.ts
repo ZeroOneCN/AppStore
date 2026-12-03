@@ -23,6 +23,17 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-03",
     entries: [
       {
+        tag: "数据",
+        title: "设备唯一 ID 改用 MAC，同机不再重复计数",
+        items: [
+          "Android 客户端新增原生 deviceIdentity：按 NetworkInterface → sysfs → WifiManager 顺序读取硬件 MAC，过滤 02:00:00:00:00:00 占位地址与按 SSID 轮换的随机 MAC，取不到时回退 ANDROID_ID，最后才用本地随机串兜底",
+          "服务端与客户端统一使用 MAC 派生的 mac:<12 位十六进制> 设备键，安装事件、设备快照与统计聚合共用同一套规则；换随机 ID 或清数据重装也会归并成同一台设备",
+          "安装上报、设备版本上报与一站式同步接口新增 deviceMac 字段（deviceId 与 deviceMac 至少一项），有 MAC 时安装去重窗口为 24 小时，并清理同 MAC 的旧随机 ID 快照",
+          "数据统计的「安装设备」改为按设备去重计数，型号名折叠空白；新增「最近活跃设备」表，展示掩码 MAC、系统、安装次数与最近上报时间",
+          "/docs 与 OpenAPI 补充 deviceMac 字段、占位 MAC 与 ANDROID_ID 回退说明；客户端版本升至 1.6.9(53)",
+        ],
+      },
+      {
         tag: "优化",
         title: "后台表单按钮对齐与日志折叠",
         items: [

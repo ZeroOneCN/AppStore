@@ -361,7 +361,8 @@ async function DocsContent({ embedded = false }: { embedded?: boolean }) {
 Content-Type: application/json
 
 {
-  "deviceId": "9f2c4e7a1b8d5c60",
+  "deviceId": "mac:a42b8c4e7a1b",
+  "deviceMac": "a4:2b:8c:4e:7a:1b",
   "self": { "packageName": "com.example.store", "versionCode": 4 },
   "installed": [
     { "packageName": "com.example.app", "versionCode": 12 },
@@ -385,7 +386,8 @@ Content-Type: application/json
               </thead>
               <tbody className="text-neutral-600 dark:text-neutral-300">
                 {[
-                  ["deviceId", "string", "是", "设备持久标识，至少 8 字符；与安装上报保持一致才能去重"],
+                  ["deviceId", "string", "是*", "设备持久标识；有 MAC 时可传 `mac:<12 位十六进制>`，与 deviceMac 同时传时以 MAC 为准"],
+                  ["deviceMac", "string", "否", "设备硬件 MAC，六段十六进制；服务端优先据此归并同一设备，取不到传空"],
                   ["self", "object", "否", "商店自身包名与版本号，用于检查商店自更新"],
                   ["installed", "array", "是*", "本机已安装的仓库应用，单次最多 200 条，需排除商店自身"],
                   ["installed[].packageName", "string", "是", "应用包名，未登记的包名会在 unknown 中返回"],
@@ -404,7 +406,7 @@ Content-Type: application/json
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-[11px] text-neutral-400">* installed 与 self 至少提供一项。</p>
+          <p className="mt-2 text-[11px] text-neutral-400">* installed 与 self 至少提供一项；deviceId 与 deviceMac 至少提供一项（deviceId 至少 8 字符）。</p>
 
           <h3 className="mt-5 text-sm font-semibold">响应示例</h3>
           <pre className="code-block mt-2">{`{
@@ -441,6 +443,8 @@ Content-Type: application/json
             <li>· unknown 是仓库中不存在的包名，客户端可据此清理本地安装记录。</li>
             <li>· reported 表示本次写入的设备快照条数与推导出的安装/更新事件数，仅供参考。</li>
             <li>· 设备首次接入时只写快照、不推导安装事件，避免把存量安装一次性刷成新装。</li>
+            <li>· 设备标识优先使用硬件 MAC；服务端统一转成 `mac:` 前缀键，同一台设备换随机 ID 也会归并成一台。</li>
+            <li>· Android 6+ 可能拿到 02:00:00:00:00:00 占位地址，Android 10+ 默认按 SSID 使用随机 MAC，此时应回退 ANDROID_ID 并保持稳定。</li>
             <li>· 单 IP 每分钟最多 60 次；客户端建议启动时调用一次，并做 20 秒以上本地缓存。</li>
           </ul>
         </section>
@@ -742,6 +746,8 @@ Content-Type: application/json
   "packageName": "com.example.app",
   "versionCode": 12,
   "installType": "install",
+  "deviceId": "mac:a42b8c4e7a1b",
+  "deviceMac": "a4:2b:8c:4e:7a:1b",
   "deviceModel": "Pixel 8",
   "osVersion": "Android 15",
   "channel": "wechat"
@@ -762,6 +768,8 @@ Content-Type: application/json
                   ["packageName", "string", "是", "应用包名，必须与后台记录一致，否则返回 404"],
                   ["versionCode", "integer", "是", "安装或更新后的版本号，与检查接口返回一致"],
                   ["installType", "string", "是", "install 表示首次安装，update 表示覆盖更新"],
+                  ["deviceId", "string", "否", "设备持久标识；有 MAC 时可省略，服务端会按 MAC 派生统一键"],
+                  ["deviceMac", "string", "否", "设备硬件 MAC，六段十六进制，用于跨重装归并同一设备"],
                   ["deviceModel", "string", "否", "设备型号，用于后台设备分布，如 Pixel 8"],
                   ["osVersion", "string", "否", "系统版本，用于系统分布，如 Android 15"],
                   ["channel", "string", "否", "分发渠道，与页面地址的 ?from= 对应，如 wechat"],
@@ -781,7 +789,8 @@ Content-Type: application/json
             <li>· 在安装或更新完成后的首次启动调用一次，不必每次启动都上报。</li>
             <li>· installType 判断：安装前查询目标包是否已存在，存在传 update，否则传 install。</li>
             <li>· 成功返回 {`{"ok":true}`}；包名不存在返回 404，参数缺失或非法返回 400。</li>
-            <li>· 同一设备同一版本 5 分钟内重复上报会自动去重，重试不会重复计数。</li>
+            <li>· 同一设备同一版本 5 分钟内重复上报会自动去重，重试不会重复计数；有 MAC 时去重窗口延长到 24 小时。</li>
+            <li>· 后台「安装设备」按设备去重计数，同型号多台设备用掩码 MAC 区分；一台设备装多个应用不会重复显示。</li>
             <li>· 单 IP 每分钟最多 30 次上报，超出返回 429，响应头 Retry-After 给出建议等待秒数。</li>
             <li>· 不接入时，后台仍统计 PV、下载和渠道来源，只是缺少首次安装/更新与设备分布。</li>
           </ul>
@@ -798,7 +807,8 @@ Content-Type: application/json
 Content-Type: application/json
 
 {
-  "deviceId": "9f2c4e7a1b8d5c60",
+  "deviceId": "mac:a42b8c4e7a1b",
+  "deviceMac": "a4:2b:8c:4e:7a:1b",
   "apps": [
     { "packageName": "com.example.app", "versionCode": 12 },
     { "packageName": "com.example.player", "versionCode": 4 }
@@ -820,7 +830,8 @@ Content-Type: application/json
               </thead>
               <tbody className="text-neutral-600 dark:text-neutral-300">
                 {[
-                  ["deviceId", "string", "是", "设备持久标识，至少 8 字符，与安装上报的 deviceId 保持一致"],
+                  ["deviceId", "string", "是*", "设备持久标识，与安装上报保持一致；有 MAC 时可只传 deviceMac"],
+                  ["deviceMac", "string", "否", "设备硬件 MAC，服务端优先据此生成统一设备键并清理同 MAC 的旧记录"],
                   ["apps", "array", "是", "已安装应用数组，单次最多 200 条，包名需与后台记录一致"],
                   ["apps[].packageName", "string", "是", "应用包名，未登记的包名会被忽略"],
                   ["apps[].versionCode", "integer", "是", "本机当前安装的版本号，需大于 0"],
@@ -838,10 +849,12 @@ Content-Type: application/json
               </tbody>
             </table>
           </div>
+          <p className="mt-2 text-[11px] text-neutral-400">* deviceId 与 deviceMac 至少提供一项；deviceId 至少 8 字符。</p>
 
           <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
             <li>· 成功返回 {`{"ok":true,"reported":2,"matched":2}`}，matched 为匹配到仓库应用的条数。</li>
             <li>· 同一设备同一应用只保留一条记录，重复上报仅更新版本号与最近上报时间。</li>
+            <li>· deviceId 与 deviceMac 至少提供一项；提供 MAC 时服务端会删除该硬件地址下的旧随机 ID 记录，避免同一台设备在版本分布里出现两次。</li>
             <li>· 后台以「最近上报时间」判断活跃：默认看近 30 天，可切换 7 / 90 天窗口。</li>
             <li>· 占比低于 2% 且发布超过 30 天的旧版本会标记「建议淘汰」，删除前请确认无回滚需求。</li>
             <li>· 未接入时版本分布为空，页面会提示需要客户端上报。</li>

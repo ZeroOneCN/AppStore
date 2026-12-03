@@ -1,6 +1,7 @@
 import { prisma } from "../db";
 import { logger } from "../infra/logger";
 import { listApkSectionKeys } from "./section.service";
+import { normalizeDeviceMac, resolveDeviceKey } from "./device-identity";
 
 /** 单次上报允许携带的应用条数上限 */
 export const MAX_SCAN_APPS = 200;
@@ -118,8 +119,11 @@ export async function recordDeviceApps(input: {
   osVersion?: string;
   client?: string;
   channel?: string;
+  /** 设备硬件 MAC，可用时据此生成统一设备键并合并历史随机 ID */
+  deviceMac?: string;
 }): Promise<{ matched: number }> {
-  const deviceId = (input.deviceId ?? "").trim().slice(0, 64);
+  const deviceMac = normalizeDeviceMac(input.deviceMac);
+  const deviceId = resolveDeviceKey(input.deviceId, deviceMac);
   const apps = normalizeScannedApps(input.apps ?? []);
   if (!deviceId || apps.length === 0) return { matched: 0 };
 
@@ -143,6 +147,14 @@ export async function recordDeviceApps(input: {
     const client = (input.client ?? "unknown").slice(0, 40);
     const channel = (input.channel ?? "").slice(0, 64);
     const lastSeenAt = new Date();
+    const matchedIds = [...appIndex.values()];
+
+    // 已拿到 MAC 时清掉同一硬件地址下的旧随机 ID 记录，避免版本分布里出现重复设备
+    if (deviceMac && matchedIds.length > 0) {
+      await prisma.deviceAppState.deleteMany({
+        where: { appId: { in: matchedIds }, deviceMac, deviceId: { not: deviceId } },
+      });
+    }
 
     const operations = apps
       .map((app) => {
@@ -157,10 +169,11 @@ export async function recordDeviceApps(input: {
             client,
             channel,
             deviceModel,
+            deviceMac,
             osVersion,
             lastSeenAt,
           },
-          update: { versionCode: app.versionCode, client, deviceModel, osVersion, lastSeenAt },
+          update: { versionCode: app.versionCode, client, deviceModel, deviceMac, osVersion, lastSeenAt },
           select: { id: true },
         });
       })
