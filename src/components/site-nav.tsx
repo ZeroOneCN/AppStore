@@ -19,8 +19,8 @@ export function SiteNav() {
 
   return (
     <nav
-      // 移动端横向可滑动但隐藏滚动条，桌面端不产生滚动容器，避免导航下方出现滚动条轨道
-      className="no-scrollbar flex items-center gap-6 overflow-x-auto text-[12px] leading-none sm:overflow-visible"
+      // 窄屏横向可滑动并隐藏滚动条，避免胶囊被撑破
+      className="no-scrollbar flex items-center gap-1 overflow-x-auto sm:gap-1.5"
       aria-label="主导航"
     >
       {NAV_ITEMS.map((item) => {
@@ -32,8 +32,10 @@ export function SiteNav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`shrink-0 whitespace-nowrap transition ${
-              active ? "font-medium text-ink" : "text-ink/80 hover:text-ink"
+            className={`flex h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] leading-none whitespace-nowrap transition duration-200 ${
+              active
+                ? "bg-white/90 font-medium text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_1px_2px_rgba(22,32,64,0.06)]"
+                : "text-ink/75 hover:bg-white/55 hover:text-ink"
             }`}
           >
             {item.label}
