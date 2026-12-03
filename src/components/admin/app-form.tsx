@@ -461,7 +461,7 @@ export function AppForm({
                 type="checkbox"
                 checked={form.pinned}
                 onChange={(event) => update("pinned", event.target.checked)}
-                className="h-4 w-4 rounded border-hairline text-brand"
+                className="check-apple"
               />
               置顶展示
               <HelpTip text="置顶应用会在应用墙与后台列表顶部优先展示。" />

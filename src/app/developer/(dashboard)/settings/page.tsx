@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PasswordForm } from "@/components/admin/password-form";
+import { ApiKeyManager } from "@/components/developer/api-key-manager";
 import { DeveloperProfileForm } from "@/components/developer/developer-profile-form";
 import { PageHeader } from "@/components/page-header";
 import { requireDeveloperPage } from "@/server/http/guards";
@@ -29,6 +30,8 @@ async function DeveloperSettingsContent() {
         />
         <PasswordForm note="修改成功后当前会话会退出，需使用新密码重新登录开发者门户。" />
       </div>
+
+      <ApiKeyManager />
     </div>
   );
 }

@@ -62,11 +62,17 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
     a.localeCompare(b, "zh-CN"),
   );
 
+  const filtered = Boolean(filters.q || filters.type || filters.category || filters.tag);
+  // 筛选态下统计卡改为反映当前结果，避免「共 1 个」与「作品 10」并存造成误读
+  const statBase = filtered ? items : allItems;
+
   // 分区超过两个时，第一个分区单独展示，其余聚合为「其他分区」，保持顶部三张卡片
-  const sectionCounts = sections.map((section) => ({
-    label: section.name,
-    value: allItems.filter((item) => item.type === section.key).length,
-  }));
+  const sectionCounts = sections
+    .map((section) => ({
+      label: section.name,
+      value: statBase.filter((item) => item.type === section.key).length,
+    }))
+    .filter((item) => item.value > 0);
   const sectionStats =
     sectionCounts.length > 2
       ? [
@@ -78,7 +84,6 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
         ]
       : sectionCounts.slice(0, 2);
   const downloads = allItems.reduce((sum, item) => sum + item.downloadCount, 0);
-  const filtered = Boolean(filters.q || filters.type || filters.category || filters.tag);
 
   return (
     <div className="page-shell flex flex-1 flex-col py-10 sm:py-14">
@@ -97,7 +102,7 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
         </div>
 
         <dl className="grid w-full grid-cols-3 gap-2.5 sm:w-auto sm:min-w-[340px]">
-          <StatCard label="作品" value={allItems.length} />
+          <StatCard label={filtered ? "符合条件" : "作品"} value={statBase.length} />
           {sectionStats.map((item) => (
             <StatCard key={item.label} label={item.label} value={item.value} />
           ))}

@@ -66,22 +66,38 @@ function TrafficChart({ stats }: { stats: TrafficStats }) {
         <p className="text-[11px] text-ink-muted">按北京时间自然日汇总</p>
       </div>
 
-      <div className="mt-4 flex h-44 items-end gap-[2px]">
-        {stats.daily.map((point) => (
-          <div
-            key={point.date}
-            className="group relative flex h-full min-w-0 flex-1 items-end"
-            title={`${point.date} · ${formatBytes(point.bytes)} · 下载 ${point.downloads} 次`}
-          >
-            <div
-              className="w-full rounded-t-[3px] bg-brand/70 transition group-hover:bg-brand"
-              style={{ height: `${Math.max((point.bytes / maxBytes) * 100, point.bytes > 0 ? 2 : 0)}%` }}
-            />
+      <div className="mt-4 flex gap-2">
+        {/* Y 轴刻度：0 / 中值 / 峰值，柱高可直接读数 */}
+        <div className="flex h-44 w-14 shrink-0 flex-col justify-between pb-0.5 text-right text-[9px] leading-none text-ink-muted tabular-nums">
+          <span>{formatBytes(maxBytes)}</span>
+          <span>{formatBytes(Math.round(maxBytes / 2))}</span>
+          <span>0</span>
+        </div>
+        <div className="relative min-w-0 flex-1">
+          <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+            <span className="border-t border-hairline/70" />
+            <span className="border-t border-hairline/50" />
+            <span className="border-t border-hairline/70" />
           </div>
-        ))}
+          <div className="relative flex h-44 items-end gap-[2px]">
+            {stats.daily.map((point) => (
+              <div
+                key={point.date}
+                className="group relative flex h-full min-w-0 flex-1 items-end"
+                title={`${point.date} · ${formatBytes(point.bytes)} · 下载 ${point.downloads} 次`}
+              >
+                <div
+                  className="w-full rounded-t-[3px] bg-brand/70 transition group-hover:bg-brand"
+                  style={{ height: `${Math.max((point.bytes / maxBytes) * 100, point.bytes > 0 ? 2 : 0)}%` }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-      <div className="mt-2 flex justify-between text-[10px] text-ink-muted">
+      <div className="mt-2 flex justify-between pl-16 text-[10px] text-ink-muted">
         <span>{first}</span>
+        <span>{stats.daily[Math.floor(stats.daily.length / 2)]?.date.slice(5) ?? ""}</span>
         <span>{last}</span>
       </div>
     </section>

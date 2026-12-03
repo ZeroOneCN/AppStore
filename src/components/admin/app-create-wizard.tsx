@@ -7,6 +7,7 @@ import { uploadApkInChunks } from "@/lib/chunked-upload";
 import { formatBytes } from "@/lib/format";
 import { generateSlug } from "@/lib/slug";
 import { Select } from "@/components/ui/select";
+import { FilePicker } from "@/components/ui/file-picker";
 import { HelpTip } from "./help-tip";
 import { errorMessageOf, inputClass, labelClass } from "./ui";
 
@@ -469,13 +470,12 @@ export function AppCreateWizard({
                   <RequiredMark />
                   <HelpTip text="先上传解析包名与版本号，确认无误后再填写应用内容并发布。" />
                 </label>
-                <input
+                <FilePicker
                   key={fileInputKey}
                   id="create-apk"
-                  type="file"
                   accept=".apk,application/vnd.android.package-archive"
-                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                  className="block w-full cursor-pointer rounded-[11px] border border-hairline bg-white px-3 py-2.5 text-[13px] text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-[12px] file:text-white"
+                  onSelect={setFile}
+                  hint="未选择 APK 文件"
                 />
               </div>
 
@@ -745,7 +745,7 @@ export function AppCreateWizard({
                     type="checkbox"
                     checked={pinned}
                     onChange={(event) => setPinned(event.target.checked)}
-                    className="h-4 w-4 rounded border-hairline text-brand"
+                    className="check-apple"
                   />
                   置顶展示
                 </label>

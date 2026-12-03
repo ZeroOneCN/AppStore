@@ -282,15 +282,6 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
               <InfoRow label="下载次数">{app.downloadCount}</InfoRow>
             </div>
 
-            {release ? (
-              <div className="mt-4">
-                <p className="text-[11px] text-ink-muted">SHA-256 校验值</p>
-                <p className="mt-1 font-mono text-[11px] leading-5 break-all text-ink-muted">
-                  {release.sha256}
-                </p>
-              </div>
-            ) : null}
-
             {release?.forceUpdate ? (
               <p className="mt-4 rounded-[11px] bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-700">
                 该版本为强制更新版本，客户端需升级后才能继续使用。

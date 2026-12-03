@@ -49,25 +49,40 @@ function TrendChart({ series }: { series: AnalyticsPoint[] }) {
 
   return (
     <div>
-      <div className="flex h-36 items-end gap-[3px]">
-        {series.map((point) => (
-          <div
-            key={point.date}
-            className="group flex h-full min-w-0 flex-1 items-end justify-center gap-[2px]"
-            title={`${point.label} · PV ${point.pv} · UV ${point.uv} · 下载 ${point.downloads}`}
-          >
-            <span
-              className="w-full max-w-[7px] rounded-t bg-brand/75 transition group-hover:bg-brand"
-              style={{ height: `${Math.max(2, (point.pv / max) * 100)}%` }}
-            />
-            <span
-              className="w-full max-w-[7px] rounded-t bg-emerald-500/70 transition group-hover:bg-emerald-500"
-              style={{ height: `${Math.max(2, (point.downloads / max) * 100)}%` }}
-            />
+      <div className="flex gap-2">
+        {/* Y 轴刻度：0 / 中值 / 最大值，避免柱子无法读数 */}
+        <div className="flex h-36 w-8 shrink-0 flex-col justify-between pb-0.5 text-right text-[9px] leading-none text-ink-muted tabular-nums">
+          <span>{max}</span>
+          <span>{Math.round(max / 2)}</span>
+          <span>0</span>
+        </div>
+        <div className="relative min-w-0 flex-1">
+          <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+            <span className="border-t border-hairline/70" />
+            <span className="border-t border-hairline/50" />
+            <span className="border-t border-hairline/70" />
           </div>
-        ))}
+          <div className="relative flex h-36 items-end gap-[3px]">
+            {series.map((point) => (
+              <div
+                key={point.date}
+                className="group flex h-full min-w-0 flex-1 items-end justify-center gap-[2px]"
+                title={`${point.label} · PV ${point.pv} · UV ${point.uv} · 下载 ${point.downloads}`}
+              >
+                <span
+                  className="w-full max-w-[7px] rounded-t bg-brand/75 transition group-hover:bg-brand"
+                  style={{ height: `${Math.max(2, (point.pv / max) * 100)}%` }}
+                />
+                <span
+                  className="w-full max-w-[7px] rounded-t bg-emerald-500/70 transition group-hover:bg-emerald-500"
+                  style={{ height: `${Math.max(2, (point.downloads / max) * 100)}%` }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-      <div className="mt-2 flex gap-[3px]">
+      <div className="mt-2 flex gap-[3px] pl-10">
         {series.map((point, index) => (
           <span
             key={point.date}
@@ -97,6 +112,7 @@ function TrendChart({ series }: { series: AnalyticsPoint[] }) {
  * @param props.items 分布数据
  * @param props.emptyText 空状态文案
  * @param props.scrollable 是否限制高度并在卡片内滚动
+ * @param props.unit 数量单位，例如「台」「次」
  * @returns 分布卡片
  */
 function BreakdownCard({
@@ -104,11 +120,13 @@ function BreakdownCard({
   items,
   emptyText,
   scrollable = false,
+  unit = "",
 }: {
   title: string;
   items: AnalyticsBreakdown[];
   emptyText: string;
   scrollable?: boolean;
+  unit?: string;
 }) {
   const max = Math.max(1, ...items.map((item) => item.count));
   return (
@@ -133,7 +151,10 @@ function BreakdownCard({
                     </span>
                   ) : null}
                 </span>
-                <span className="shrink-0 tabular-nums text-ink-muted">{item.count}</span>
+                <span className="shrink-0 tabular-nums text-ink-muted">
+                  {item.count}
+                  {unit}
+                </span>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-parchment">
                 <div
@@ -258,8 +279,6 @@ function InstallSplit({ overview }: { overview: AnalyticsOverview }) {
  * @returns 版本分布卡片
  */
 function VersionCard({ insights }: { insights: VersionInsights }) {
-  const max = Math.max(1, ...insights.rows.map((row) => row.devices));
-
   return (
     <section className="surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -279,13 +298,13 @@ function VersionCard({ insights }: { insights: VersionInsights }) {
               <dd className="mt-0.5 text-lg font-semibold tabular-nums">{insights.activeDevices}</dd>
             </div>
             <div>
-              <dt className="text-[10px] text-ink-muted">最新版本</dt>
+              <dt className="text-[10px] text-ink-muted">最新版记录</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums text-brand">
                 {insights.latestEntries}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] text-ink-muted">仍用旧版</dt>
+              <dt className="text-[10px] text-ink-muted">旧版记录</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums">{insights.staleEntries}</dd>
             </div>
           </dl>
@@ -319,7 +338,7 @@ function VersionCard({ insights }: { insights: VersionInsights }) {
                     className={`h-full rounded-full ${
                       row.suggestRetire ? "bg-[#c0392b]/60" : row.isCurrent ? "bg-brand/70" : "bg-[#e8b93f]"
                     }`}
-                    style={{ width: `${Math.max(4, (row.devices / max) * 100)}%` }}
+                    style={{ width: `${Math.max(4, row.share)}%` }}
                   />
                 </div>
               </li>
@@ -334,7 +353,7 @@ function VersionCard({ insights }: { insights: VersionInsights }) {
                   <li key={app.appId} className="flex items-center justify-between gap-3 text-[11px]">
                     <span className="min-w-0 truncate text-ink-muted">{app.appName}</span>
                     <span className="shrink-0 tabular-nums text-ink-muted">
-                      最新版本 {app.latestShare}%
+                      最新版覆盖 {app.latestShare}%
                     </span>
                   </li>
                 ))}
@@ -453,8 +472,8 @@ export function AnalyticsDashboard({
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         <BreakdownCard title="流量渠道" items={data.channels} emptyText="暂无访问记录" />
         <BreakdownCard title="访问 IP" items={data.ips} emptyText="暂无 IP 记录" scrollable />
-        <BreakdownCard title="安装设备（按设备去重）" items={data.devices} emptyText="暂无安装上报" />
-        <BreakdownCard title="系统版本" items={data.systems} emptyText="暂无安装上报" />
+        <BreakdownCard title="安装设备（按设备去重）" items={data.devices} emptyText="暂无安装上报" unit=" 台" />
+        <BreakdownCard title="系统版本" items={data.systems} emptyText="暂无安装上报" unit=" 台" />
       </div>
       <p className="text-xs leading-6 text-ink-muted">
         访问 IP 为访客网络出口地址，归属地由 IP 库解析，可能与真实位置存在偏差，仅用于排查异常流量。

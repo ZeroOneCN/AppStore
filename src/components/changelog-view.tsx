@@ -53,25 +53,44 @@ export function ChangelogView() {
         <span className="chip">最新：{CHANGELOG[0]?.date}</span>
       </div>
 
-      <div className="space-y-8">
+      <div className="space-y-4">
         {CHANGELOG.map((day, dayIndex) => (
-          <section key={day.date} className="sm:grid sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-5">
-            <div className="sm:sticky sm:top-24 sm:self-start">
-              <p className="text-sm font-semibold tabular-nums">{day.date}</p>
-              <p className="mt-0.5 text-[11px] text-ink-muted">{day.entries.length} 项更新</p>
-              {dayIndex === 0 ? (
-                <span className="mt-2 inline-flex rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-medium text-brand">
-                  最新
-                </span>
-              ) : null}
-            </div>
-
-            <div className="mt-3 space-y-3 sm:mt-0">
-              {groupByTag(day.entries).map((group) => (
-                <article
-                  key={`${day.date}-${group.tag}`}
-                  className="surface p-4 sm:p-5"
+          <details
+            key={day.date}
+            open={dayIndex === 0}
+            className="surface group overflow-hidden"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold tabular-nums">{day.date}</span>
+                <span className="text-[11px] text-ink-muted">{day.entries.length} 项更新</span>
+                {dayIndex === 0 ? (
+                  <span className="inline-flex rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-medium text-brand">
+                    最新
+                  </span>
+                ) : null}
+              </div>
+              <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-ink-muted">
+                <span className="group-open:hidden">展开</span>
+                <span className="hidden group-open:inline">收起</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-3.5 transition group-open:rotate-180"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
                 >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
+            </summary>
+
+            <div className="space-y-6 border-t border-hairline px-5 py-4">
+              {groupByTag(day.entries).map((group) => (
+                <div key={`${day.date}-${group.tag}`}>
                   <span
                     className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${TAG_STYLE[group.tag]}`}
                   >
@@ -80,14 +99,7 @@ export function ChangelogView() {
 
                   <div className="mt-3 space-y-4">
                     {group.entries.map((entry, index) => (
-                      <div
-                        key={entry.title}
-                        className={
-                          index > 0
-                            ? "border-t border-hairline pt-4"
-                            : undefined
-                        }
-                      >
+                      <div key={entry.title} className={index > 0 ? "border-t border-hairline pt-4" : undefined}>
                         <h2 className="text-sm font-semibold">{entry.title}</h2>
                         <ul className="mt-2 space-y-1.5 text-[13px] leading-6 text-ink-muted">
                           {entry.items.map((item) => (
@@ -100,10 +112,10 @@ export function ChangelogView() {
                       </div>
                     ))}
                   </div>
-                </article>
+                </div>
               ))}
             </div>
-          </section>
+          </details>
         ))}
       </div>
     </div>

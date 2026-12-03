@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CodeTabs, type CodeTab } from "@/components/code-tabs";
+import { DocsToc } from "@/components/docs-toc";
 import { getRequestOrigin } from "@/server/http/base-url";
 
 /** 文档目录 */
@@ -267,31 +268,21 @@ async function DocsContent({ embedded = false }: { embedded?: boolean }) {
     <div
       className={
         embedded
-          ? "min-w-0"
+          ? "min-w-0 xl:grid xl:grid-cols-[200px_minmax(0,1fr)] xl:gap-8"
           : "page-shell grid flex-1 gap-10 py-10 lg:grid-cols-[220px_minmax(0,1fr)]"
       }
     >
-      {embedded ? null : (
-        <aside className="hidden lg:block">
+      <aside className={embedded ? "hidden xl:block" : "hidden lg:block"}>
         <div className="sticky top-24">
           <p className="text-[11px] font-medium tracking-[0.16em] text-ink-muted uppercase">目录</p>
-          <nav className="mt-3 space-y-1" aria-label="文档目录">
-            {TOC.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className="block rounded-lg px-2.5 py-1.5 text-[13px] text-neutral-500 transition hover:bg-black/[0.04] hover:text-brand dark:text-neutral-400 dark:hover:bg-white/[0.06]"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-          <Link href="/apps" className="btn-secondary mt-5 w-full">
-            浏览应用
-          </Link>
+          <DocsToc items={TOC} />
+          {embedded ? null : (
+            <Link href="/apps" className="btn-secondary mt-5 w-full">
+              浏览应用
+            </Link>
+          )}
         </div>
-        </aside>
-      )}
+      </aside>
 
       <div className="min-w-0 space-y-5">
         {embedded ? null : (
@@ -1117,7 +1108,7 @@ curl -b cookie.txt -X POST "\${BASE}/api/apk-upload/\${ID}/complete"`}</pre>
             <div>
               <dt className="font-medium">下载地址可以缓存吗？</dt>
               <dd className="mt-1 leading-7 text-neutral-500 dark:text-neutral-400">
-                不建议。签名 10 分钟后过期，每次更新流程都应重新获取。
+                不建议。签名 30 分钟后过期，每次更新流程都应重新获取。
               </dd>
             </div>
             <div>

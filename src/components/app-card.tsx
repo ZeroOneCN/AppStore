@@ -118,21 +118,27 @@ export function AppCard({ app, showUpdatedAt = false }: { app: AppCardDto; showU
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        <span className="rounded-full bg-parchment px-2.5 py-1 text-[11px] leading-none text-ink">
-          {app.section.name}
-        </span>
-        <span className="rounded-full px-2.5 py-1 text-[11px] leading-none text-ink-muted">
-          {app.category}
-        </span>
-        {app.tags.slice(0, 2).map((tag) => (
+      {/* 标签固定单行：超出部分聚合为 +N，避免换行导致同排卡片错位 */}
+      <div className="flex items-center gap-1.5 overflow-hidden">
+        {[app.section.name, app.category, ...app.tags].slice(0, 3).map((label, index) => (
           <span
-            key={tag}
-            className="rounded-full border border-hairline px-2.5 py-1 text-[11px] leading-none text-ink-muted"
+            key={`${label}-${index}`}
+            className={`max-w-[96px] shrink-0 truncate rounded-full px-2.5 py-1 text-[11px] leading-none ${
+              index === 0
+                ? "bg-parchment text-ink"
+                : index === 1
+                  ? "text-ink-muted"
+                  : "border border-hairline text-ink-muted"
+            }`}
           >
-            {tag}
+            {label}
           </span>
         ))}
+        {app.tags.length > 1 ? (
+          <span className="shrink-0 rounded-full px-1.5 py-1 text-[11px] leading-none text-ink-muted">
+            +{app.tags.length - 1}
+          </span>
+        ) : null}
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-ink-muted">

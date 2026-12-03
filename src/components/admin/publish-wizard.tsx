@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { checkApkFile } from "@/lib/apk-file";
 import { uploadApkInChunks } from "@/lib/chunked-upload";
 import { formatBytes } from "@/lib/format";
+import { FilePicker } from "@/components/ui/file-picker";
 import { HelpTip } from "./help-tip";
 import type { AdminReleaseData } from "./types";
 import { errorMessageOf, inputClass, labelClass } from "./ui";
@@ -354,13 +355,12 @@ export function PublishWizard({
                 APK 文件
                 <HelpTip text="先上传并解析，确认版本信息后再填写内容，避免重复上传几十 MB 文件。" />
               </label>
-              <input
+              <FilePicker
                 key={fileInputKey}
                 id="wizard-apk"
-                type="file"
                 accept=".apk,application/vnd.android.package-archive"
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                className="block w-full cursor-pointer rounded-[11px] border border-hairline bg-white px-3 py-2.5 text-[13px] text-ink-muted file:mr-3 file:rounded-full file:border-0 file:bg-brand file:px-3 file:py-1.5 file:text-[12px] file:text-white"
+                onSelect={setFile}
+                hint="未选择 APK 文件"
               />
             </div>
 
@@ -414,12 +414,26 @@ export function PublishWizard({
 
             {conflict ? (
               <label className="flex items-start gap-2.5 rounded-[11px] border border-[#f0d9a8] bg-[#fff9ec] px-3 py-2">
-                <input
-                  type="checkbox"
-                  checked={overwrite}
-                  onChange={(event) => setOverwrite(event.target.checked)}
-                  className="mt-0.5 size-4 rounded border-hairline text-brand"
-                />
+                <span className="relative mt-0.5 grid size-4 shrink-0 place-items-center">
+                  <input
+                    type="checkbox"
+                    checked={overwrite}
+                    onChange={(event) => setOverwrite(event.target.checked)}
+                    className="peer size-4 cursor-pointer appearance-none rounded-[5px] border border-hairline bg-white transition checked:border-brand checked:bg-brand"
+                  />
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="pointer-events-none absolute size-3 text-white opacity-0 transition peer-checked:opacity-100"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="m3.5 8 3 3 6-6" />
+                  </svg>
+                </span>
                 <span className="min-w-0 text-[13px] leading-5">
                   <span className="font-medium text-[#8a6100]">
                     版本号 {staged.parsed.versionCode} 已存在

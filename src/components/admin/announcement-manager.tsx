@@ -293,13 +293,27 @@ export function AnnouncementManager({
                 }))}
               />
             </div>
-            <label className="flex items-end gap-2 pb-2.5 text-xs text-ink-muted">
-              <input
-                type="checkbox"
-                checked={active}
-                onChange={(event) => setActive(event.target.checked)}
-                className="size-4 accent-brand"
-              />
+            <label className="flex items-center gap-2 pb-2.5 text-xs text-ink-muted">
+              <span className="relative grid size-4 shrink-0 place-items-center">
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={(event) => setActive(event.target.checked)}
+                  className="peer size-4 cursor-pointer appearance-none rounded-[5px] border border-hairline bg-white transition checked:border-brand checked:bg-brand"
+                />
+                <svg
+                  viewBox="0 0 16 16"
+                  className="pointer-events-none absolute size-3 text-white opacity-0 transition peer-checked:opacity-100"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="m3.5 8 3 3 6-6" />
+                </svg>
+              </span>
               立即启用并在开发者后台展示
             </label>
           </div>

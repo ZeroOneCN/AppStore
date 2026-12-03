@@ -51,14 +51,12 @@ export function AchievementWall({
 
   return (
     <div className="space-y-5">
-      <div className="surface flex flex-wrap items-center justify-between gap-3 p-5">
-        <div>
+      <div className="surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold">已解锁 {unlockedCount} / {items.length}</p>
-          <p className="mt-1 text-xs text-ink-muted">
-            达成条件后会在登录或刷新后台时自动提示。
-          </p>
+          <p className="text-xs text-ink-muted">达成条件后会在登录或刷新后台时自动提示</p>
         </div>
-        <div className="h-2 w-full max-w-[220px] overflow-hidden rounded-full bg-parchment">
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-parchment">
           <div
             className="h-full rounded-full bg-brand transition-all"
             style={{ width: `${Math.round((unlockedCount / items.length) * 100)}%` }}
@@ -105,7 +103,7 @@ export function AchievementWall({
                 <div className="flex items-center justify-between text-[11px] text-ink-muted">
                   <span>{item.metricLabel}</span>
                   <span className="tabular-nums">
-                    {item.progressValue} / {item.threshold}
+                    {item.unlocked ? "已达成" : `${item.progressValue} / ${item.threshold}`}
                   </span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-parchment">

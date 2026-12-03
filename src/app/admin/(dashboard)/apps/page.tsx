@@ -265,7 +265,7 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
                     {app.category}
                   </span>
                   {app.developer ? (
-                    <span className="max-w-[64px] shrink-0 truncate rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
+                    <span className="max-w-[104px] shrink-0 truncate rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted" title={app.developer.displayName || app.developer.username}>
                       {app.developer.displayName || app.developer.username}
                     </span>
                   ) : null}

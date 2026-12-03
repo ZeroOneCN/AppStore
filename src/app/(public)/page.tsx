@@ -95,13 +95,12 @@ async function HomeContent() {
           },
         ]
       : sectionCounts.slice(0, 2);
-  // 固定一行四个统计：前两个为总览，其余优先展示分区数量
+  // 固定一行四个统计：总览 + 非零分区 + 已发布，0 值不占位
   const statItems: Array<{ label: string; value: number; tone?: "brand" }> = [
     { label: "应用", value: apps.length, tone: "brand" as const },
     { label: "累计下载", value: downloads },
-    ...sectionStats,
+    ...sectionStats.filter((item) => item.value > 0),
     { label: "已发布", value: apps.filter((app) => app.currentVersion).length },
-    { label: "私有", value: apps.filter((app) => app.visibility === "PRIVATE").length },
   ].slice(0, 4);
   const { siteName } = await getSiteSettings();
   const origin = await getRequestOrigin();
@@ -233,7 +232,7 @@ async function HomeContent() {
                 </div>
 
                 <div className="mt-6 flex items-center justify-between gap-3 border-t border-[rgba(29,29,31,0.07)] pt-4 text-[12px] text-ink-muted">
-                  <span className="hidden sm:inline">下载链接 10 分钟有效</span>
+                  <span className="hidden sm:inline">下载链接 30 分钟有效</span>
                   <div className="flex items-center gap-4">
                     {tryUrl ? (
                       <a
@@ -247,7 +246,7 @@ async function HomeContent() {
                     ) : null}
                     <Link
                       href="/docs"
-                      className="shrink-0 font-normal text-[#8ef0ff] transition hover:text-white"
+                      className="shrink-0 font-medium text-brand transition hover:text-brand-deep"
                     >
                       完整文档 →
                     </Link>

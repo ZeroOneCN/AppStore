@@ -66,7 +66,12 @@ function formatLocation(row: IpApiRow): string {
   const region = (row.regionName ?? "").trim();
   const city = (row.city ?? "").trim();
   const parts = country === "中国" ? [region, city] : [country, region, city];
-  return parts.filter((part) => part.length > 0).join(" · ");
+  // 去掉空值与相邻重复（如「东京都 · 东京」或接口返回同名省市），避免「日本 · 东京 · 东京」
+  return parts
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0)
+    .filter((part, index, list) => list.indexOf(part) === index)
+    .join(" · ");
 }
 
 /**

@@ -62,15 +62,10 @@ async function RegisterContent() {
           )}
         </div>
 
-        <div className="mt-6 flex items-center justify-center gap-4 text-[12px] text-ink-muted">
+        <div className="mt-6 flex items-center justify-center text-[12px] text-ink-muted">
           <Link href="/" className="transition hover:text-ink">
             ← 返回首页
           </Link>
-          {registrationMode !== "OFF" ? (
-            <Link href="/login" className="transition hover:text-ink">
-              已有账号
-            </Link>
-          ) : null}
         </div>
       </div>
     </div>

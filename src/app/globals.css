@@ -523,6 +523,19 @@ textarea:focus-visible {
     background-color: rgba(255, 255, 255, 0.78);
   }
 
+  /* 复选框：替换原生方块，勾选态使用品牌色与白色对勾 */
+  .check-apple {
+    @apply size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-hairline bg-white transition duration-200;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 12px 12px;
+  }
+
+  .check-apple:checked {
+    @apply border-brand bg-brand;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8 3 3 6-6'/%3E%3C/svg%3E");
+  }
+
   /* 尺寸档位放在所有按钮基类之后，保证 sm / xs 覆盖高度与内边距 */
   .btn-sm {
     @apply min-h-9 gap-1.5 px-4 text-[13px];

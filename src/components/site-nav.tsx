@@ -32,7 +32,7 @@ export function SiteNav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] leading-none whitespace-nowrap transition duration-200 ${
+            className={`flex h-9 shrink-0 items-center rounded-full px-3 text-[13px] leading-none whitespace-nowrap transition duration-200 sm:px-3.5 ${
               active
                 ? "bg-white/90 font-medium text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_1px_2px_rgba(22,32,64,0.06)]"
                 : "text-ink/75 hover:bg-white/55 hover:text-ink"

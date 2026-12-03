@@ -27,7 +27,7 @@ export async function SiteHeader() {
         <div className="glass-bar glass flex h-14 items-center gap-2 rounded-full pr-2 pl-4 sm:gap-6 sm:pl-6">
           <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-2">
             <BrandLogo size={27} className="shrink-0" />
-            <span className="truncate text-[15px] font-semibold tracking-[-0.01em]">{siteName}</span>
+            <span className="hidden truncate text-[15px] font-semibold tracking-[-0.01em] sm:inline">{siteName}</span>
           </Link>
 
           <div className="no-scrollbar min-w-0 flex-1 overflow-x-auto sm:overflow-visible">

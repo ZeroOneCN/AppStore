@@ -525,7 +525,7 @@ export function AchievementManager({
             />
           </div>
         </div>
-        <div className="mt-4 flex items-center justify-end">
+        <div className="mt-4 flex items-center justify-start">
           <button type="submit" disabled={creating} className="btn-primary btn-sm">
             {creating ? "创建中…" : "新增成就"}
           </button>
@@ -590,7 +590,7 @@ export function AchievementManager({
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-parchment px-2.5 py-1 text-[11px] leading-4 tabular-nums text-ink-muted">
-                      {item.unlockCount} 人
+                      {item.unlockCount} 人解锁
                     </span>
                   </div>
 

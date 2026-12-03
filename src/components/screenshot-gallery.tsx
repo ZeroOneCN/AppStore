@@ -120,7 +120,7 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
               key={src}
               type="button"
               onClick={() => setCurrent(index)}
-              className="relative aspect-[9/16] w-[calc(50%-4px)] shrink-0 snap-start overflow-hidden rounded-[14px] border border-hairline bg-parchment transition duration-300 hover:border-brand/40 sm:w-[calc(25%-6px)]"
+              className="relative aspect-[9/16] w-[78%] shrink-0 snap-start overflow-hidden rounded-[14px] border border-hairline bg-parchment transition duration-300 hover:border-brand/40 sm:w-[calc(25%-6px)]"
               aria-label={`查看第 ${index + 1} 张截图`}
             >
               <Image
@@ -141,7 +141,7 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
             onClick={() => turnPage(-1)}
             aria-label="上一组截图，到头后回到最后一组"
             title="上一组"
-            className="absolute top-1/2 left-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white active:scale-95"
+            className="absolute top-1/2 left-1 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white active:scale-95 sm:grid"
           >
             <svg
               viewBox="0 0 24 24"
@@ -164,7 +164,7 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
             onClick={() => turnPage(1)}
             aria-label="下一组截图，到尾后回到第一组"
             title="下一组"
-            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white active:scale-95"
+            className="absolute top-1/2 right-1 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-hairline bg-white/90 text-ink shadow-[0_2px_10px_rgba(0,0,0,0.08)] transition hover:bg-white active:scale-95 sm:grid"
           >
             <svg
               viewBox="0 0 24 24"
@@ -183,9 +183,9 @@ export function ScreenshotGallery({ images, name }: { images: string[]; name: st
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-ink-muted">
-        <span>共 {images.length} 张 · 可滑动或点箭头切换</span>
+        <span>共 {images.length} 张 · 左右滑动查看</span>
         <span className="tabular-nums">
-          {Math.min(page + 1, pageCount)} / {pageCount}
+          第 {Math.min(page + 1, pageCount)} / {pageCount} 组
         </span>
       </div>
 
