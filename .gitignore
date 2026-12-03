@@ -59,3 +59,4 @@ client/android/key.properties
 
 # 真机调试截图（本地诊断用，不入库）
 .screenshots/
+.workbuddy/
