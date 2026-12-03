@@ -30,6 +30,21 @@
   --radius-utility: 8px;
   --radius-pearl: 11px;
 
+  /*
+   * Liquid Glass 材质令牌（对齐 glisse 的 --lg-* 取值）：
+   * 玻璃永远是「半透明 + 模糊 + 1px 亮边」，不靠投影制造层级。
+   */
+  --glass-bg: rgba(255, 255, 255, 0.56);
+  --glass-bg-strong: rgba(255, 255, 255, 0.74);
+  --glass-bg-thin: rgba(255, 255, 255, 0.38);
+  --glass-blur: 22px;
+  --glass-saturate: 2.05;
+  --glass-rim: rgba(255, 255, 255, 0.5);
+  --glass-rim-strong: rgba(255, 255, 255, 0.72);
+  --glass-contact: rgba(22, 32, 64, 0.07);
+  --glass-cast: rgba(22, 32, 64, 0.28);
+  --glass-line: rgba(29, 29, 31, 0.07);
+
   /* 科幻渐变层：深空底色 + 极光蓝紫，供首页宣传区与深色行动区共用 */
   --aurora-0: #05081a;
   --aurora-1: #0a1332;
@@ -72,7 +87,7 @@
   --color-pearl: #fafafc;
   --color-tile: #272729;
   --color-ink: #1d1d1f;
-  --color-ink-muted: #7a7a7a;
+  --color-ink-muted: #67676f;
 
   /* 将历史 indigo 色阶整体映射到 Action Blue，保证全站只有一种主色 */
   --color-indigo-50: #eaf3fb;
@@ -105,7 +120,19 @@ html {
 
 body {
   min-height: 100dvh;
-  background-color: var(--background);
+  /* 底色换成可被玻璃折射的极光画布：玻璃叠在白纸上是看不出材质的 */
+  background-color: #f2f3f7;
+  background-image:
+    radial-gradient(780px 580px at 4% -10%, rgba(63, 134, 255, 0.34), transparent 66%),
+    radial-gradient(720px 560px at 99% -8%, rgba(146, 87, 255, 0.3), transparent 66%),
+    radial-gradient(640px 520px at 28% 18%, rgba(47, 214, 255, 0.2), transparent 68%),
+    radial-gradient(840px 720px at 94% 42%, rgba(255, 127, 190, 0.2), transparent 68%),
+    radial-gradient(740px 660px at 2% 68%, rgba(52, 226, 164, 0.15), transparent 70%),
+    radial-gradient(720px 640px at 76% 96%, rgba(255, 180, 61, 0.12), transparent 70%),
+    linear-gradient(180deg, #f7f9ff 0%, #f1f2f9 46%, #eeeef6 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 17px;
@@ -193,24 +220,135 @@ textarea:focus-visible {
 }
 
 @layer components {
+  /* ===== Liquid Glass 材质基类 ===== */
+
+  /* 玻璃面：半透明底 + 模糊 + 1px 亮边，层级靠材质不靠投影 */
+  .glass,
+  .surface,
+  .card-apple,
+  .table-shell {
+    position: relative;
+    background-color: var(--glass-bg);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.05) 58%,
+      rgba(255, 255, 255, 0.2) 100%
+    );
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(1.05);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(1.05);
+    box-shadow:
+      inset 0 0 0 1px var(--glass-rim),
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      inset 0 -1.5px 0 rgba(255, 255, 255, 0.58),
+      0 1px 2px var(--glass-contact),
+      0 16px 36px -22px var(--glass-cast);
+  }
+
+  /* 边缘折射：1px 渐变描边，左上最亮、右下回光 */
+  .glass::before,
+  .surface::before,
+  .card-apple::before,
+  .table-shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.2px;
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(255, 255, 255, 0.6) 14%,
+      rgba(255, 255, 255, 0.04) 38%,
+      rgba(255, 255, 255, 0.16) 62%,
+      rgba(255, 255, 255, 0.74) 86%,
+      rgba(255, 255, 255, 1) 100%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .glass-strong { background-color: var(--glass-bg-strong); }
+  .glass-thin { background-color: var(--glass-bg-thin); }
+
   /* 顶部导航：高层级、低透明度，内容滚动时文字不会被穿透遮挡 */
   .glass-bar {
-    @apply border-b border-hairline bg-white/92 backdrop-blur-xl backdrop-saturate-150;
+    @apply border-b border-transparent;
+    background-color: rgba(255, 255, 255, 0.42);
+    -webkit-backdrop-filter: blur(26px) saturate(2) brightness(1.06);
+    backdrop-filter: blur(26px) saturate(2) brightness(1.06);
+    box-shadow: inset 0 -1px 0 rgba(29, 29, 31, 0.06);
   }
 
-  /* 分组卡片：18px 圆角 + 1px 发丝线，永不使用投影 */
+  /* 分组卡片：18px 圆角 + 发丝线，永不使用投影 */
   .card-apple {
-    @apply rounded-[18px] border border-hairline bg-white;
+    @apply rounded-[18px];
   }
 
-  /* 主按钮：胶囊形，17px 常规字重，按下整体缩放 */
+  /* 主按钮：玻璃拟态填充，品牌色半透明 + 1px 亮边，仅保留 1px 接触阴影 */
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-6 text-[15px] leading-none font-normal text-white transition duration-200 hover:bg-brand-deep active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply relative inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-[15px] leading-none font-normal text-white transition duration-200 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+    text-shadow: 0 0.5px 1px rgba(0, 45, 95, 0.26);
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.26) 0%,
+        rgba(255, 255, 255, 0.04) 46%,
+        rgba(255, 255, 255, 0) 72%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(10, 122, 234, 0.84) 0%,
+        rgba(0, 96, 198, 0.8) 58%,
+        rgba(0, 76, 160, 0.82) 100%
+      );
+    -webkit-backdrop-filter: blur(18px) saturate(1.9) brightness(1.06);
+    backdrop-filter: blur(18px) saturate(1.9) brightness(1.06);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.42),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.66),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.22),
+      0 1px 1px rgba(0, 52, 116, 0.16),
+      0 8px 20px -18px rgba(0, 52, 116, 0.55);
   }
 
-  /* 次要按钮：透明底 + 1px Action Blue 描边 */
+  .btn-primary:hover {
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.34) 0%,
+        rgba(255, 255, 255, 0.06) 46%,
+        rgba(255, 255, 255, 0) 72%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(24, 134, 246, 0.88) 0%,
+        rgba(0, 106, 212, 0.84) 58%,
+        rgba(0, 84, 174, 0.86) 100%
+      );
+  }
+
+  /* 次要按钮：清玻璃 + 品牌色描边 */
   .btn-secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-brand bg-transparent px-6 text-[15px] leading-none font-normal text-brand transition duration-200 hover:bg-brand-soft active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-[15px] leading-none font-normal text-brand transition duration-200 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+    background-color: rgba(255, 255, 255, 0.34);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.28));
+    -webkit-backdrop-filter: blur(18px) saturate(1.85);
+    backdrop-filter: blur(18px) saturate(1.85);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+      inset 0 0 0 2px rgba(0, 102, 204, 0.12),
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      0 1px 0 rgba(255, 255, 255, 0.4),
+      0 6px 16px -16px rgba(22, 32, 64, 0.45);
+  }
+
+  .btn-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.52);
   }
 
   /* 深色瓷砖上的次要按钮：白色描边 */
@@ -220,7 +358,17 @@ textarea:focus-visible {
 
   /* 深色瓷砖上的主按钮：白底黑字 */
   .btn-light {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] leading-none font-medium text-ink transition duration-200 hover:bg-parchment active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-[15px] leading-none font-medium text-ink transition duration-200 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60;
+    background-color: rgba(255, 255, 255, 0.88);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.78));
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      0 1px 2px rgba(0, 0, 0, 0.18);
+  }
+
+  .btn-light:hover {
+    background-color: #fff;
   }
 
   /* 并排按钮容器：窄屏纵向、宽屏等分 */
@@ -232,9 +380,21 @@ textarea:focus-visible {
     @apply w-full;
   }
 
-  /* 输入框：11px 圆角 + 发丝线，聚焦只换边框颜色 */
+  /* 输入框：玻璃面 + 聚焦只换描边颜色 */
   .input-apple {
-    @apply w-full rounded-[11px] border border-hairline bg-white px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand;
+    @apply w-full rounded-[11px] px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink-muted/70;
+    background-color: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7);
+    backdrop-filter: blur(14px) saturate(1.7);
+    box-shadow:
+      inset 0 0 0 1px rgba(29, 29, 31, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .input-apple:focus {
+    box-shadow:
+      inset 0 0 0 1px rgba(0, 102, 204, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
 
   /* 全站统一页面容器：前台、后台使用同一最大宽度与内边距 */
@@ -247,14 +407,15 @@ textarea:focus-visible {
     @apply flex min-h-[calc(100svh-9rem)] flex-col items-center justify-center;
   }
 
-  /* 通用面板：白底、发丝线、18px 圆角 */
+  /* 通用面板：玻璃面 + 18px 圆角 */
   .surface {
-    @apply rounded-[18px] border border-hairline bg-white;
+    @apply rounded-[18px];
   }
 
-  /* 米白瓷砖：用于与白色画布交替的分区 */
+  /* 米白瓷砖：玻璃薄面，用于与主面交替的分区 */
   .surface-parchment {
-    @apply rounded-[18px] border border-transparent bg-parchment;
+    @apply rounded-[18px] bg-white/40;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
   }
 
   /* 深色产品瓷砖：真实近黑，不用渐变 */
@@ -277,7 +438,12 @@ textarea:focus-visible {
 
   /* 小标签：米白胶囊，仅作信息补充 */
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full bg-parchment px-2.5 py-1 text-[11px] leading-none text-ink-muted;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] leading-none text-ink-muted;
+    background-color: rgba(255, 255, 255, 0.5);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 1px rgba(22, 32, 64, 0.04);
   }
 
   /* 深色代码块，文档与示例共用 */
@@ -287,7 +453,12 @@ textarea:focus-visible {
 
   /* 空态容器：居中、虚线描边 */
   .empty-state {
-    @apply flex min-h-[280px] flex-col items-center justify-center rounded-[18px] border border-dashed border-hairline bg-parchment px-6 text-center;
+    @apply flex min-h-[280px] flex-col items-center justify-center rounded-[18px] px-6 text-center;
+    border: 1px dashed rgba(29, 29, 31, 0.14);
+    background-color: rgba(255, 255, 255, 0.38);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7);
+    backdrop-filter: blur(18px) saturate(1.7);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   }
 
   /* 小节标题 */
@@ -307,7 +478,20 @@ textarea:focus-visible {
 
   /* 中性按钮：白底发丝线胶囊，用于后台批量操作 */
   .btn-quiet {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-hairline bg-white px-5 text-[15px] leading-none font-normal text-ink transition duration-200 hover:border-ink/25 hover:bg-parchment active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] leading-none font-normal text-ink transition duration-200 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+    background-color: rgba(255, 255, 255, 0.42);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.24));
+    -webkit-backdrop-filter: blur(18px) saturate(1.8);
+    backdrop-filter: blur(18px) saturate(1.8);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      0 1px 0 rgba(255, 255, 255, 0.4),
+      0 6px 16px -16px rgba(22, 32, 64, 0.4);
+  }
+
+  .btn-quiet:hover {
+    background-color: rgba(255, 255, 255, 0.62);
   }
 
   /* 危险操作按钮：红字白底胶囊，与主按钮同形 */
@@ -327,7 +511,17 @@ textarea:focus-visible {
 
   /* 图标按钮：正方形胶囊，用于表格行操作与关闭 */
   .btn-icon {
-    @apply inline-grid size-9 place-items-center rounded-full border border-hairline bg-white text-ink-muted transition duration-200 hover:border-ink/25 hover:text-ink active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-grid size-9 place-items-center rounded-full text-ink-muted transition duration-200 hover:text-ink active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-40;
+    background-color: rgba(255, 255, 255, 0.5);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7);
+    backdrop-filter: blur(14px) saturate(1.7);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .btn-icon:hover {
+    background-color: rgba(255, 255, 255, 0.78);
   }
 
   /* 尺寸档位放在所有按钮基类之后，保证 sm / xs 覆盖高度与内边距 */
@@ -341,11 +535,25 @@ textarea:focus-visible {
 
   /* 下拉框：自绘组件触发按钮，与输入框同高同圆角，箭头图标由组件绘制 */
   .select-trigger {
-    @apply inline-flex h-full w-full items-center justify-between gap-2 rounded-[11px] border border-hairline bg-white px-3.5 py-2.5 text-left text-[15px] text-ink transition outline-none hover:border-ink/20 focus-visible:border-brand disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-full w-full items-center justify-between gap-2 rounded-[11px] px-3.5 py-2.5 text-left text-[15px] text-ink transition outline-none disabled:cursor-not-allowed disabled:opacity-50;
+    background-color: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7);
+    backdrop-filter: blur(14px) saturate(1.7);
+    box-shadow:
+      inset 0 0 0 1px rgba(29, 29, 31, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .select-trigger:hover {
+    box-shadow:
+      inset 0 0 0 1px rgba(29, 29, 31, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
 
   .select-trigger[data-open="true"] {
-    @apply border-brand;
+    box-shadow:
+      inset 0 0 0 1px rgba(0, 102, 204, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
 
   /* 历史原生下拉样式，保留给未迁移的浏览器兜底场景 */
@@ -359,7 +567,11 @@ textarea:focus-visible {
 
   /* 分段控件：胶囊容器 + 胶囊滑块 */
   .segmented {
-    @apply inline-flex items-center gap-1 rounded-full border border-hairline bg-white p-1;
+    @apply inline-flex items-center gap-1 rounded-full p-1;
+    background-color: rgba(118, 118, 128, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(29, 29, 31, 0.05);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    backdrop-filter: blur(14px) saturate(1.6);
   }
 
   .segmented-item {
@@ -368,8 +580,13 @@ textarea:focus-visible {
 
   /* 下拉面板与菜单项：所有自绘下拉共用 */
   .menu-panel {
-    @apply absolute z-40 mt-2 max-h-72 min-w-full overflow-y-auto rounded-[14px] border border-hairline bg-white p-1.5;
-    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.35);
+    @apply absolute z-40 mt-2 max-h-72 min-w-full overflow-y-auto rounded-[14px] p-1.5;
+    background-color: rgba(255, 255, 255, 0.82);
+    -webkit-backdrop-filter: blur(24px) saturate(1.9);
+    backdrop-filter: blur(24px) saturate(1.9);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.8),
+      0 18px 40px -22px rgba(22, 32, 64, 0.4);
   }
 
   .menu-item {
@@ -378,7 +595,7 @@ textarea:focus-visible {
 
   /* 表格容器：统一圆角、发丝线与表头底色 */
   .table-shell {
-    @apply overflow-hidden rounded-[18px] border border-hairline bg-white;
+    @apply overflow-hidden rounded-[18px];
   }
 
   .table-shell table {
@@ -386,7 +603,7 @@ textarea:focus-visible {
   }
 
   .table-shell thead th {
-    @apply border-b border-hairline bg-parchment/80 px-4 py-3 text-[11px] font-medium tracking-[0.1em] text-ink-muted uppercase;
+    @apply border-b border-hairline bg-white/35 px-4 py-3 text-[11px] font-medium tracking-[0.1em] text-ink-muted uppercase;
   }
 
   .table-shell tbody td {
@@ -399,7 +616,9 @@ textarea:focus-visible {
 
   /* 次级面板：用于后台表单分组与提示块 */
   .panel-muted {
-    @apply rounded-[14px] border border-hairline bg-parchment/70 px-4 py-3;
+    @apply rounded-[14px] px-4 py-3;
+    background-color: rgba(255, 255, 255, 0.34);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
   }
 
   /* 表单字段标签与说明 */
@@ -413,7 +632,11 @@ textarea:focus-visible {
 
   /* 后台内容区顶部导航：与侧边栏同一发丝线语言 */
   .console-topbar {
-    @apply sticky top-0 z-30 border-b border-hairline bg-white/90 backdrop-blur-xl backdrop-saturate-150;
+    @apply sticky top-0 z-30;
+    background-color: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(24px) saturate(1.9);
+    backdrop-filter: blur(24px) saturate(1.9);
+    box-shadow: inset 0 -1px 0 rgba(29, 29, 31, 0.06);
   }
 }
 
