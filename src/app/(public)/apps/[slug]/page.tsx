@@ -88,7 +88,10 @@ function Section({
   return (
     <section className="surface p-5 sm:p-7">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+        <h2 className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.01em] text-ink">
+          <span aria-hidden className="h-3.5 w-[3px] shrink-0 rounded-full bg-brand" />
+          {title}
+        </h2>
         {hint ? <span className="shrink-0 text-[11px] text-ink-muted">{hint}</span> : null}
       </div>
       <div className="mt-4">{children}</div>
@@ -154,7 +157,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
             {app.developer ? (
               <span
                 aria-hidden
-                className="grid size-6 shrink-0 place-items-center rounded-full bg-parchment text-[11px] font-semibold text-ink-muted"
+                className="grid size-6 shrink-0 place-items-center rounded-full bg-white/55 text-[11px] font-semibold text-ink-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.7)]"
               >
                 {(app.developer.displayName || app.developer.username).trim().charAt(0).toUpperCase()}
               </span>
