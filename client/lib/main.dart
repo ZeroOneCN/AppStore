@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_config.dart';
-import 'core/design.dart';
+import 'core/theme.dart';
 import 'services/analytics_service.dart';
 import 'ui/home_shell.dart';
 
@@ -28,215 +27,6 @@ Future<void> main() async {
   runApp(const AppStoreApp());
 }
 
-/// 构建 Apple 风格主题：单一交互蓝、米白画布、发丝线卡片与胶囊按钮。
-///
-/// [brightness] 为浅色或深色模式，返回对应配色。
-ThemeData _buildTheme(Brightness brightness) {
-  final isDark = brightness == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.primary,
-    brightness: brightness,
-  ).copyWith(
-    primary: isDark ? AppColors.primaryOnDark : AppColors.primary,
-    onPrimary: isDark ? const Color(0xFF001428) : Colors.white,
-    secondary: isDark ? AppColors.primaryOnDark : AppColors.primary,
-    onSurface: isDark ? const Color(0xFFF5F5F7) : AppColors.ink,
-    surface: isDark ? const Color(0xFF1C1C1E) : AppColors.parchment,
-    outline: isDark ? const Color(0xFF8E8E93) : AppColors.inkMuted,
-    outlineVariant: isDark ? Colors.white24 : AppColors.hairline,
-  );
-
-  // 纸面：卡片、分组、输入框；画布：页面底色。两者在明暗上互为衬底
-  final surface = isDark ? const Color(0xFF1C1C1E) : AppColors.parchment;
-  final canvas = isDark ? const Color(0xFF0B0B0C) : AppColors.canvas;
-  final hairline = isDark
-      ? Colors.white.withValues(alpha: 0.12)
-      : AppColors.hairline;
-
-  final base = ThemeData(
-    useMaterial3: true,
-    brightness: brightness,
-    colorScheme: scheme,
-    // 使用系统自带的中文黑体（Noto Sans CJK / 思源黑体，OFL 1.1 可商用），不内置字体文件
-    fontFamilyFallback: appFontFallback,
-    scaffoldBackgroundColor: canvas,
-  );
-
-  final textTheme = base.textTheme.apply(
-    bodyColor: scheme.onSurface,
-    displayColor: scheme.onSurface,
-  );
-
-  return base.copyWith(
-    textTheme: textTheme.copyWith(
-      displaySmall: textTheme.displaySmall?.copyWith(
-        fontSize: 32,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.6,
-        height: 1.1,
-      ),
-      headlineSmall: textTheme.headlineSmall?.copyWith(
-        fontSize: 26,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.5,
-        height: 1.15,
-      ),
-      titleLarge: textTheme.titleLarge?.copyWith(
-        fontSize: 21,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.36,
-      ),
-      titleMedium: textTheme.titleMedium?.copyWith(
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
-      ),
-      titleSmall: textTheme.titleSmall?.copyWith(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.16,
-      ),
-      bodyLarge: textTheme.bodyLarge?.copyWith(fontSize: 16, height: 1.47),
-      bodyMedium: textTheme.bodyMedium?.copyWith(fontSize: 15, height: 1.47),
-      bodySmall: textTheme.bodySmall?.copyWith(fontSize: 13, height: 1.4),
-      labelLarge: textTheme.labelLarge?.copyWith(
-        fontSize: 15,
-        fontWeight: FontWeight.w500,
-      ),
-      labelMedium: textTheme.labelMedium?.copyWith(fontSize: 13),
-      labelSmall: textTheme.labelSmall?.copyWith(fontSize: 11),
-    ),
-    appBarTheme: AppBarThemeData(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: false,
-      titleSpacing: 20,
-      titleTextStyle: textTheme.titleLarge?.copyWith(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.32,
-      ),
-      iconTheme: IconThemeData(color: scheme.onSurface, size: 21),
-      // 状态栏透明，图标颜色跟随主题：浅色用深色图标，深色用浅色图标
-      systemOverlayStyle:
-          (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-              .copyWith(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: Colors.transparent,
-                systemNavigationBarIconBrightness: isDark
-                    ? Brightness.light
-                    : Brightness.dark,
-              ),
-    ),
-    cardTheme: CardThemeData(
-      color: surface,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        side: BorderSide(color: hairline),
-      ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        elevation: 0,
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          letterSpacing: -0.16,
-        ),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: scheme.primary,
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        side: BorderSide(color: scheme.primary, width: 1),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          letterSpacing: -0.16,
-        ),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: scheme.primary,
-        textStyle: const TextStyle(fontSize: 14, letterSpacing: -0.12),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationThemeData(
-      filled: true,
-      fillColor: isDark ? const Color(0xFF1C1C1E) : AppColors.parchment,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      hintStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 14),
-      prefixIconColor: scheme.onSurfaceVariant,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pearl),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pearl),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pearl),
-        borderSide: BorderSide(color: scheme.primary, width: 1.5),
-      ),
-    ),
-    chipTheme: ChipThemeData(
-      backgroundColor: isDark
-          ? Colors.white.withValues(alpha: 0.08)
-          : AppColors.parchment,
-      selectedColor: scheme.primary,
-      // 白画布上的纸面胶囊需要发丝线，否则与页面底几乎没有分界
-      side: BorderSide(
-        color: isDark ? Colors.white.withValues(alpha: 0.12) : AppColors.hairline,
-      ),
-      shape: const StadiumBorder(),
-      showCheckmark: false,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      labelStyle: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: canvas,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      titleTextStyle: textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: isDark ? const Color(0xFF2C2C2E) : AppColors.ink,
-      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pearl),
-      ),
-    ),
-    dividerTheme: DividerThemeData(color: hairline, thickness: 1, space: 1),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
-    pageTransitionsTheme: const PageTransitionsTheme(
-      builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      },
-    ),
-  );
-}
 
 /// 应用根组件：统一主题、中文本地化与主框架。
 class AppStoreApp extends StatelessWidget {
@@ -248,9 +38,29 @@ class AppStoreApp extends StatelessWidget {
     return MaterialApp(
       title: '应用仓库',
       debugShowCheckedModeBanner: false,
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
+      theme: buildStoreTheme(Brightness.light),
+      darkTheme: buildStoreTheme(Brightness.dark),
       themeMode: ThemeMode.system,
+      // 系统栏图标颜色跟随当前主题：运行中切换深浅色也能立刻反转，不会出现
+      // 白底白图标或黑底黑图标
+      builder: (context, child) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value:
+              (isDark
+                      ? SystemUiOverlayStyle.light
+                      : SystemUiOverlayStyle.dark)
+                  .copyWith(
+                    statusBarColor: Colors.transparent,
+                    systemNavigationBarColor: Colors.transparent,
+                    systemNavigationBarIconBrightness: isDark
+                        ? Brightness.light
+                        : Brightness.dark,
+                    systemNavigationBarContrastEnforced: false,
+                  ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

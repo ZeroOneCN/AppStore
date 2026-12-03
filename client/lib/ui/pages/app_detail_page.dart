@@ -541,9 +541,10 @@ class _AppDetailPageState extends State<AppDetailPage> {
               children: [
                 _Badge(
                   text: app.section.name,
+                  // 深色下墨色徽标等于隐形，分区名改用当前模式的前景色
                   color: app.isWeb
                       ? const Color(0xFF0066CC)
-                      : const Color(0xFF1D1D1F),
+                      : scheme.onSurface,
                 ),
                 if (app.category.isNotEmpty)
                   _Badge(text: app.category, color: scheme.primary),

@@ -193,7 +193,7 @@ class _FeatureBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Material(
         color: Colors.transparent,
@@ -323,17 +323,18 @@ class _GetPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final fill = AppColors.actionFill(theme.brightness);
 
     return SizedBox(
       height: 30,
       child: FilledButton(
         onPressed: busy ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          disabledBackgroundColor: scheme.primary,
-          disabledForegroundColor: scheme.onPrimary,
+          backgroundColor: fill,
+          foregroundColor: AppColors.onActionFill,
+          disabledBackgroundColor: fill,
+          disabledForegroundColor: AppColors.onActionFill,
           padding: const EdgeInsets.symmetric(horizontal: 15),
           minimumSize: const Size(0, 30),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -351,7 +352,7 @@ class _GetPill extends StatelessWidget {
                 height: 12,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: scheme.onPrimary,
+                  color: AppColors.onActionFill,
                 ),
               )
             : Text(label),

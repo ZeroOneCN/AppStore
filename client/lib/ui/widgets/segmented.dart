@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/design.dart';
+
 /// 分段控件：浅灰轨道 + 纸面选中卡，用于排行榜、分类与视图切换。
 ///
 /// 轨道 rgba(120,120,128,.12)、圆角 10、内边距 2；选中项为纸面白卡、
@@ -46,7 +48,12 @@ class StoreSegmented extends StatelessWidget {
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   decoration: BoxDecoration(
-                    color: i == index ? scheme.surface : Colors.transparent,
+                    // 深色下选中卡用抬起一级的灰，和 TabBar 版保持一致
+                    color: i == index
+                        ? (isDark
+                              ? AppColors.surfaceRaisedOnDark
+                              : scheme.surface)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(8),
                     boxShadow: i == index
                         ? [

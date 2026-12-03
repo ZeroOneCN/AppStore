@@ -61,6 +61,39 @@ class AppColors {
 
   /// 玻璃 1px 高光边，深色。
   static const Color glassStrokeOnDark = Color(0x1AFFFFFF);
+
+  /// 深色模式下实心动作底的蓝。
+  ///
+  /// `primaryOnDark`（#2997FF）配白字只有 3.0:1，13px 的白字在上面发虚；
+  /// 换成 #0A6FDB 后白字 4.87:1，达到 WCAG AA 正文标准，观感仍是同一个蓝。
+  static const Color actionFillOnDark = Color(0xFF0A6FDB);
+
+  /// 实心动作上的文字色：浅色深色都用白字，深色下不再出现"蓝底黑字"。
+  static const Color onActionFill = Color(0xFFFFFFFF);
+
+  /// 实心动作底色：浅色 #0066CC、深色 #0A6FDB，两者都配白字。
+  ///
+  /// [brightness] 为当前明暗模式。
+  static Color actionFill(Brightness brightness) =>
+      brightness == Brightness.dark ? actionFillOnDark : primary;
+
+  /// 深色卡片与弹窗表面：比画布 #0B0B0C 亮一级，用来做层次而不是靠描边。
+  static const Color surfaceOnDark = Color(0xFF1C1C1E);
+
+  /// 深色下抬起的表面（分段选中、弹层顶部）。
+  static const Color surfaceRaisedOnDark = Color(0xFF2C2C2E);
+
+  /// 深色发丝线：白色 10%。
+  ///
+  /// 主题里原先用 white24，落在纯黑画布上是肉眼可见的"白边"，
+  /// 每条卡片边框都在抢注意力；10% 只留一道若有若无的分界。
+  static const Color hairlineOnDark = Color(0x1AFFFFFF);
+
+  /// 浅蓝胶囊底的不透明度：浅色 8%，深色 14%（8% 在黑底上等于没有）。
+  ///
+  /// [brightness] 为当前明暗模式。
+  static double tintAlpha(Brightness brightness) =>
+      brightness == Brightness.dark ? 0.14 : 0.08;
 }
 
 /// 圆角令牌：tile 0 → 工具 8 → 珍珠 11 → 卡片 18 → 胶囊。

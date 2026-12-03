@@ -327,13 +327,17 @@ class _CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    // 深色下低饱和的品牌色贴在黑底上会发闷，向白色提亮一档再铺 30% 底
+    final dot = isDark ? Color.lerp(color, Colors.white, 0.24)! : color;
 
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Material(
         color: Colors.transparent,
@@ -350,7 +354,7 @@ class _CategoryCard extends StatelessWidget {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.3),
+                    color: dot.withValues(alpha: isDark ? 0.42 : 0.3),
                     borderRadius: BorderRadius.circular(7),
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
 import '../../services/installed_apps_service.dart';
@@ -220,11 +221,15 @@ class _ActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final foreground = solid ? scheme.onPrimary : scheme.primary;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // 实心底按明暗取色：深色用更深一档的蓝，白字才够对比
+    final foreground = solid ? AppColors.onActionFill : scheme.primary;
     final background = solid
-        ? scheme.primary
-        : scheme.primary.withValues(alpha: 0.08);
+        ? AppColors.actionFill(theme.brightness)
+        : scheme.primary.withValues(
+            alpha: AppColors.tintAlpha(theme.brightness),
+          );
 
     return SizedBox(
       height: 27,

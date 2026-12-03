@@ -287,7 +287,9 @@ class _AllUpdateButton extends StatelessWidget {
         height: 34,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: scheme.primary.withValues(alpha: 0.08),
+          color: scheme.primary.withValues(
+            alpha: AppColors.tintAlpha(Theme.of(context).brightness),
+          ),
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Text(
@@ -328,6 +330,9 @@ class _UpdateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // 实心胶囊与浅蓝胶囊的底色都按明暗取值，深色下不再出现蓝底黑字
+    final fill = AppColors.actionFill(theme.brightness);
+    final tint = AppColors.tintAlpha(theme.brightness);
     final latest = item.latest;
 
     final version = latest == null
@@ -339,7 +344,7 @@ class _UpdateCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Material(
         color: Colors.transparent,
@@ -418,16 +423,16 @@ class _UpdateCard extends StatelessWidget {
                     onPressed: onUpdate,
                     style: FilledButton.styleFrom(
                       backgroundColor: solid
-                          ? scheme.primary
-                          : scheme.primary.withValues(alpha: 0.08),
+                          ? fill
+                          : scheme.primary.withValues(alpha: tint),
                       foregroundColor: solid
-                          ? scheme.onPrimary
+                          ? AppColors.onActionFill
                           : scheme.primary,
                       disabledBackgroundColor: solid
-                          ? scheme.primary
-                          : scheme.primary.withValues(alpha: 0.08),
+                          ? fill
+                          : scheme.primary.withValues(alpha: tint),
                       disabledForegroundColor: solid
-                          ? scheme.onPrimary
+                          ? AppColors.onActionFill
                           : scheme.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 13),
                       minimumSize: const Size(0, 27),

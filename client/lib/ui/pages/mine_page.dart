@@ -208,7 +208,7 @@ class _ProfileCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: ValueListenableBuilder<Map<String, int>>(
         valueListenable: InstalledAppsService.instance.versions,
@@ -311,7 +311,7 @@ class _StatCell extends StatelessWidget {
           color: scheme.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.9),
+            color: scheme.outlineVariant,
           ),
         ),
         child: Column(
@@ -354,7 +354,7 @@ class _SettingsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -402,7 +402,7 @@ class _SettingsCard extends StatelessWidget {
               Container(
                 height: 1,
                 margin: const EdgeInsets.only(left: 13),
-                color: scheme.outlineVariant.withValues(alpha: 0.7),
+                color: scheme.outlineVariant,
               ),
           ],
         ],
