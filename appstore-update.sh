@@ -448,10 +448,9 @@ done < <(find "$STAGE_ROOT" -mindepth 1 -maxdepth 1 -type d -printf '%T@\t%p\n' 
 ls -1t "$APP_DIR"/logs/build-*.log 2>/dev/null | tail -n +6 | xargs -r rm -f
 ok "保留最近 $KEEP_BUILDS 个可用产物与 5 份构建日志"
 
-# 可选：清理本次构建目录中不再需要的源码副本，只保留 .next（失败不影响运行）
-if [ -n "$CURRENT_REAL" ] && [ -d "$STAGE/.next" ]; then
-  find "$STAGE" -mindepth 1 -maxdepth 1 ! -name '.next' -exec rm -rf {} + 2>/dev/null || true
-fi
+# 注意：不要删除暂存目录里的 node_modules。Turbopack 产物在运行时会按构建目录
+# 解析 next/dist/... 等 external 模块，删掉会导致详情页等路由 500/连接被提前关闭。
+# 暂存目录中的 node_modules 是硬链接，与线上共享 inode，不占额外磁盘。
 
 echo "═══════════════════════════════════════"
 echo " ✅ 发布完成：$(git log --oneline -1)"

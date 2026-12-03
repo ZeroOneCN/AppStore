@@ -90,7 +90,8 @@ npm start
 生产环境不要直接在线上目录执行 `npm run build`。使用 `appstore-update.sh`，流程为「隔离构建 → 原子切换 → 健康自检 → 自动回滚」：
 
 - **构建与线上目录物理隔离**：源码复制到 `/root/.appstore-builds/<时间戳>/`，在独立 systemd scope 中带 `MemoryHigh / MemoryMax / MemorySwapMax` 构建。构建超限只会终止构建自身，线上 Next 进程、nginx、SQLite 都不受影响。暂存目录放在仓库外，避免 Turbopack 把工作区根推断成整个仓库。
-- **原子切换**：`.next` 是指向 `.builds/<时间戳>/.next` 的软链接，发布等于改链，不搬运、不覆盖线上产物。
+- **原子切换**：`.next` 是指向 `/root/.appstore-builds/<时间戳>/.next` 的软链接，发布等于改链，不搬运、不覆盖线上产物。
+- **产物目录必须保留 `node_modules`**：暂存目录内的 `node_modules` 是硬链接副本（不占额外磁盘），Turbopack 运行时会按构建目录解析 `next/dist/...` 等 external 模块；删掉会导致详情页等路由 500 或连接被提前关闭。
 - **运行时限**：脚本自动写入 `/etc/systemd/system/<服务名>.service.d/memory.conf`，设置 `MemoryMax`、`OOMScoreAdjust=-800`、`Restart=always`，避免整机 OOM 先杀 nginx / node。
 - **健康自检与回滚**：重启后轮询 `GET /api/health`，90 秒未通过则把软链切回上一个可用产物并重启，不再出现「半成品 `.next` + 崩溃循环」。
 - **保留与清理**：最近 3 个可用产物随时可回滚，构建日志保留 5 份。
