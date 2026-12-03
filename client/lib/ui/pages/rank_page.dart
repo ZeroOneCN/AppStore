@@ -14,10 +14,10 @@ import '../widgets/page_title.dart';
 import '../widgets/segmented.dart';
 import '../widgets/state_views.dart';
 
-/// 排行榜页：分段控件 + 可左右滑动的三页榜单，每页为领奖台 + 行列表。
+/// 排行榜页：`TabBar` + `TabBarView` 共用同一个控制器，指示器与内容天然同步。
 ///
-/// 分段与 PageView 双向同步：点分段平滑翻页，左右滑动时高亮跟随，
-/// 切换过程没有水波纹与焦点框，只有一条 260ms 的横向位移。
+/// 三个榜单各自保留滚动位置（`AutomaticKeepAliveClientMixin`），左右滑动由
+/// `TabBarView` 驱动，指示器跟随手指连续移动，不再出现高亮与内容错位。
 class RankPage extends StatefulWidget {
   /// 创建排行榜页。
   const RankPage({super.key});
@@ -26,7 +26,8 @@ class RankPage extends StatefulWidget {
   State<RankPage> createState() => _RankPageState();
 }
 
-class _RankPageState extends State<RankPage> {
+class _RankPageState extends State<RankPage>
+    with SingleTickerProviderStateMixin {
   /// 榜单定义：排序标识、名称与说明。
   static const List<({String key, String label, String hint})> _boards = [
     (key: 'downloads', label: '热门下载', hint: '按累计下载量排序，实时更新'),
@@ -34,9 +35,12 @@ class _RankPageState extends State<RankPage> {
     (key: 'name', label: '全部应用', hint: '按名称排序，便于按首字查找'),
   ];
 
-  final PageController _pageController = PageController();
+  late final TabController _tabs = TabController(
+    length: _boards.length,
+    vsync: this,
+  );
+
   List<AppSummary> _apps = const [];
-  int _boardIndex = 0;
   bool _loading = true;
   String? _error;
 
@@ -48,7 +52,7 @@ class _RankPageState extends State<RankPage> {
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
@@ -83,20 +87,6 @@ class _RankPageState extends State<RankPage> {
     }
   }
 
-  /// 切换到指定榜单：先更新高亮，再让 PageView 平滑跟上。
-  void _selectBoard(int index) {
-    if (index == _boardIndex) return;
-    setState(() => _boardIndex = index);
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
-  /// 榜单名次列表：置顶应用固定在最前，其余按指定榜单排序。
-  List<AppSummary> _rankedOf(String board) => sortApps(_apps, board);
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -110,16 +100,15 @@ class _RankPageState extends State<RankPage> {
                 children: [
                   const PageTitle(text: '排行'),
                   const SizedBox(height: 14),
-                  StoreSegmented(
+                  StoreTabBar(
+                    controller: _tabs,
                     labels: [for (final board in _boards) board.label],
-                    index: _boardIndex,
-                    onChanged: _selectBoard,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 14),
-            Expanded(child: _buildPages()),
+            Expanded(child: _buildBody()),
           ],
         ),
       ),
@@ -127,7 +116,7 @@ class _RankPageState extends State<RankPage> {
   }
 
   /// 加载与错误态之外渲染三页榜单。
-  Widget _buildPages() {
+  Widget _buildBody() {
     if (_loading && _apps.isEmpty) {
       return const LoadingView(message: '正在生成榜单…');
     }
@@ -136,23 +125,59 @@ class _RankPageState extends State<RankPage> {
     }
 
     return NoGlowScroll(
-      child: PageView.builder(
-        physics: const PageScrollPhysics().applyTo(const ClampingScrollPhysics()),
-        controller: _pageController,
-        itemCount: _boards.length,
-        onPageChanged: (index) => setState(() => _boardIndex = index),
-        itemBuilder: (context, index) => _buildBoard(index),
+      child: TabBarView(
+        controller: _tabs,
+        children: [
+          for (final board in _boards)
+            _BoardView(
+              boardKey: board.key,
+              hint: board.hint,
+              apps: _apps,
+              onRefresh: _load,
+            ),
+        ],
       ),
     );
   }
+}
 
-  /// 单页榜单：领奖台 + 第 4 名起的行列表。
-  Widget _buildBoard(int index) {
-    final board = _boards[index];
-    final ranked = _rankedOf(board.key);
+/// 单个榜单页：领奖台 + 第 4 名起的行列表，切走再切回保留滚动位置。
+class _BoardView extends StatefulWidget {
+  const _BoardView({
+    required this.boardKey,
+    required this.hint,
+    required this.apps,
+    required this.onRefresh,
+  });
+
+  /// 排序标识。
+  final String boardKey;
+
+  /// 榜单说明文案。
+  final String hint;
+
+  /// 全量应用。
+  final List<AppSummary> apps;
+
+  /// 下拉刷新回调。
+  final Future<void> Function() onRefresh;
+
+  @override
+  State<_BoardView> createState() => _BoardViewState();
+}
+
+class _BoardViewState extends State<_BoardView>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final ranked = sortApps(widget.apps, widget.boardKey);
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: widget.onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
@@ -182,7 +207,7 @@ class _RankPageState extends State<RankPage> {
           const SizedBox(height: 18),
           Center(
             child: Text(
-              board.hint,
+              widget.hint,
               style: TextStyle(
                 fontSize: 11,
                 color: Theme.of(context).colorScheme.outline,

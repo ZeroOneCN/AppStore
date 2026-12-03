@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Liquid Glass · 导航与分段交互提案 v3</title>
+<style>
+  :root{
+    --blue:#0A84FF;
+    --blue-deep:#0066CC;
+    --ink:#1D1D1F;
+    --ink-3:#8E8E93;
+    --paper:#F5F5F7;
+    --hairline:rgba(60,60,67,.12);
+    --radius-dock:31px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#0A0A0B;color:#F5F5F7;
+    font-family:-apple-system,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif}
+  body{min-height:100vh;padding:48px 28px 80px}
+  a{color:#7AB8FF}
+  header{max-width:1180px;margin:0 auto 34px}
+  h1{margin:0 0 10px;font-size:30px;font-weight:700;letter-spacing:-.03em}
+  header p{margin:0;color:rgba(245,245,247,.6);font-size:13.5px;line-height:1.7;max-width:820px}
+  .toolbar{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .toolbar button{
+    height:32px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.06);color:#F5F5F7;font-size:12px;cursor:pointer;
+    backdrop-filter:blur(10px);transition:.2s;
+  }
+  .toolbar button.on{background:#F5F5F7;color:#0A0A0B;border-color:transparent;font-weight:600}
+  main{max-width:1180px;margin:0 auto;display:flex;gap:34px;flex-wrap:wrap;justify-content:center}
+  .stage{width:360px;flex:0 0 auto}
+  .cap{display:flex;align-items:baseline;gap:8px;margin:0 0 12px 4px}
+  .cap b{font-size:13.5px;font-weight:600}
+  .cap span{font-size:11.5px;color:rgba(245,245,247,.45)}
+
+  /* ============ 手机壳 ============ */
+  .phone{
+    position:relative;width:360px;height:740px;border-radius:46px;overflow:hidden;
+    background:#fff;
+    box-shadow:0 0 0 8px #1B1B1D, 0 0 0 9px #2C2C2E, 0 40px 80px rgba(0,0,0,.55);
+    isolation:isolate;
+  }
+  .phone.dark{background:#0B0B0C}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column}
+  .sb{height:44px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;font-size:11px;font-weight:600;color:var(--ink);letter-spacing:.02em}
+  .phone.dark .sb{color:#F5F5F7}
+  .island{width:74px;height:22px;border-radius:11px;background:#000}
+  .content{flex:1;overflow:auto;padding:6px 18px 120px;scrollbar-width:none}
+  .content::-webkit-scrollbar{display:none}
+  .h-title{font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--ink);margin:2px 0 12px}
+  .phone.dark .h-title{color:#F5F5F7}
+  .search{height:38px;border-radius:999px;background:rgba(120,120,128,.1);
+    display:flex;align-items:center;gap:8px;padding:0 13px;color:var(--ink-3);font-size:13.5px}
+  .phone.dark .search{background:rgba(120,120,128,.24)}
+  .banner{margin-top:14px;border-radius:18px;background:var(--paper);
+    border:1px solid var(--hairline);padding:16px 16px 13px;min-height:158px;
+    display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .phone.dark .banner{background:#1C1C1E;border-color:rgba(255,255,255,.08)}
+  .kicker{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--blue)}
+  .banner h3{margin:8px 0 6px;font-size:21px;font-weight:700;letter-spacing:-.025em;
+    line-height:1.22;color:var(--ink);padding-right:82px}
+  .phone.dark .banner h3{color:#F5F5F7}
+  .banner p{margin:0;font-size:11.5px;color:var(--ink-3);padding-right:82px}
+  .banner .ico{position:absolute;top:14px;right:16px;width:64px;height:64px;border-radius:14px;
+    background:linear-gradient(140deg,#E9EEF9,#CBD9F2);display:flex;align-items:center;justify-content:center;
+    font-size:26px}
+  .banner .foot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;padding-top:14px}
+  .banner .meta{font-size:10.5px;color:var(--ink-3)}
+  .btn-solid{height:30px;padding:0 15px;border-radius:999px;background:var(--blue);color:#fff;
+    font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;border:0}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 10px}
+  .sec-head b{font-size:17px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+  .phone.dark .sec-head b{color:#F5F5F7}
+  .sec-head span{font-size:12px;color:var(--ink-3)}
+  .row{display:flex;align-items:center;gap:11px;padding:6px 0}
+  .row .ic{width:44px;height:44px;border-radius:11px;background:linear-gradient(150deg,#F0F3FA,#D9E2F4);
+    display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto}
+  .row .txt{flex:1;min-width:0}
+  .row .name{font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone.dark .row .name{color:#F5F5F7}
+  .row .desc{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11.5px;color:var(--ink-3)}
+  .row .desc i{font-style:normal;font-size:10px}
+  .pill{height:27px;padding:0 13px;border-radius:999px;font-size:12px;font-weight:600;
+    display:inline-flex;align-items:center;background:rgba(10,132,255,.08);color:var(--blue)}
+  .pill.solid{background:var(--blue);color:#fff}
+
+  /* ============ 液态玻璃 dock ============ */
+  .dock-wrap{position:absolute;left:18px;right:18px;bottom:14px;z-index:6;height:62px}
+  .dock{
+    position:absolute;inset:0;border-radius:var(--radius-dock);padding:8px;
+    display:flex;gap:2px;
+    background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.24));
+    backdrop-filter:blur(30px) saturate(190%) brightness(1.05);
+    -webkit-backdrop-filter:blur(30px) saturate(190%) brightness(1.05);
+    box-shadow:
+      inset 0 1.2px 0 rgba(255,255,255,.95),
+      inset 0 -1.2px 0 rgba(255,255,255,.5),
+      inset 0 0 0 1px rgba(255,255,255,.6),
+      0 20px 45px rgba(16,24,40,.22),
+      0 2px 6px rgba(16,24,40,.1);
+    transition:background .3s;
+  }
+  .phone.dark .dock{
+    background:linear-gradient(180deg,rgba(58,58,62,.5),rgba(24,24,26,.36));
+    box-shadow:
+      inset 0 1.2px 0 rgba(255,255,255,.3),
+      inset 0 -1.2px 0 rgba(255,255,255,.1),
+      inset 0 0 0 1px rgba(255,255,255,.14),
+      0 20px 45px rgba(0,0,0,.6);
+  }
+  /* 镜面高光：左上斜射 + 右下冷色回光 */
+  .dock::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:
+      radial-gradient(130% 90% at 18% -25%, rgba(255,255,255,.9), rgba(255,255,255,0) 56%),
+      radial-gradient(110% 80% at 84% 135%, rgba(126,168,255,.5), rgba(126,168,255,0) 62%);
+    mix-blend-mode:screen;opacity:.92;
+  }
+  /* 玻璃厚度：内扩散高光 + 极淡蓝内雾 */
+  .dock::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    box-shadow:inset 0 0 10px rgba(255,255,255,.6), inset 0 0 22px rgba(10,132,255,.13);
+  }
+  /* 液态边缘透镜：沿轮廓的 6px 亮边，模拟折射后的边缘增亮 */
+  .dock .lens{
+    position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    padding:1px;
+    background:conic-gradient(from 210deg at 50% 50%,
+      rgba(255,255,255,.95), rgba(255,255,255,.15) 22%,
+      rgba(180,210,255,.5) 40%, rgba(255,255,255,.12) 62%,
+      rgba(255,255,255,.9) 82%, rgba(255,255,255,.95));
+    -webkit-mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+            mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity:.75;
+  }
+  .dock .it{
+    position:relative;z-index:2;flex:1;height:46px;border-radius:23px;
+    display:flex;align-items:center;justify-content:center;color:rgba(29,29,31,.55);
+    cursor:pointer;background:transparent;border:0;transition:background .28s,color .28s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .phone.dark .dock .it{color:rgba(245,245,247,.55)}
+  .dock .it svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round;position:relative;z-index:1}
+  .dock .it.on{background:rgba(10,132,255,.12);color:var(--blue)}
+  .phone.dark .dock .it.on{background:rgba(41,151,255,.22);color:#2997FF}
+  /* 液态内凹：选中药丸自身的高光边 */
+  .dock .it.on::before{
+    content:"";position:absolute;inset:0;border-radius:23px;pointer-events:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(255,255,255,.25),
+      inset 0 0 0 1px rgba(10,132,255,.22);
+  }
+  /* 点击绽放 */
+  .bloom{
+    position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;
+    border-radius:999px;border:1.5px solid rgba(10,132,255,.5);
+    background:radial-gradient(circle,rgba(10,132,255,.28),rgba(10,132,255,0) 70%);
+    pointer-events:none;animation:bloom .62s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  @keyframes bloom{
+    0%{transform:scale(.32);opacity:.95}
+    100%{transform:scale(2.1);opacity:0}
+  }
+
+  /* ============ 分段 + 跟手内容 ============ */
+  .seg-wrap{position:relative;margin:0 18px;height:34px;border-radius:12px;
+    background:rgba(120,120,128,.12);padding:2px;display:flex}
+  .phone.dark .seg-wrap{background:rgba(120,120,128,.26)}
+  .seg-ind{
+    position:absolute;top:2px;bottom:2px;left:2px;border-radius:10px;background:#fff;
+    box-shadow:0 1px 4px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 .5px rgba(255,255,255,.6);
+    transition:transform .28s cubic-bezier(.22,1,.36,1),width .28s cubic-bezier(.22,1,.36,1);
+  }
+  .phone.dark .seg-ind{background:#3A3A3C}
+  .seg{position:relative;z-index:2;flex:1;display:flex}
+  .seg button{flex:1;border:0;background:transparent;font-size:12px;font-weight:500;
+    color:rgba(29,29,31,.6);cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transition:color .22s}
+  .phone.dark .seg button{color:rgba(245,245,247,.6)}
+  .seg button.on{color:var(--ink);font-weight:600}
+  .phone.dark .seg button.on{color:#F5F5F7}
+  /* 内容跟手：三页横排，transform 联动 */
+  .panes{position:absolute;inset:96px 0 0;overflow:hidden}
+  .panes-track{display:flex;height:100%;transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
+  .pane{width:100%;flex:0 0 100%;height:100%;overflow:auto;padding:10px 18px 120px;
+    scrollbar-width:none;overscroll-behavior:contain}
+  .pane::-webkit-scrollbar{display:none}
+  .podium{display:flex;gap:8px;align-items:flex-end;margin-bottom:14px}
+  .pcard{flex:1;border-radius:14px;background:var(--paper);border:1px solid var(--hairline);
+    padding:10px 6px;text-align:center}
+  .phone.dark .pcard{background:#1C1C1E;border-color:rgba(255,255,255,.08)}
+  .pcard.tall{padding-top:16px}
+  .pcard .rk{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink-3)}
+  .pcard .ico2{width:38px;height:38px;margin:6px auto 5px;border-radius:10px;
+    background:linear-gradient(150deg,#F0F3FA,#D9E2F4);display:flex;align-items:center;justify-content:center;font-size:17px}
+  .pcard .nm{font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone.dark .pcard .nm{color:#F5F5F7}
+
+  /* ============ 规格表 ============ */
+  .specs{max-width:1180px;margin:56px auto 0}
+  .specs h2{font-size:16px;font-weight:600;margin:0 0 14px;letter-spacing:-.01em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .card{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);
+    border-radius:16px;padding:16px}
+  .card h4{margin:0 0 8px;font-size:12.5px;font-weight:600;color:#F5F5F7}
+  .card ul{margin:0;padding-left:16px;color:rgba(245,245,247,.6);font-size:11.5px;line-height:1.9}
+  .card code{color:#9FD0FF;font-family:ui-monospace,Menlo,monospace;font-size:11px}
+  footer{max-width:1180px;margin:40px auto 0;color:rgba(245,245,247,.4);font-size:11.5px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>Liquid Glass · 导航与分段交互提案 v3</h1>
+  <p>参照 Kyant0/AndroidLiquidGlass 的三层结构重做：<b>磨砂主体</b>（模糊 + 饱和）→ <b>镜面高光</b>（左上斜射 + 右下冷回光）→ <b>边缘透镜</b>（沿轮廓的折射增亮与厚度内雾）。同时修复排行 / 分类 TAB：白卡指示器跟手位移、内容横排联动、无涟漪无焦点框。</p>
+  <div class="toolbar">
+    <button class="on" data-bg="paper">浅色页面</button>
+    <button data-bg="photo">彩色内容滚动</button>
+    <button data-bg="dark">深色模式</button>
+  </div>
+</header>
+
+<main>
+  <!-- A · 推荐页 -->
+  <section class="stage">
+    <div class="cap"><b>A · 推荐</b><span>液态玻璃 dock · 单处实心蓝</span></div>
+    <div class="phone" id="phoneA">
+      <div class="screen">
+        <div class="sb"><span>9:41</span><div class="island"></div><span>100%</span></div>
+        <div class="content">
+          <div class="h-title">推荐</div>
+          <div class="search">🔍 搜索应用、开发者</div>
+          <div class="banner">
+            <div class="kicker">今日推荐</div>
+            <h3>凡凡的快递仓库</h3>
+            <p>管理物流订单，扫码入库与转寄台账</p>
+            <div class="ico">📦</div>
+            <div class="foot"><span class="meta">工具 · v1.5.10 · 23.2 MB</span><button class="btn-solid">获取</button></div>
+          </div>
+          <div class="sec-head"><b>编辑精选</b><span>全部 9 个 ›</span></div>
+          <div class="row"><div class="ic">🧾</div><div class="txt"><div class="name">应用仓库</div><div class="desc"><i>⤓</i>54<i>▤</i>18.7 MB</div></div><span class="pill">打开</span></div>
+          <div class="row"><div class="ic">🪳</div><div class="txt"><div class="name">蚊鸡</div><div class="desc"><i>⤓</i>193<i>▤</i>2.6 MB</div></div><span class="pill solid">获取</span></div>
+          <div class="row"><div class="ic">📦</div><div class="txt"><div class="name">凡凡的快递仓库</div><div class="desc"><i>⤓</i>34<i>▤</i>23.2 MB</div></div><span class="pill solid">获取</span></div>
+          <div class="row"><div class="ic">🎧</div><div class="txt"><div class="name">随心一听</div><div class="desc"><i>⤓</i>10<i>▤</i>13.6 MB</div></div><span class="pill solid">获取</span></div>
+          <div class="row"><div class="ic">🫧</div><div class="txt"><div class="name">量化生活</div><div class="desc"><i>⤓</i>8<i>▤</i>60.8 MB</div></div><span class="pill">打开</span></div>
+          <div class="row"><div class="ic">📬</div><div class="txt"><div class="name">包裹管家</div><div class="desc"><i>⤓</i>7<i>▤</i>101 MB</div></div><span class="pill">打开</span></div>
+        </div>
+        <div class="dock-wrap">
+          <div class="dock"><div class="lens"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B · 排行（分段跟手） -->
+  <section class="stage">
+    <div class="cap"><b>B · 排行</b><span>分段白卡跟手 · 内容横排联动</span></div>
+    <div class="phone" id="phoneB">
+      <div class="screen">
+        <div class="sb"><span>9:41</span><div class="island"></div><span>100%</span></div>
+        <div class="h-title" style="padding:0 18px">排行</div>
+        <div class="seg-wrap">
+          <div class="seg-ind" id="indB"></div>
+          <div class="seg" data-seg="segB">
+            <button class="on">热门下载</button><button>最新上架</button><button>全部应用</button>
+          </div>
+        </div>
+        <div class="panes" id="panesB">
+          <div class="panes-track" id="trackB">
+            <div class="pane">
+              <div class="podium">
+                <div class="pcard"><div class="rk">02</div><div class="ico2">🪳</div><div class="nm">蚊鸡</div></div>
+                <div class="pcard tall"><div class="rk">01</div><div class="ico2">🧾</div><div class="nm">应用仓库</div></div>
+                <div class="pcard"><div class="rk">03</div><div class="ico2">📦</div><div class="nm">凡凡的快递…</div></div>
+              </div>
+              <div class="row"><div class="ic">🎧</div><div class="txt"><div class="name">随心一听</div><div class="desc"><i>⤓</i>10<i>▤</i>13.6 MB</div></div><span class="pill solid">获取</span></div>
+              <div class="row"><div class="ic">🫧</div><div class="txt"><div class="name">量化生活</div><div class="desc"><i>⤓</i>8<i>▤</i>60.8 MB</div></div><span class="pill">打开</span></div>
+              <div class="row"><div class="ic">📬</div><div class="txt"><div class="name">包裹管家</div><div class="desc"><i>⤓</i>7<i>▤</i>101 MB</div></div><span class="pill">打开</span></div>
+              <div class="row"><div class="ic">🧻</div><div class="txt"><div class="name">便便日记</div><div class="desc"><i>⤓</i>6<i>▤</i>6.7 MB</div></div><span class="pill">打开</span></div>
+            </div>
+            <div class="pane">
+              <div class="row"><div class="ic">🧻</div><div class="txt"><div class="name">便便日记</div><div class="desc"><i>⤓</i>6<i>▤</i>6.7 MB</div></div><span class="pill">打开</span></div>
+              <div class="row"><div class="ic">📦</div><div class="txt"><div class="name">凡凡的快递仓库</div><div class="desc"><i>⤓</i>34<i>▤</i>23.2 MB</div></div><span class="pill solid">获取</span></div>
+              <div class="row"><div class="ic">🫧</div><div class="txt"><div class="name">量化生活</div><div class="desc"><i>⤓</i>8<i>▤</i>60.8 MB</div></div><span class="pill">打开</span></div>
+              <div class="row"><div class="ic">📬</div><div class="txt"><div class="name">包裹管家</div><div class="desc"><i>⤓</i>7<i>▤</i>101 MB</div></div><span class="pill">打开</span></div>
+            </div>
+            <div class="pane">
+              <div class="row"><div class="ic">🧾</div><div class="txt"><div class="name">应用仓库</div><div class="desc"><i>⤓</i>54<i>▤</i>18.7 MB</div></div><span class="pill">打开</span></div>
+              <div class="row"><div class="ic">🧻</div><div class="txt"><div class="name">便便日记</div><div class="desc"><i>⤓</i>6<i>▤</i>6.7 MB</div></div><span class="pill">打开</span></div>
+              <div class="row"><div class="ic">📬</div><div class="txt"><div class="name">包裹管家</div><div class="desc"><i>⤓</i>7<i>▤</i>101 MB</div></div><span class="pill">打开</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="dock-wrap"><div class="dock"><div class="lens"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C · 彩色内容（折射可见） -->
+  <section class="stage">
+    <div class="cap"><b>C · 折射验证</b><span>内容从玻璃下穿过</span></div>
+    <div class="phone" id="phoneC">
+      <div class="screen">
+        <div class="sb"><span>9:41</span><div class="island"></div><span>100%</span></div>
+        <div class="content" style="padding:0">
+          <div style="height:740px;background:
+            radial-gradient(60% 40% at 20% 10%,#FF6B6B,transparent 60%),
+            radial-gradient(70% 50% at 85% 25%,#4D96FF,transparent 62%),
+            radial-gradient(80% 60% at 30% 85%,#25C685,transparent 65%),
+            radial-gradient(70% 60% at 90% 95%,#FFC93C,transparent 62%),#0B0B0C"></div>
+        </div>
+        <div class="dock-wrap"><div class="dock"><div class="lens"></div></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="specs">
+  <h2>落到 Flutter 的参数与实现顺序</h2>
+  <div class="grid">
+    <div class="card">
+      <h4>玻璃主体（GlassSurface）</h4>
+      <ul>
+        <li>backdrop：<code>blur 30 / saturate 1.9 / brightness 1.05</code></li>
+        <li>填充：浅色 <code>52% → 24%</code> 纵向渐变，深色 <code>50% → 36%</code></li>
+        <li>棱线：顶部 <code>1.2px</code> 白 95%，底部 <code>1.2px</code> 白 50%</li>
+        <li>内描边 <code>1px</code> 白 60% + 外投影 <code>0 20 45 / 0 2 6</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>镜面高光与边缘透镜</h4>
+      <ul>
+        <li><code>::before</code> 两道 radial：左上纯白斜射 + 右下冷蓝回光，<code>screen</code> 混合</li>
+        <li><code>::after</code> 内雾：白 <code>10px</code> + 蓝 <code>22px</code> 内阴影</li>
+        <li>边缘透镜：conic-gradient 沿轮廓做明暗交替，<code>mask exclude</code> 只留 1px</li>
+        <li>Flutter 侧用 <code>ShaderMask</code> + <code>Gradient.sweep</code> 复刻透镜描边</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>点击绽放</h4>
+      <ul>
+        <li><code>620ms</code>，<code>cubic-bezier(.22,1,.36,1)</code></li>
+        <li>缩放 <code>.32 → 2.1</code>，不透明度 <code>.95 → 0</code></li>
+        <li>描边 <code>1.5px</code> 蓝 50% + 中心径向蓝 28%</li>
+        <li>选中药丸自身补内高光，切页与点击共用同一动画</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>TAB 修复（排行 / 分类）</h4>
+      <ul>
+        <li>换 <code>TabController + TabBarView</code>：指示器与页面共用同一动画源，杜绝错位</li>
+        <li>白卡指示器 <code>transform/width</code> 跟手，<code>280ms</code> 弹性吸附</li>
+        <li>三页横排、<code>transform</code> 联动，不再整页重建导致闪白</li>
+        <li>关闭 <code>overscroll</code> 光斑与 <code>InkWell</code> 焦点框，只保留位移</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  说明：HTML 用 CSS 近似真实折射，只能做到「边缘增亮 + 厚度内雾 + 高光流动」；App 端如果要对齐 AndroidLiquidGlass 的位移折射，需要引入 <code>FragmentProgram</code> 写一段 SDF 折射 shader，我可以在下一版客户端里做（先按本设计稿的近似版落地，保证 120Hz 不掉帧）。
+</footer>
+
+<script>
+  /* ---------- 缩放手机到可视区 ---------- */
+  const scale = Math.min(1, (window.innerWidth - 80) / (360 * 3 + 68));
+  document.querySelectorAll('.phone').forEach(p => {
+    if (window.innerWidth >= 1180) return;
+    p.style.transform = `scale(${scale})`;
+    p.style.transformOrigin = 'top center';
+    p.parentElement.style.height = (740 * scale + 40) + 'px';
+  });
+
+  /* ---------- 生成 dock 五项 ---------- */
+  const icons = [
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/>',
+    '<path d="M4 20V13"/><path d="M10 20V9"/><path d="M16 20V4"/><path d="M22 20H2"/>',
+    '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    '<path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M5 18.5h14"/>',
+    '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>'
+  ];
+  document.querySelectorAll('.dock').forEach(dock => {
+    icons.forEach((d, i) => {
+      const b = document.createElement('button');
+      b.className = 'it' + (i === 0 ? ' on' : '');
+      b.innerHTML = `<svg viewBox="0 0 24 24">${d}</svg>`;
+      b.onclick = () => {
+        dock.querySelectorAll('.it').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        const ring = document.createElement('span');
+        ring.className = 'bloom';
+        b.appendChild(ring);
+        setTimeout(() => ring.remove(), 640);
+      };
+      dock.appendChild(b);
+    });
+  });
+
+  /* ---------- 主题 / 背景切换 ---------- */
+  const bgPhone = document.querySelector('#phoneC');
+  document.querySelectorAll('.toolbar button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.toolbar button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      const mode = btn.dataset.bg;
+      document.querySelectorAll('.phone').forEach(p => p.classList.toggle('dark', mode === 'dark'));
+      document.querySelectorAll('.seg-ind').forEach(el => {
+        el.style.background = mode === 'dark' ? '#3A3A3C' : '#fff';
+      });
+    };
+  });
+
+  /* ---------- 分段：指示器跟手 + 内容联动 ---------- */
+  const indB = document.getElementById('indB');
+  const trackB = document.getElementById('trackB');
+  const segB = document.querySelector('[data-seg="segB"]');
+  const panesB = document.getElementById('panesB');
+
+  function layoutInd() {
+    const btn = segB.querySelector('button.on');
+    const rect = btn.getBoundingClientRect();
+    const host = segB.parentElement.getBoundingClientRect();
+    indB.style.width = rect.width + 'px';
+    indB.style.transform = `translateX(${rect.left - host.left}px)`;
+  }
+  function goPane(i) {
+    const w = panesB.clientWidth;
+    trackB.style.transform = `translateX(${-i * w}px)`;
+  }
+  segB.querySelectorAll('button').forEach((b, i) => {
+    b.onclick = () => {
+      segB.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      layoutInd();
+      goPane(i);
+    };
+  });
+  window.addEventListener('resize', () => { layoutInd(); goPane(0); });
+  requestAnimationFrame(layoutInd);
+
+  /* ---------- 横向拖拽（跟手预览） ---------- */
+  let sx = 0, dragging = false, base = 0;
+  panesB.addEventListener('pointerdown', e => { dragging = true; sx = e.clientX; base = -segB.querySelectorAll('button.on').length * 0; });
+  panesB.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - sx;
+    const idx = [...segB.querySelectorAll('button')].findIndex(b => b.classList.contains('on'));
+    trackB.style.transition = 'none';
+    trackB.style.transform = `translateX(${-idx * panesB.clientWidth + dx}px)`;
+  });
+  panesB.addEventListener('pointerup', e => {
+    if (!dragging) return;
+    dragging = false;
+    trackB.style.transition = '';
+    const dx = e.clientX - sx;
+    const idx = [...segB.querySelectorAll('button')].findIndex(b => b.classList.contains('on'));
+    const next = Math.abs(dx) > panesB.clientWidth * 0.18
+      ? Math.max(0, Math.min(2, idx + (dx < 0 ? 1 : -1)))
+      : idx;
+    segB.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === next));
+    layoutInd();
+    goPane(next);
+  });
+</script>
+</body>
+</html>

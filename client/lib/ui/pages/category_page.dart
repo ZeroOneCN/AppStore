@@ -14,7 +14,7 @@ import '../widgets/segmented.dart';
 import '../widgets/state_views.dart';
 import '../widgets/store_dropdown.dart';
 
-/// 分类页：分段切换分区，两列分类卡浏览分类，下方直接铺全部应用行。
+/// 分类页：`TabBar` + `TabBarView`，分区与分类卡同屏，各页保留滚动位置。
 class CategoryPage extends StatefulWidget {
   /// 创建分类页。
   const CategoryPage({super.key});
@@ -23,29 +23,34 @@ class CategoryPage extends StatefulWidget {
   State<CategoryPage> createState() => _CategoryPageState();
 }
 
-class _CategoryPageState extends State<CategoryPage> {
+class _CategoryPageState extends State<CategoryPage>
+    with TickerProviderStateMixin {
   /// 分区接口不可用时使用的兜底分区。
   static const List<AppSection> _fallbackSections = [
     AppSection(key: 'ANDROID', name: 'Android', mode: 'RELEASE'),
     AppSection(key: 'WEB', name: '网页作品', mode: 'WEB'),
   ];
 
-  /// 分类色点底色，按索引循环取用，统一 16% 透明度。
+  /// 分类色点，按名称顺序轮换，只取低饱和的品牌相邻色。
   static const List<Color> _dotColors = [
     Color(0xFF0066CC),
-    Color(0xFF30B158),
+    Color(0xFF34C759),
     Color(0xFFFF9500),
-    Color(0xFF8E5CF7),
-    Color(0xFFE5484D),
-    Color(0xFF6B7684),
+    Color(0xFFAF52DE),
+    Color(0xFFFF3B30),
+    Color(0xFF30B0C7),
+    Color(0xFFFF2D55),
+    Color(0xFF5856D6),
   ];
 
-  final PageController _pageController = PageController();
   List<AppSummary> _apps = const [];
   List<AppSection> _sections = _fallbackSections;
+  late TabController _tabs = TabController(
+    length: _sections.length + 1,
+    vsync: this,
+  );
   bool _loading = true;
   String? _error;
-  String? _sectionKey;
 
   @override
   void initState() {
@@ -55,39 +60,35 @@ class _CategoryPageState extends State<CategoryPage> {
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
-  /// 拉取应用与分区数据。
+  /// 拉取全部应用与分区；分区数量变化时同步重建分页控制器。
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
+
     try {
       final apps = await AppRepository.instance.listApps();
+
       List<AppSection>? sections;
       try {
         final fetched = await AppRepository.instance.listSections();
         if (fetched.isNotEmpty) sections = fetched;
       } catch (_) {
-        // 分区接口失败时沿用兜底分区
+        // 分区接口失败时沿用兜底分区，不影响应用展示
       }
+
       if (!mounted) return;
-      // 分区被后台删除后回到「全部」，避免停留在不存在的页
-      final missing =
-          _sectionKey != null &&
-          !(sections ?? _sections).any((item) => item.key == _sectionKey);
+      _syncTabs(sections ?? _sections);
       setState(() {
         _apps = apps;
         if (sections != null) _sections = sections;
         _loading = false;
-        if (missing) _sectionKey = null;
       });
-      if (missing && _pageController.hasClients) {
-        _pageController.jumpToPage(0);
-      }
       InstalledAppsService.instance.refreshFrom(
         apps.map((app) => app.packageName),
       );
@@ -106,41 +107,20 @@ class _CategoryPageState extends State<CategoryPage> {
     }
   }
 
-  /// 当前分段下标。
-  int get _segmentIndex {
-    if (_sectionKey == null) return 0;
-    for (var i = 0; i < _sections.length; i++) {
-      if (_sections[i].key == _sectionKey) return i + 1;
-    }
-    return 0;
+  /// 重建分页控制器：`TabBarView` 的页面数必须与控制器长度一致。
+  void _syncTabs(List<AppSection> sections) {
+    final length = sections.length + 1;
+    if (_tabs.length == length) return;
+    final old = _tabs;
+    _tabs = TabController(length: length, vsync: this);
+    old.dispose();
   }
 
-  /// 点分段切换分区：高亮即时更新，内容页平滑横移。
-  void _selectSegment(int index) {
-    if (index == _segmentIndex) return;
-    setState(
-      () => _sectionKey = index == 0 ? null : _sections[index - 1].key,
-    );
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
-  /// 打开指定分区或分类的应用列表。
-  void _openList({
-    required String title,
-    String? sectionKey,
-    String? category,
-  }) {
+  /// 打开分类下的应用列表页。
+  void _openList({required String title, required String category}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CategoryAppsPage(
-          title: title,
-          sectionKey: sectionKey,
-          category: category,
-        ),
+        builder: (_) => CategoryAppsPage(title: title, category: category),
       ),
     );
   }
@@ -158,13 +138,9 @@ class _CategoryPageState extends State<CategoryPage> {
                 children: [
                   const PageTitle(text: '分类'),
                   const SizedBox(height: 14),
-                  StoreSegmented(
-                    labels: [
-                      '全部',
-                      for (final section in _sections) section.name,
-                    ],
-                    index: _segmentIndex,
-                    onChanged: _selectSegment,
+                  StoreTabBar(
+                    controller: _tabs,
+                    labels: ['全部', for (final section in _sections) section.name],
                   ),
                 ],
               ),
@@ -194,32 +170,68 @@ class _CategoryPageState extends State<CategoryPage> {
     }
 
     return NoGlowScroll(
-      child: PageView.builder(
-        physics: const PageScrollPhysics().applyTo(const ClampingScrollPhysics()),
-        controller: _pageController,
-        itemCount: _sections.length + 1,
-        onPageChanged: (index) => setState(
-          () => _sectionKey = index == 0 ? null : _sections[index - 1].key,
-        ),
-        itemBuilder: (context, index) => _buildSectionPage(index),
+      child: TabBarView(
+        controller: _tabs,
+        children: [
+          for (var i = 0; i <= _sections.length; i++)
+            _SectionPage(
+              key: ValueKey(i == 0 ? 'all' : _sections[i - 1].key),
+              sectionKey: i == 0 ? null : _sections[i - 1].key,
+              apps: _apps,
+              dotColors: _dotColors,
+              onRefresh: _load,
+              onOpenList: _openList,
+            ),
+        ],
       ),
     );
   }
+}
 
-  /// 单页：分类卡网格 + 该分区全部应用行。
-  Widget _buildSectionPage(int index) {
-    final sectionKey = index == 0 ? null : _sections[index - 1].key;
-    final scoped = sectionKey == null
-        ? _apps
-        : _apps.where((app) => app.section.key == sectionKey).toList();
+/// 单个分区页：分类卡网格 + 该分区全部应用行。
+class _SectionPage extends StatefulWidget {
+  const _SectionPage({
+    super.key,
+    required this.sectionKey,
+    required this.apps,
+    required this.dotColors,
+    required this.onRefresh,
+    required this.onOpenList,
+  });
 
-    final counts = <String, int>{};
-    for (final app in scoped) {
-      if (app.category.isEmpty) continue;
-      counts[app.category] = (counts[app.category] ?? 0) + 1;
-    }
-    final keys = counts.keys.toList()..sort();
-    final apps = sortApps(scoped, 'recent');
+  /// 分区标识，为空表示全部。
+  final String? sectionKey;
+
+  /// 全量应用。
+  final List<AppSummary> apps;
+
+  /// 分类色点。
+  final List<Color> dotColors;
+
+  /// 下拉刷新回调。
+  final Future<void> Function() onRefresh;
+
+  /// 打开分类列表回调。
+  final void Function({required String title, required String category})
+  onOpenList;
+
+  @override
+  State<_SectionPage> createState() => _SectionPageState();
+}
+
+class _SectionPageState extends State<_SectionPage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final scoped = widget.sectionKey == null
+        ? widget.apps
+        : widget.apps
+              .where((app) => app.section.key == widget.sectionKey)
+              .toList();
 
     if (scoped.isEmpty) {
       return const EmptyView(
@@ -229,8 +241,16 @@ class _CategoryPageState extends State<CategoryPage> {
       );
     }
 
+    final counts = <String, int>{};
+    for (final app in scoped) {
+      if (app.category.isEmpty) continue;
+      counts[app.category] = (counts[app.category] ?? 0) + 1;
+    }
+    final keys = counts.keys.toList()..sort();
+    final apps = sortApps(scoped, 'recent');
+
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: widget.onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
@@ -265,8 +285,9 @@ class _CategoryPageState extends State<CategoryPage> {
                 return _CategoryCard(
                   name: name,
                   count: counts[name]!,
-                  color: _dotColors[i % _dotColors.length],
-                  onTap: () => _openList(title: name, category: name),
+                  color: widget.dotColors[i % widget.dotColors.length],
+                  onTap: () =>
+                      widget.onOpenList(title: name, category: name),
                 );
               },
             ),
@@ -283,7 +304,7 @@ class _CategoryPageState extends State<CategoryPage> {
   }
 }
 
-/// 分类卡：纸面底 + 发丝线，20 色点、名称与数量。
+/// 分类卡：纸面底、发丝线、左侧色点，名称与数量两行横向排布。
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.name,
@@ -292,9 +313,16 @@ class _CategoryCard extends StatelessWidget {
     required this.onTap,
   });
 
+  /// 分类名称。
   final String name;
+
+  /// 该分类下的应用数量。
   final int count;
+
+  /// 分类色点颜色。
   final Color color;
+
+  /// 点击回调。
   final VoidCallback onTap;
 
   @override
@@ -321,7 +349,7 @@ class _CategoryCard extends StatelessWidget {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.16),
+                    color: color.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(7),
                   ),
                 ),
@@ -366,24 +394,24 @@ class _CategoryCard extends StatelessWidget {
   }
 }
 
-/// 分类应用列表页：展示指定分区或分类下的应用，支持排序。
+/// 分类应用列表页：按分类与排序查看全部应用。
 class CategoryAppsPage extends StatefulWidget {
   /// 创建分类应用列表页。
   const CategoryAppsPage({
     super.key,
     required this.title,
+    this.category = '',
     this.sectionKey,
-    this.category,
   });
 
-  /// 页面标题。
+  /// 页面标题，通常是分类名。
   final String title;
 
-  /// 分区筛选标识。
-  final String? sectionKey;
+  /// 分类名，为空表示不限分类。
+  final String category;
 
-  /// 分类筛选名称。
-  final String? category;
+  /// 分区标识，为空表示不限分区。
+  final String? sectionKey;
 
   @override
   State<CategoryAppsPage> createState() => _CategoryAppsPageState();
@@ -391,9 +419,9 @@ class CategoryAppsPage extends StatefulWidget {
 
 class _CategoryAppsPageState extends State<CategoryAppsPage> {
   List<AppSummary> _apps = const [];
+  String _sort = 'recent';
   bool _loading = true;
   String? _error;
-  String _sort = 'recent';
 
   @override
   void initState() {

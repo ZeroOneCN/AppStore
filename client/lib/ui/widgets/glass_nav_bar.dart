@@ -357,6 +357,57 @@ class GlassSurface extends StatelessWidget {
             ),
           ),
         ),
+        // 镜面高光 A：左上斜射的纯白光斑
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              gradient: RadialGradient(
+                center: const Alignment(-0.55, -1.1),
+                radius: 1.25,
+                colors: [
+                  Colors.white.withValues(alpha: isDark ? 0.18 : 0.55),
+                  Colors.white.withValues(alpha: 0),
+                ],
+                stops: const [0, 0.58],
+              ),
+            ),
+          ),
+        ),
+        // 镜面高光 B：右下角的环境冷回光
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              gradient: RadialGradient(
+                center: const Alignment(0.85, 1.3),
+                radius: 1.1,
+                colors: [
+                  const Color(0xFF7EA8FF).withValues(alpha: isDark ? 0.1 : 0.22),
+                  Colors.transparent,
+                ],
+                stops: const [0, 0.62],
+              ),
+            ),
+          ),
+        ),
+        // 厚度内雾：中心通透、贴边泛白，玻璃看起来才有实体感
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              gradient: RadialGradient(
+                center: Alignment.center,
+                radius: 1.05,
+                colors: [
+                  Colors.transparent,
+                  Colors.white.withValues(alpha: isDark ? 0.06 : 0.16),
+                ],
+                stops: const [0.55, 1],
+              ),
+            ),
+          ),
+        ),
         // 顶部 1.2px 内高光棱边，玻璃感主要来自这一道亮线
         Positioned(
           top: 0.9,
@@ -383,6 +434,14 @@ class GlassSurface extends StatelessWidget {
             ),
           ),
         ),
+        // 液态边缘透镜：沿圆角轮廓扫掠的明暗交替描边，模拟折射增亮
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _LensEdgePainter(radius: radius, isDark: isDark),
+            ),
+          ),
+        ),
       ],
     );
 
@@ -397,6 +456,46 @@ class GlassSurface extends StatelessWidget {
         child: glass,
       ),
     );
+  }
+}
+
+/// 边缘透镜：用扫掠渐变沿圆角矩形画 1.2px 描边，做出镜片折射的明暗交替。
+class _LensEdgePainter extends CustomPainter {
+  _LensEdgePainter({required this.radius, required this.isDark});
+
+  /// 圆角半径。
+  final double radius;
+
+  /// 深色模式，压低高光亮度。
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(0.6),
+      Radius.circular(radius - 0.6),
+    );
+    final white = Colors.white.withValues(alpha: isDark ? 0.5 : 0.92);
+    final dim = Colors.white.withValues(alpha: isDark ? 0.08 : 0.14);
+    final cool = const Color(0xFF9CC2FF).withValues(alpha: isDark ? 0.3 : 0.46);
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..shader = SweepGradient(
+        startAngle: 3.5,
+        endAngle: 3.5 + 6.28318,
+        colors: [white, dim, cool, dim, white, white],
+        stops: const [0, 0.22, 0.42, 0.62, 0.82, 1],
+      ).createShader(rect);
+
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LensEdgePainter oldDelegate) {
+    return oldDelegate.isDark != isDark || oldDelegate.radius != radius;
   }
 }
 
@@ -491,11 +590,13 @@ class _NavItemState extends State<_NavItem>
                   if (t > 0 && t < 1) ...[
                     _Ring(
                       diameter: 96 * (0.32 + eased * 0.95),
-                      color: accent.withValues(alpha: (1 - eased) * 0.42),
+                      color: accent.withValues(alpha: (1 - eased) * 0.18),
+                      edge: accent.withValues(alpha: (1 - eased) * 0.42),
                     ),
                     _Ring(
                       diameter: 64 * (0.4 + inner),
-                      color: accent.withValues(alpha: (1 - inner) * 0.5),
+                      color: accent.withValues(alpha: (1 - inner) * 0.28),
+                      edge: accent.withValues(alpha: (1 - inner) * 0.62),
                     ),
                   ],
                   Transform.scale(
@@ -544,15 +645,22 @@ class _NavItemState extends State<_NavItem>
   }
 }
 
-/// 绽放光环：一块纯色圆，尺寸由外层按动画进度放大。
+/// 绽放光环：中心径向柔光 + 1.4px 描边，尺寸由外层按动画进度放大。
 class _Ring extends StatelessWidget {
-  const _Ring({required this.diameter, required this.color});
+  const _Ring({
+    required this.diameter,
+    required this.color,
+    required this.edge,
+  });
 
   /// 圆的直径。
   final double diameter;
 
-  /// 圆的颜色，已带衰减透明度。
+  /// 径向填充色，透明度已带衰减。
   final Color color;
+
+  /// 描边色，比填充更实，形成清晰的扩散边界。
+  final Color edge;
 
   @override
   Widget build(BuildContext context) {
@@ -560,7 +668,14 @@ class _Ring extends StatelessWidget {
       child: Container(
         width: diameter,
         height: diameter,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color, color.withValues(alpha: 0)],
+            stops: const [0, 0.72],
+          ),
+          border: Border.all(color: edge, width: 1.4),
+        ),
       ),
     );
   }
