@@ -21,8 +21,8 @@
 | HTTPS | 内网试用允许 HTTP；对外提供服务前按 DEPLOY 第 9 节接入反向代理并改 `BASE_URL` |
 | 防火墙 | 放行 TCP 3000；反向代理场景仅本机监听并放行 443 |
 | 备份 | `data/`、`storage/`、`.env` 需定期备份；当前未配置自动备份任务 |
-| 客户端自更新 | 已发布「应用商店」应用（`packageName=com.appstore.appstore_client`，当前 v1.0.2 / versionCode 3）；后续发版只需递增 versionCode 并重新上传 |
-| 应用归档 | Code 目录下可安装项目已上传并发布：爱健身 v1.9.5、应用商店 v1.0.2、全屋智能 v1.0.0、LifeOS v1.0.0（爱健身图标已补传） |
+| 客户端自更新 | 已发布「应用商店」应用（`packageName=com.appstore.appstore_client`，当前 v1.6.11 / versionCode 55，单 ABI 包约 19.9MB）；后续发版只用 `tool/release-client.sh` 递增 versionCode 并重新上传 |
+| 应用归档 | Code 目录下可安装项目已上传并发布：爱健身 v1.9.5、应用商店 v1.6.11、全屋智能 v1.0.0、LifeOS v1.0.0（爱健身图标已补传） |
 | 开发者示例账号 | 端到端验证时创建了开发者 `devtest`（显示名「测试开发者」），并把「应用商店」指派给它；不需要时可在后台停用或改派回管理员 |
 
 ## 3. 已知限制
