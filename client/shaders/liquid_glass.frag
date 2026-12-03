@@ -44,5 +44,8 @@ void main() {
     texture(uTexture, (frag - toward * 0.86) / uSize).b
   );
 
-  fragColor = vec4(dispersed, 1.0);
+  // 圆角外输出透明：Impeller 在滚动中偶发跳过 backdrop 圆角裁剪，
+  // 靠 mask 保证任何情况下都不会露出矩形亮块
+  float mask = 1.0 - smoothstep(-1.0, 1.0, d);
+  fragColor = vec4(dispersed * mask, mask);
 }
