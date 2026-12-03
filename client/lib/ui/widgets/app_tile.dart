@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
+import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
+import 'inline_install.dart';
 
 /// 商店列表行：无卡片、无底色，直接铺在画布上。
 ///
@@ -34,11 +36,10 @@ class AppTile extends StatefulWidget {
 }
 
 class _AppTileState extends State<AppTile> {
-  bool _busy = false;
-
-  /// 触发操作：已安装应用直接打开，未安装进入下载页，网页作品打开链接。
+  /// 触发操作：已安装应用直接打开，未安装开始下载，网页作品打开链接。
+  ///
+  /// 下载进度由 [InstallTaskService] 推到按钮上，这里不再等待安装完成。
   Future<void> _handleAction(bool installed) async {
-    if (_busy) return;
     final app = widget.app;
 
     if (installed) {
@@ -51,13 +52,7 @@ class _AppTileState extends State<AppTile> {
       return;
     }
 
-    setState(() => _busy = true);
-    try {
-      await installApp(context, app);
-      await InstalledAppsService.instance.markInstalled(app.packageName);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await installApp(context, app);
   }
 
   @override
@@ -175,46 +170,65 @@ class _AppTileState extends State<AppTile> {
   }
 
   /// 右侧动作胶囊：未安装为实心蓝「获取」，已安装为浅蓝「打开」。
+  ///
+  /// 下载/安装进行中时按钮内直接显示进度环与百分比，点按不再跳页。
   Widget _buildAction(ColorScheme scheme) {
-    final packageName = widget.app.packageName;
+    final app = widget.app;
+    final taskKey = appTaskKey(app);
 
     return ValueListenableBuilder<Set<String>>(
       valueListenable: InstalledAppsService.instance.packages,
       builder: (context, installedPackages, _) {
+        final packageName = app.packageName;
         final installed =
             packageName != null &&
             packageName.isNotEmpty &&
             installedPackages.contains(packageName);
-        final isOpen = installed || widget.app.isWeb;
+        final isOpen = installed || app.isWeb;
 
-        return _ActionPill(
-          label: isOpen ? '打开' : '获取',
-          solid: !isOpen,
-          busy: _busy,
-          onPressed: () => _handleAction(installed),
+        return ValueListenableBuilder<InstallTask?>(
+          valueListenable: InstallTaskService.instance.watch(taskKey),
+          builder: (context, task, _) {
+            final solid = !isOpen && task?.phase != InstallPhase.failed;
+            return _ActionPill(
+              label: isOpen ? '打开' : '获取',
+              solid: solid,
+              task: task,
+              onPressed:
+                  installTapAction(
+                    task,
+                    taskKey,
+                    () => _handleAction(installed),
+                  ) ??
+                  () {},
+            );
+          },
         );
       },
     );
   }
 }
 
-/// 动作胶囊：`solid` 为实心蓝白字，其余为 8% 浅蓝底蓝字。
+/// 动作胶囊：`solid` 为实心蓝白字，其余为浅蓝底蓝字。
+///
+/// 任务进行中时按钮不可点，内容换成进度环 + 百分比；缺权限显示「去授权」，
+/// 失败显示「重试」，都直接在这一颗按钮上完成，不再跳转下载页。
 class _ActionPill extends StatelessWidget {
   const _ActionPill({
     required this.label,
     required this.solid,
-    required this.busy,
+    required this.task,
     required this.onPressed,
   });
 
-  /// 按钮文案。
+  /// 空闲时的文案。
   final String label;
 
   /// 是否实心蓝。
   final bool solid;
 
-  /// 是否处于安装中。
-  final bool busy;
+  /// 当前安装任务，为空表示空闲。
+  final InstallTask? task;
 
   /// 点击回调。
   final VoidCallback onPressed;
@@ -230,6 +244,8 @@ class _ActionPill extends StatelessWidget {
         : scheme.primary.withValues(
             alpha: AppColors.tintAlpha(theme.brightness),
           );
+    final busy = task?.busy ?? false;
+    final active = busy || task?.phase == InstallPhase.needPermission;
 
     return SizedBox(
       height: 27,
@@ -240,8 +256,8 @@ class _ActionPill extends StatelessWidget {
           foregroundColor: foreground,
           disabledBackgroundColor: background,
           disabledForegroundColor: foreground,
-          padding: const EdgeInsets.symmetric(horizontal: 13),
-          minimumSize: const Size(0, 27),
+          padding: EdgeInsets.symmetric(horizontal: active ? 9 : 13),
+          minimumSize: Size(active ? 66 : 0, 27),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           elevation: 0,
           shape: const StadiumBorder(),
@@ -251,16 +267,11 @@ class _ActionPill extends StatelessWidget {
             letterSpacing: -0.1,
           ),
         ),
-        child: busy
-            ? SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: foreground,
-                ),
-              )
-            : Text(label),
+        child: InstallPillContent(
+          task: task,
+          idleLabel: label,
+          color: foreground,
+        ),
       ),
     );
   }

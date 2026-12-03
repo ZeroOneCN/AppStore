@@ -30,7 +30,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: SelfUpdateDialog(latest: buildRelease(changelog), force: false),
+          body: SelfUpdateDialog(
+            latest: buildRelease(changelog),
+            force: false,
+            packageName: 'com.appstore.appstore_client',
+            installedVersionCode: 27,
+          ),
         ),
       ),
     );
@@ -66,6 +71,8 @@ void main() {
           body: SelfUpdateDialog(
             latest: buildRelease('1. 修复若干问题'),
             force: true,
+            packageName: 'com.appstore.appstore_client',
+            installedVersionCode: 27,
           ),
         ),
       ),

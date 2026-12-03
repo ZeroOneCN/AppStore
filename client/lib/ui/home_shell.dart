@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
-import '../data/update_repository.dart';
 import '../services/installed_apps_service.dart';
 import '../services/update_scanner.dart';
 import 'pages/category_page.dart';
-import 'pages/download_install_page.dart';
 import 'pages/home_page.dart';
 import 'pages/mine_page.dart';
 import 'pages/rank_page.dart';
@@ -108,7 +106,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
-  /// 展示商店自身更新弹窗，确认后进入下载安装流程。
+  /// 展示商店自身更新弹窗；确认后由弹窗内部完成下载与进度展示。
   Future<void> _showSelfUpdateDialog(
     UpdateCheck check,
     int ownCode,
@@ -116,33 +114,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   ) async {
     final latest = check.latest;
     if (latest == null) return;
-    final force = check.forceUpdate;
 
     final confirmed = await showDialog<bool>(
       context: context,
-      barrierDismissible: !force,
-      builder: (_) => SelfUpdateDialog(latest: latest, force: force),
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    await Navigator.of(context).push(
-      MaterialPageRoute<bool>(
-        builder: (_) => DownloadInstallPage(
-          appName: '应用仓库',
-          packageName: packageName,
-          fileKey: '$packageName-${latest.versionCode}',
-          loadRelease: () async {
-            // 重新检查以获取最新的签名下载地址
-            final fresh = await UpdateRepository.instance.check(
-              packageName,
-              ownCode,
-            );
-            return fresh.latest ?? latest;
-          },
-        ),
+      barrierDismissible: !check.forceUpdate,
+      builder: (_) => SelfUpdateDialog(
+        latest: latest,
+        force: check.forceUpdate,
+        packageName: packageName,
+        installedVersionCode: ownCode,
       ),
     );
+    // 弹窗关闭即视为已处理：任务在后台继续，安装程序拉起后按钮自动刷新
+    if (confirmed != true || !mounted) return;
+    await InstalledAppsService.instance.refreshLast();
   }
 
   /// 切换底部标签：0 推荐、1 排行、2 分类、3 更新、4 我的。

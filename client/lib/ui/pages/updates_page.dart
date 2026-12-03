@@ -6,14 +6,14 @@ import '../../core/design.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
 import '../../services/batch_update_service.dart';
-import '../../services/installed_apps_service.dart';
+import '../../services/install_task_service.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/inline_install.dart';
 import '../widgets/page_title.dart';
 import '../widgets/state_views.dart';
 import 'app_detail_page.dart';
 import 'batch_update_page.dart';
-import 'download_install_page.dart';
 
 /// 更新页：大标题 + 「全部更新」轻蓝胶囊 + 更新行卡片。
 ///
@@ -94,34 +94,31 @@ class _UpdatesPageState extends State<UpdatesPage>
     }
   }
 
-  /// 更新单个应用：进入下载安装页并在返回后刷新列表。
+  /// 更新单个应用：在按钮上直接显示进度，不再跳转下载页。
+  ///
+  /// 下载与安装由 [InstallTaskService] 后台推进，安装器拉起后这里稍后重扫列表。
   Future<void> _updateOne(UpdateItem item) async {
-    final latest = item.latest;
-    await Navigator.of(context).push(
-      MaterialPageRoute<bool>(
-        builder: (_) => DownloadInstallPage(
-          appName: item.appName,
-          packageName: item.packageName,
-          iconUrl: item.iconUrl,
-          slug: item.slug,
-          fileKey:
-              '${item.packageName}-${latest?.versionCode ?? item.installedVersionCode}',
-          loadRelease: () async {
-            // 重新检查以获取最新的签名下载地址
-            final check = await UpdateRepository.instance.check(
-              item.packageName,
-              item.installedVersionCode,
-            );
-            final release = check.latest;
-            if (release == null) throw const ApiException('该应用暂无可用更新');
-            return release;
-          },
-        ),
-      ),
+    final key = item.packageName;
+    await InstallTaskService.instance.start(
+      key: key,
+      name: item.appName,
+      packageName: item.packageName,
+      iconUrl: item.iconUrl,
+      slug: item.slug,
+      fileKey: '${item.packageName}-${item.latest?.versionCode ?? item.installedVersionCode}',
+      loadRelease: () async {
+        // 重新检查以获取最新的签名下载地址
+        final check = await UpdateRepository.instance.check(
+          item.packageName,
+          item.installedVersionCode,
+        );
+        final release = check.latest;
+        if (release == null) throw const ApiException('该应用暂无可用更新');
+        return release;
+      },
     );
-    // 安装器拉起后安装尚未完成，稍后再检测；回到前台时也会自动重新检测
-    await InstalledAppsService.instance.markInstalled(item.packageName);
-    Future<void>.delayed(const Duration(seconds: 2), () {
+    // 安装器拉起后安装尚未完成，稍后再检测；回到前台时也会重新检测
+    Future<void>.delayed(const Duration(seconds: 3), () {
       if (mounted) _load();
     });
   }
@@ -417,36 +414,57 @@ class _UpdateCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                SizedBox(
-                  height: 27,
-                  child: FilledButton(
-                    onPressed: onUpdate,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: solid
-                          ? fill
-                          : scheme.primary.withValues(alpha: tint),
-                      foregroundColor: solid
-                          ? AppColors.onActionFill
-                          : scheme.primary,
-                      disabledBackgroundColor: solid
-                          ? fill
-                          : scheme.primary.withValues(alpha: tint),
-                      disabledForegroundColor: solid
-                          ? AppColors.onActionFill
-                          : scheme.primary,
-                      padding: const EdgeInsets.symmetric(horizontal: 13),
-                      minimumSize: const Size(0, 27),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      elevation: 0,
-                      shape: const StadiumBorder(),
-                      textStyle: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                      ),
-                    ),
-                    child: Text(item.forceUpdate ? '立即' : '更新'),
+                // 下载/安装进度直接落在这一颗胶囊上，不再跳转下载页
+                ValueListenableBuilder<InstallTask?>(
+                  valueListenable: InstallTaskService.instance.watch(
+                    item.packageName,
                   ),
+                  builder: (context, task, _) {
+                    final busy = task?.busy ?? false;
+                    final active =
+                        busy || task?.phase == InstallPhase.needPermission;
+                    final foreground = solid
+                        ? AppColors.onActionFill
+                        : scheme.primary;
+                    return SizedBox(
+                      height: 27,
+                      child: FilledButton(
+                        onPressed: busy
+                            ? null
+                            : installTapAction(task, item.packageName, () {
+                                    onUpdate?.call();
+                                  }) ??
+                                  () {},
+                        style: FilledButton.styleFrom(
+                          backgroundColor: solid
+                              ? fill
+                              : scheme.primary.withValues(alpha: tint),
+                          foregroundColor: foreground,
+                          disabledBackgroundColor: solid
+                              ? fill
+                              : scheme.primary.withValues(alpha: tint),
+                          disabledForegroundColor: foreground,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: active ? 9 : 13,
+                          ),
+                          minimumSize: Size(active ? 66 : 0, 27),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          elevation: 0,
+                          shape: const StadiumBorder(),
+                          textStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                        child: InstallPillContent(
+                          task: task,
+                          idleLabel: item.forceUpdate ? '立即' : '更新',
+                          color: foreground,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

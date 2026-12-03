@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_config.dart';
+import 'core/app_messenger.dart';
 import 'core/theme.dart';
 import 'services/analytics_service.dart';
 import 'ui/home_shell.dart';
@@ -38,6 +39,8 @@ class AppStoreApp extends StatelessWidget {
     return MaterialApp(
       title: '应用仓库',
       debugShowCheckedModeBanner: false,
+      // 全局提示入口：下载安装流程在后台推进，没有页面上下文
+      scaffoldMessengerKey: appMessengerKey,
       theme: buildStoreTheme(Brightness.light),
       darkTheme: buildStoreTheme(Brightness.dark),
       themeMode: ThemeMode.system,

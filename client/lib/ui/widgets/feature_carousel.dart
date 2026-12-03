@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/models.dart';
+import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
+import 'inline_install.dart';
 
 /// 焦点 Banner：纸面卡片 + 发丝线描边，整卡可点，右下角一个实心蓝胶囊。
 ///
@@ -28,7 +30,6 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
   final PageController _controller = PageController();
   Timer? _timer;
   int _index = 0;
-  String? _installing;
 
   @override
   void initState() {
@@ -69,9 +70,10 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
     });
   }
 
-  /// 卡片按钮：已安装应用直接打开，未安装进入下载页，网页作品打开链接。
+  /// 卡片按钮：已安装应用直接打开，未安装开始下载，网页作品打开链接。
+  ///
+  /// 下载进度由任务中心推到按钮上，这里不再等待安装结束。
   Future<void> _handleAction(AppSummary app) async {
-    if (_installing != null) return;
     final packageName = app.packageName;
 
     if (packageName != null &&
@@ -82,13 +84,7 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
       return;
     }
 
-    setState(() => _installing = app.slug);
-    try {
-      await installApp(context, app);
-      await InstalledAppsService.instance.markInstalled(app.packageName);
-    } finally {
-      if (mounted) setState(() => _installing = null);
-    }
+    await installApp(context, app);
   }
 
   @override
@@ -116,7 +112,6 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
                 ),
                 child: _FeatureBanner(
                   app: app,
-                  busy: _installing == app.slug,
                   onAction: () => _handleAction(app),
                   onTap: () => openAppDetail(context, app),
                 ),
@@ -162,13 +157,11 @@ class _FeatureCarouselState extends State<FeatureCarousel> {
 class _FeatureBanner extends StatelessWidget {
   const _FeatureBanner({
     required this.app,
-    required this.busy,
     required this.onAction,
     required this.onTap,
   });
 
   final AppSummary app;
-  final bool busy;
   final VoidCallback onAction;
   final VoidCallback onTap;
 
@@ -278,10 +271,25 @@ class _FeatureBanner extends StatelessWidget {
                                     packageName != null &&
                                     packageName.isNotEmpty &&
                                     installedPackages.contains(packageName);
-                                return _GetPill(
-                                  label: (installed || app.isWeb) ? '打开' : '获取',
-                                  busy: busy,
-                                  onPressed: onAction,
+                                final taskKey = appTaskKey(app);
+                                return ValueListenableBuilder<InstallTask?>(
+                                  valueListenable: InstallTaskService.instance
+                                      .watch(taskKey),
+                                  builder: (context, task, _) {
+                                    return _GetPill(
+                                      label: (installed || app.isWeb)
+                                          ? '打开'
+                                          : '获取',
+                                      task: task,
+                                      onPressed:
+                                          installTapAction(
+                                            task,
+                                            taskKey,
+                                            onAction,
+                                          ) ??
+                                          () {},
+                                    );
+                                  },
                                 );
                               },
                             ),
@@ -309,22 +317,29 @@ class _FeatureBanner extends StatelessWidget {
   }
 }
 
-/// Banner 右下角的实心蓝胶囊：高 30、左右 15 内边距。
+/// Banner 右下角的实心蓝胶囊：高 30，下载中直接显示进度环与百分比。
 class _GetPill extends StatelessWidget {
   const _GetPill({
     required this.label,
-    required this.busy,
+    required this.task,
     required this.onPressed,
   });
 
+  /// 空闲时的文案。
   final String label;
-  final bool busy;
+
+  /// 当前安装任务，为空表示空闲。
+  final InstallTask? task;
+
+  /// 点击回调。
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fill = AppColors.actionFill(theme.brightness);
+    final busy = task?.busy ?? false;
+    final active = busy || task?.phase == InstallPhase.needPermission;
 
     return SizedBox(
       height: 30,
@@ -335,8 +350,8 @@ class _GetPill extends StatelessWidget {
           foregroundColor: AppColors.onActionFill,
           disabledBackgroundColor: fill,
           disabledForegroundColor: AppColors.onActionFill,
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          minimumSize: const Size(0, 30),
+          padding: EdgeInsets.symmetric(horizontal: active ? 10 : 15),
+          minimumSize: Size(active ? 72 : 0, 30),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           elevation: 0,
           shape: const StadiumBorder(),
@@ -346,16 +361,13 @@ class _GetPill extends StatelessWidget {
             letterSpacing: -0.1,
           ),
         ),
-        child: busy
-            ? SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.onActionFill,
-                ),
-              )
-            : Text(label),
+        child: InstallPillContent(
+          task: task,
+          idleLabel: label,
+          color: AppColors.onActionFill,
+          fontSize: 12.5,
+          ringSize: 12,
+        ),
       ),
     );
   }

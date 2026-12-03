@@ -9,13 +9,15 @@ import '../../core/formatters.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../services/install_service.dart';
+import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/bottom_fade.dart';
 import '../widgets/glass_nav_bar.dart';
+import '../widgets/inline_install.dart';
 import '../widgets/section_head.dart';
+import '../store_actions.dart';
 import '../widgets/state_views.dart';
-import 'download_install_page.dart';
 
 /// 应用详情页：截图、介绍、版本信息与下载安装入口。
 class AppDetailPage extends StatefulWidget {
@@ -90,35 +92,28 @@ class _AppDetailPageState extends State<AppDetailPage> {
   }
 
   /// 下载当前版本并调起安装。
+  /// 开始下载：进度直接显示在底部主按钮上，不再跳转下载页。
   Future<void> _downloadAndInstall() async {
     final detail = _detail;
     final release = detail?.currentRelease;
     if (detail == null || release == null) return;
 
-    await Navigator.of(context).push(
-      MaterialPageRoute<bool>(
-        builder: (_) => DownloadInstallPage(
-          appName: detail.app.name,
-          packageName: detail.app.packageName,
-          iconUrl: detail.app.iconUrl,
-          slug: detail.app.slug,
-          fileKey: '${detail.app.slug}-${release.versionCode}',
-          loadRelease: () async {
-            // 每次开始下载前重新取票据，避免使用过期签名地址
-            final ticket = await AppRepository.instance.downloadTicket(
-              release.id,
-            );
-            return release.copyWith(downloadUrl: ticket);
-          },
-        ),
+    await InstallTaskService.instance.start(
+      key: releaseTaskKey(
+        packageName: detail.packageName ?? detail.app.packageName,
+        slug: detail.app.slug,
       ),
+      name: detail.app.name,
+      slug: detail.app.slug,
+      packageName: detail.packageName ?? detail.app.packageName,
+      iconUrl: detail.app.iconUrl,
+      fileKey: '${detail.app.slug}-${release.versionCode}',
+      loadRelease: () async {
+        // 每次开始下载前重新取票据，避免使用过期签名地址
+        final ticket = await AppRepository.instance.downloadTicket(release.id);
+        return release.copyWith(downloadUrl: ticket);
+      },
     );
-    // 安装页返回后重新确认安装状态，按钮立即切换为「打开」
-    try {
-      await InstalledAppsService.instance.markInstalled(detail.app.packageName);
-    } catch (_) {
-      // 忽略检测失败，下次进入详情页会重新判定
-    }
   }
 
   /// 打开本机已安装的应用，缺少启动入口时给出提示。
@@ -598,6 +593,11 @@ class _AppDetailPageState extends State<AppDetailPage> {
       return const _PrimaryActionButton(label: '暂无安装包', onPressed: null);
     }
 
+    final taskKey = releaseTaskKey(
+      packageName: detail.packageName ?? detail.app.packageName,
+      slug: detail.app.slug,
+    );
+
     return ValueListenableBuilder<Map<String, int>>(
       valueListenable: InstalledAppsService.instance.versions,
       builder: (context, versions, _) {
@@ -605,11 +605,20 @@ class _AppDetailPageState extends State<AppDetailPage> {
         final installedCode = versions[packageName];
         final isInstalled = installedCode != null;
         final hasUpdate = isInstalled && installedCode < release.versionCode;
-        return _PrimaryActionButton(
-          label: hasUpdate ? '更新' : (isInstalled ? '打开' : '安装'),
-          onPressed: isInstalled && !hasUpdate
-              ? () => _openInstalledApp(packageName)
-              : _downloadAndInstall,
+        final idleLabel = hasUpdate ? '更新' : (isInstalled ? '打开' : '安装');
+        final idleAction = isInstalled && !hasUpdate
+            ? () => _openInstalledApp(packageName)
+            : _downloadAndInstall;
+
+        return ValueListenableBuilder<InstallTask?>(
+          valueListenable: InstallTaskService.instance.watch(taskKey),
+          builder: (context, task, _) {
+            return _PrimaryActionButton(
+              label: installTaskDetailLabel(task, idleLabel),
+              task: task,
+              onPressed: installTapAction(task, taskKey, idleAction) ?? () {},
+            );
+          },
         );
       },
     );
@@ -633,7 +642,11 @@ class _AppDetailPageState extends State<AppDetailPage> {
 
 /// 详情页主操作：46 高实心胶囊，全屏唯一一处实心蓝。
 class _PrimaryActionButton extends StatelessWidget {
-  const _PrimaryActionButton({required this.label, required this.onPressed});
+  const _PrimaryActionButton({
+    required this.label,
+    required this.onPressed,
+    this.task,
+  });
 
   /// 按钮文案。
   final String label;
@@ -641,24 +654,83 @@ class _PrimaryActionButton extends StatelessWidget {
   /// 点击回调，为空时按钮置灰不可点。
   final VoidCallback? onPressed;
 
+  /// 当前安装任务，非空时在文案前加一个进度环并铺一条底部进度线。
+  final InstallTask? task;
+
   @override
   Widget build(BuildContext context) {
+    final busy = task?.busy ?? false;
+
     return SizedBox(
       height: 46,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: FilledButton(
+              onPressed: busy ? null : onPressed,
+              style: FilledButton.styleFrom(
+                padding: EdgeInsets.zero,
+                disabledBackgroundColor: AppColors.actionFill(
+                  Theme.of(context).brightness,
+                ),
+                disabledForegroundColor: AppColors.onActionFill,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.1,
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (busy) ...[
+                    SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(
+                        value: task?.progress,
+                        strokeWidth: 2,
+                        color: AppColors.onActionFill,
+                        backgroundColor: AppColors.onActionFill.withValues(
+                          alpha: 0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
-          ),
-        ),
-        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          // 下载阶段在胶囊底部补一条细进度线，百分比之外再给一个整体感知
+          if (busy && task?.phase == InstallPhase.downloading)
+            Positioned(
+              left: 22,
+              right: 22,
+              bottom: 6,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(1),
+                child: LinearProgressIndicator(
+                  value: task?.progress,
+                  minHeight: 2,
+                  color: AppColors.onActionFill.withValues(alpha: 0.9),
+                  backgroundColor: AppColors.onActionFill.withValues(
+                    alpha: 0.22,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
