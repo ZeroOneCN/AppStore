@@ -680,10 +680,14 @@ class InstallTaskService with WidgetsBindingObserver {
     }
     showAppMessage('已打开系统安装程序，完成后按钮会变为「打开」');
     _timers.remove(key)?.cancel();
-    _timers[key] = Timer(const Duration(seconds: 8), () {
-      final task = taskOf(key);
-      if (task?.phase == InstallPhase.done) _emit(key, null);
-    });
+    // 队列运行时保留「已下载」状态：队列还要等安装结果，此时按钮回到「更新」
+    // 会让人以为卡住了，也可能被再点一次而重复下载
+    if (!queueRunning) {
+      _timers[key] = Timer(const Duration(seconds: 8), () {
+        final task = taskOf(key);
+        if (task?.phase == InstallPhase.done) _emit(key, null);
+      });
+    }
   }
 
   /// 任务失败：保留在界面上供用户点「重试」。

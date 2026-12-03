@@ -138,24 +138,7 @@ class _UpdatesPageState extends State<UpdatesPage>
   Future<void> _updateAll() async {
     if (_items.isEmpty) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        content: Text('将依次下载并安装 ${_items.length} 个更新，完成一个再开始下一个'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('开始'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
+    // 点一下就开始排队下载，不再二次确认；要中断随时点顶部按钮停止
     final entries = <InstallQueueEntry>[];
     for (final item in _items) {
       final release = item.latest;
