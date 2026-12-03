@@ -678,17 +678,25 @@ class _Ring extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Stack 会给非定位子组件施加父级约束（56×46），光环必须先放宽再画，
+    // 否则大直径会被压缩成椭圆甚至矩形。
     return IgnorePointer(
-      child: Container(
-        width: diameter,
-        height: diameter,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-            stops: const [0, 0.72],
+      child: OverflowBox(
+        maxWidth: diameter,
+        maxHeight: diameter,
+        minWidth: diameter,
+        minHeight: diameter,
+        child: Container(
+          width: diameter,
+          height: diameter,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [color, color.withValues(alpha: 0)],
+              stops: const [0, 0.72],
+            ),
+            border: Border.all(color: edge, width: 1.4),
           ),
-          border: Border.all(color: edge, width: 1.4),
         ),
       ),
     );

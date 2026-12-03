@@ -163,6 +163,7 @@
 | B110 | 玻璃与动效增强：① `GlassSurface` 重做——纵向三层高光渐变（浅色 50% → 4% → 24%）、顶部 1.2px 白棱线、内描边，模糊提到 34/24 sigma，玻璃填充由 66%/82% 降到 52%/64%，常态即可透出下层内容，深色同步降到 50%/64%；② 导航图标点击或切页时播放 620ms 绽放：双层品牌蓝光环从 0.32 倍扩散到 1.27 倍并淡出，图标同步放大 20% 回落，`didUpdateWidget` 保证滑动切页也有同样反馈；③ 设计稿 `design/glass-nav-proposal-v2.html` 的 `.dock` 同步为强玻璃、浅蓝选中底与 `bloom` 循环演示，去掉选中项展开文字；版本升至 1.4.9(34) | 已完成 |
 | B111 | 液态玻璃与分页重做（对齐 Kyant0/AndroidLiquidGlass 三层结构）：① `GlassSurface` 增加两道镜面高光 radial（左上白光 + 右下冷蓝回光）、贴边白雾做厚度、`_LensEdgePainter` 用 `SweepGradient` 沿圆角画 1.2px 透镜描边；② 绽放改为「径向柔光 + 1.4px 描边环」双层，外环 96→130、内环 64→102 错峰扩散；③ 新增 `StoreTabBar`（`TabBar` 换肤，关闭涟漪与焦点框），排行页与分类页改 `TabController + TabBarView`，指示器与内容共用同一动画值，页面 `AutomaticKeepAliveClientMixin` 保留滚动位置；④ 设计稿 `design/liquid-glass-v3.html` 提供可交互三实景；版本升至 1.5.0(35) | 已完成 |
 | B112 | 真实折射 shader：新增 `client/shaders/liquid_glass.frag`（SDF 圆角距离场 + 边缘向内位移采样 + 红蓝通道轻微色散），由 `ImageFilter.shader` 作为 `BackdropFilter` 的外层滤镜，内部先做 34/24 模糊；`LiquidGlassShader` 负责预加载、uniform 注入与失败回退（加载或创建设备不支持时自动退回纯模糊，不崩不卡）；玻璃填充再降到 45%/56%，折射强度 20px、影响带 30px；版本升至 1.5.1(36) | 已完成 |
+| B113 | 打磨两处：① 绽放环被 `Stack` 的父约束压成椭圆/矩形——`_Ring` 改用 `OverflowBox` 放宽到目标直径再绘制，点击瞬间始终是正圆；② 更新页版本行由 `已装版本号 → 新版名` 改为 `v版本名（版本号）`，同时显示 versionName 与 versionCode，强制更新后缀保留；版本升至 1.5.2(37) | 已完成 |
 
 ## 四、约定
 

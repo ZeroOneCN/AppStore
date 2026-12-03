@@ -332,7 +332,7 @@ class _UpdateCard extends StatelessWidget {
 
     final version = latest == null
         ? '已是最新'
-        : '${item.installedVersionCode} → ${latest.versionName}'
+        : 'v${latest.versionName}（${latest.versionCode}）'
               '${item.forceUpdate ? ' · 强制更新' : ''}';
 
     return DecoratedBox(
