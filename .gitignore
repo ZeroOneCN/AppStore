@@ -63,3 +63,15 @@ client/android/key.properties
 # 真机调试截图（本地诊断用，不入库）
 .screenshots/
 .workbuddy/
+
+# 设计稿迭代中间产物：本地保留，不入库
+/design/glass-nav-proposal-v*.html
+/design/liquid-glass-v3.html
+/design/shots/*
+!/design/shots/v4-full.png
+!/design/shots/v4-hero.png
+!/design/shots/site-home-1.png
+!/design/shots/site-apps.png
+!/design/shots/site-detail-top.png
+!/design/shots/site-console.png
+/prototype/
