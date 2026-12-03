@@ -41,6 +41,72 @@ class DownloadService {
     return file.length();
   }
 
+  /// 统计下载目录内安装包总字节数。
+  Future<int> cacheSize({Directory? dir}) async {
+    final target = dir ?? await ensureDownloadsDir();
+    var total = 0;
+    await for (final entity in target.list(followLinks: false)) {
+      if (entity is! File || !entity.path.endsWith('.apk')) continue;
+      total += await entity.length();
+    }
+    return total;
+  }
+
+  /// 清理安装包缓存。
+  ///
+  /// 安装包只在两种场景有用：断点续传的半成品，以及增量更新要用旧版本包做差分。
+  /// 装完就留着会被无限累积（实测 225MB），所以按下面的规则收口：
+  /// - [keepKey] 命中的包刚装完，留下来给下次增量用，不删；
+  /// - 其余包按修改时间从旧到新删，直到总占用不超过 [maxBytes] 且数量不超过 [keep]；
+  /// - 删除失败不抛错，返回实际释放的字节数。
+  Future<int> pruneCache({
+    String? keepKey,
+    int keep = 1,
+    int maxBytes = 200 * 1024 * 1024,
+    Directory? dir,
+  }) async {
+    final target = dir ?? await ensureDownloadsDir();
+    if (!await target.exists()) return 0;
+
+    final keepName = keepKey == null ? null : '${sanitizeKey(keepKey)}.apk';
+    final files = <File>[];
+    await for (final entity in target.list(followLinks: false)) {
+      if (entity is! File || !entity.path.endsWith('.apk')) continue;
+      final name = entity.path.split(Platform.pathSeparator).last;
+      if (keepName != null && name == keepName) continue;
+      files.add(entity);
+    }
+    if (files.isEmpty) return 0;
+
+    // 新的在前：从最新往里数，装得下的留下，超出的从最旧开始删
+    final stamps = <File, DateTime>{};
+    for (final file in files) {
+      stamps[file] = (await file.stat()).modified;
+    }
+    files.sort((a, b) => stamps[b]!.compareTo(stamps[a]!));
+
+    var kept = 0;
+    var keptBytes = 0;
+    var freed = 0;
+    for (final file in files) {
+      final size = await file.length();
+      final fitsCount = kept < keep;
+      final fitsBytes = keptBytes + size <= maxBytes;
+      if (fitsCount && fitsBytes) {
+        kept++;
+        keptBytes += size;
+        continue;
+      }
+      try {
+        await file.delete();
+        freed += size;
+      } catch (_) {
+        // 删除失败（被占用等）跳过，下次再清
+      }
+    }
+    return freed;
+  }
+
   /// 下载安装包到应用私有目录。
   ///
   /// - 已存在部分文件时使用 `Range` 续传，服务端不支持时自动从头下载；

@@ -363,6 +363,12 @@ class InstallTaskService with WidgetsBindingObserver {
 
       if (token.isCancelled) return;
       await _install(key, file.path, release);
+      // 装完顺手收一遍缓存：只留刚下好的这个包，其余旧包删掉
+      if (!token.isCancelled) {
+        unawaited(
+          DownloadService.instance.pruneCache(keepKey: localKey),
+        );
+      }
     } on ApiException catch (error) {
       if (token.isCancelled) return;
       _fail(key, error.message);

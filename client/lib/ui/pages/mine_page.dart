@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/app_config.dart';
 import '../../core/design.dart';
+import '../../core/formatters.dart';
 import '../../data/app_repository.dart';
+import '../../services/download_service.dart';
 import '../../services/install_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../../services/update_scanner.dart';
@@ -30,14 +34,19 @@ class _MinePageState extends State<MinePage> {
   PackageInfo? _packageInfo;
   int? _storeCount;
 
+  /// 安装包缓存占用字节数，未读取完成时为空。
+  int? _cacheBytes;
+
   @override
   void initState() {
     super.initState();
     _loadMeta();
   }
 
-  /// 读取应用版本、安装权限与仓库应用总数。
+  /// 读取应用版本、安装权限、缓存占用与仓库应用总数。
   Future<void> _loadMeta() async {
+    unawaited(_loadCacheSize());
+
     try {
       final info = await PackageInfo.fromPlatform();
       final allowed = await InstallService.instance.canInstallPackages();
@@ -57,6 +66,54 @@ class _MinePageState extends State<MinePage> {
     } catch (_) {
       // 服务端不可达时不展示上架数量
     }
+  }
+
+  /// 读取安装包缓存占用。
+  Future<void> _loadCacheSize() async {
+    try {
+      final bytes = await DownloadService.instance.cacheSize();
+      if (!mounted) return;
+      setState(() => _cacheBytes = bytes);
+    } catch (_) {
+      // 读取失败时保留占位
+    }
+  }
+
+  /// 清理安装包缓存：保留最近一个安装包供增量更新使用。
+  Future<void> _clearCache() async {
+    final bytes = _cacheBytes ?? 0;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('清理安装包缓存'),
+        content: Text(
+          bytes <= 0
+              ? '当前没有可清理的安装包。'
+              : '将删除历史安装包，释放约 ${formatBytes(bytes)}；'
+                    '最近一次安装包会保留，供下次增量更新使用。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: bytes <= 0
+                ? null
+                : () => Navigator.of(dialogContext).pop(true),
+            child: const Text('清理'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final freed = await DownloadService.instance.pruneCache(keep: 0);
+    await _loadCacheSize();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('已释放 ${formatBytes(freed)}')),
+    );
   }
 
   /// 跳转系统「安装未知应用」授权页，返回后刷新权限状态。
@@ -165,6 +222,13 @@ class _MinePageState extends State<MinePage> {
                   label: '应用更新',
                   value: '${UpdateScanner.updateCount.value} 个可更新',
                   onTap: widget.onOpenUpdates,
+                ),
+                (
+                  label: '安装包缓存',
+                  value: _cacheBytes == null
+                      ? '—'
+                      : formatBytes(_cacheBytes!),
+                  onTap: _clearCache,
                 ),
                 (
                   label: '关于应用仓库',
