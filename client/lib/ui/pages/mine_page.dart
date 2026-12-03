@@ -9,7 +9,6 @@ import '../../core/formatters.dart';
 import '../../data/app_repository.dart';
 import '../../services/download_service.dart';
 import '../../services/install_service.dart';
-import '../../services/installed_apk_extractor.dart';
 import '../../services/installed_apps_service.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/brand_mark.dart';
@@ -37,12 +36,6 @@ class _MinePageState extends State<MinePage> {
 
   /// 安装包缓存占用字节数，未读取完成时为空。
   int? _cacheBytes;
-
-  /// 是否正在从本机提取安装包。
-  bool _extracting = false;
-
-  /// 最近一次提取成功的安装包数量。
-  int? _extractedCount;
 
   @override
   void initState() {
@@ -120,88 +113,6 @@ class _MinePageState extends State<MinePage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('已释放 ${formatBytes(freed)}')));
-  }
-
-  /// 从本机已安装应用提取安装包，补齐被清理掉的增量更新基线。
-  ///
-  /// 仅处理当前有更新的应用：把它们已安装版本的 base.apk 复制到下载目录，
-  /// 文件名与增量服务查找旧包的规则一致，后续更新即可直接差分。
-  /// 安装包只留在本机，不会上传；拆分安装包或系统拒绝读取时计入失败。
-  Future<void> _extractBaselines() async {
-    if (_extracting) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('提取本机安装包'),
-        content: const Text(
-          '把本机已安装且有更新的应用安装包提取到缓存，作为增量更新基线。'
-          '安装包只保存在本机，不会上传。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('开始提取'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    setState(() => _extracting = true);
-    var extracted = 0;
-    var failed = 0;
-    var bytes = 0;
-    try {
-      final result = await UpdateScanner.instance.scan(force: true);
-      final dir = await DownloadService.instance.ensureDownloadsDir();
-      for (final item in result.items) {
-        final file = await InstalledApkExtractor.instance.extract(
-          packageName: item.packageName,
-          versionCode: item.installedVersionCode,
-          targetDir: dir,
-        );
-        if (file == null) {
-          failed++;
-          continue;
-        }
-        extracted++;
-        bytes += await file.length();
-      }
-      await _loadCacheSize();
-      if (!mounted) return;
-      setState(() => _extractedCount = extracted);
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('提取完成'),
-          content: Text(
-            [
-              if (extracted > 0)
-                '已提取 $extracted 个安装包，共 ${formatBytes(bytes)}。'
-                    '之后更新这些应用会优先走增量补丁。',
-              if (failed > 0) '$failed 个应用无法读取安装包（系统限制或拆分安装）。',
-              if (extracted == 0 && failed == 0) '当前没有可更新的应用，无需提取。',
-            ].join('\n'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('知道了'),
-            ),
-          ],
-        ),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('提取失败：$error')));
-    } finally {
-      if (mounted) setState(() => _extracting = false);
-    }
   }
 
   /// 跳转系统「安装未知应用」授权页，返回后刷新权限状态。
@@ -314,15 +225,6 @@ class _MinePageState extends State<MinePage> {
                   label: '安装包缓存',
                   value: _cacheBytes == null ? '—' : formatBytes(_cacheBytes!),
                   onTap: _clearCache,
-                ),
-                (
-                  label: '提取本机安装包',
-                  value: _extracting
-                      ? '提取中…'
-                      : (_extractedCount == null
-                            ? '补齐增量基线'
-                            : '已提取 $_extractedCount 个'),
-                  onTap: _extractBaselines,
                 ),
                 (
                   label: '关于应用仓库',
