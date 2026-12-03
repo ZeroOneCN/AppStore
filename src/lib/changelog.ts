@@ -23,6 +23,17 @@ export const CHANGELOG: ChangelogDay[] = [
     date: "2026-12-03",
     entries: [
       {
+        tag: "优化",
+        title: "部署改为隔离构建与原子发布，构建不再拖垮线上",
+        items: [
+          "appstore-update.sh 重构：源码复制到 /root/.appstore-builds/<时间戳>/ 后在独立 systemd scope 中构建，MemoryHigh / MemoryMax / MemorySwapMax 超限只终止构建，线上 Node、nginx 与 SQLite 不受影响",
+          ".next 改为软链接指向构建产物，发布即原子改链；构建失败或被杀不会留下半成品产物，线上继续跑旧版本",
+          "重启后轮询 /api/health，90 秒内未通过自动切回上一个可用产物并重启，避免半成品 .next 导致的崩溃循环与 502",
+          "自动写入 systemd drop-in：运行时 MemoryMax、OOMScoreAdjust=-800 与 Restart=always；swap 不足 1G 时自动创建 3G /swapfile",
+          "保留最近 3 个可用产物，新增 --rollback / --force / --no-pull 参数与部署互斥锁；旧的 .next 目录首次运行自动归档为回滚点",
+        ],
+      },
+      {
         tag: "客户端",
         title: "安装包只留一份，图标换图即生效",
         items: [

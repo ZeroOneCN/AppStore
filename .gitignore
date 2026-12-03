@@ -13,9 +13,13 @@
 # testing
 /coverage
 
-# next.js
-/.next/
+# next.js（新增发布架构：.next 是指向 .builds/<时间戳>/.next 的软链）
+/.next
+/.next.*
 /out/
+/.builds/
+/.deploy.lock
+/logs/
 
 # production
 /build

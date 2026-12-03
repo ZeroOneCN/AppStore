@@ -85,6 +85,58 @@ npm start
 3. Android 客户端「设置」页填写实际访问地址并点「测试连接」。
 4. 客户端允许明文 HTTP；如后续切换 HTTPS，把访问地址改为 `https://` 即可，无需改代码。
 
+### 5.1 生产发布架构（推荐）
+
+生产环境不要直接在线上目录执行 `npm run build`。使用 `appstore-update.sh`，流程为「隔离构建 → 原子切换 → 健康自检 → 自动回滚」：
+
+- **构建与线上目录物理隔离**：源码复制到 `/root/.appstore-builds/<时间戳>/`，在独立 systemd scope 中带 `MemoryHigh / MemoryMax / MemorySwapMax` 构建。构建超限只会终止构建自身，线上 Next 进程、nginx、SQLite 都不受影响。暂存目录放在仓库外，避免 Turbopack 把工作区根推断成整个仓库。
+- **原子切换**：`.next` 是指向 `.builds/<时间戳>/.next` 的软链接，发布等于改链，不搬运、不覆盖线上产物。
+- **运行时限**：脚本自动写入 `/etc/systemd/system/<服务名>.service.d/memory.conf`，设置 `MemoryMax`、`OOMScoreAdjust=-800`、`Restart=always`，避免整机 OOM 先杀 nginx / node。
+- **健康自检与回滚**：重启后轮询 `GET /api/health`，90 秒未通过则把软链切回上一个可用产物并重启，不再出现「半成品 `.next` + 崩溃循环」。
+- **保留与清理**：最近 3 个可用产物随时可回滚，构建日志保留 5 份。
+
+首次使用前确认：
+
+```bash
+free -m                 # 2.9G 机器建议 swap ≥ 2G
+systemctl cat appstore  # 服务单元需已存在，名称与脚本 SERVICE 一致
+```
+
+swap 不足 1G 且以 root 运行时，脚本会自动创建 3G `/swapfile` 并写入 `/etc/fstab`。
+
+最小 systemd 单元（脚本会自动补内存与重启策略，这里只列必要项）：
+
+```ini
+[Unit]
+Description=AppStore (Next.js)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/www/AppStore
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+```
+
+发布命令（脚本随仓库更新，在仓库根目录执行即可，无需单独拷贝到 /root）：
+
+```bash
+bash appstore-update.sh              # 拉代码 → 按需装依赖/迁移 → 隔离构建 → 原子发布
+bash appstore-update.sh --force      # 代码没变也强制重建
+bash appstore-update.sh --rollback   # 切回上一个可用产物
+bash appstore-update.sh --no-pull    # 跳过 git pull
+```
+
+可用环境变量覆盖：`APP_DIR`、`SERVICE`、`PORT`、`KEEP_BUILDS`、`BUILD_HEAP_MB`、`APPLY_SYSTEMD_HARDENING`。内存更紧张的机器可调低 `BUILD_HEAP_MB`（如 1024），构建慢一些但更稳。
+
+> 目录约定：`/root/.appstore-builds/`（构建产物与回滚点）、`.deploy.lock`、`logs/`、`data/`、`storage/` 均不纳入 Git；`.next` 为软链接。首次运行会把旧的 `.next` 目录归档为回滚点。
+
 ## 7. 首次发版流程
 
 1. 打开 `/login`（管理员与开发者共用入口），登录后按账号角色自动进入 `/admin/apps` 或 `/developer/apps`。
@@ -180,15 +232,27 @@ server {
 | 安装器未弹出 | 检查「安装未知应用」权限是否授予商店客户端 |
 | 时间显示偏差 | 服务端统一按 Asia/Shanghai 展示，数据库存 UTC |
 | 生产环境样式缺失 | 确认已执行 `npm run build` 后再 `npm start` |
+| 发布时构建进程被 Killed | 内存不足：确认 swap ≥ 2G，或调低 `BUILD_HEAP_MB`；构建在独立 scope 中执行，线上不会中断 |
+| 新版本上线后异常 | 执行 `bash appstore-update.sh --rollback` 切回上一个可用产物，再查 `logs/build-*.log` |
 
 ## 12. 升级
+
+生产环境统一使用发布脚本（在仓库根目录执行），不要直接在线上目录执行 `npm run build`：
+
+```bash
+bash appstore-update.sh
+```
+
+脚本内部顺序：`git pull` → 依赖（package 变更时）→ `prisma migrate deploy`（prisma 变更时）→ 隔离构建 → 产物校验 → 原子改链 → 写运行时限 → 重启 → `/api/health` 自检 → 失败自动回滚 → 清理旧产物。
+
+手工兜底（脚本不可用时）：
 
 ```bash
 git pull
 npm install
 npx prisma migrate deploy
 npm run build
-# 重启 npm start
+systemctl restart appstore
 ```
 
 升级前先按第 8 节备份 `data/` 与 `storage/`。

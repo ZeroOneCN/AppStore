@@ -181,6 +181,7 @@
 | B125 | APK 分片上传与断点续传：新增 `apk-upload.service`（会话目录 `storage/tmp/apk-uploads/{id}`，默认 5 MB 分片、1–16 MB 可调、最多 4096 片、24h 有效），分片按 SHA-256 命名落盘、`index.json` 凭证幂等写入，`complete` 顺序合并并校验整文件大小与摘要后复用 `stageApkFromFile` 解析；新增 `requireUploadActor`（管理员/开发者 Cookie 或开发者 Bearer）与四个路由 `POST /api/apk-upload`、`GET|DELETE /api/apk-upload/{id}`、`PUT /api/apk-upload/{id}/chunks/{index}`、`POST /api/apk-upload/{id}/complete`，proxy 放行并补限流；`apk-staging` 抽出 `stageApkFromFile`，`apk.service` 新增流式 `hashFile`；前端新增 `lib/chunked-upload.ts`（5 MB 切片、3 路并发、逐片 SHA-256、指数退避、localStorage 按文件信息续传），创建/发布向导替换整包 XHR；docs 新增「分片上传（断点续传）」章节、OpenAPI 增加 upload tag 与四个路径；旧 `/apk/stage` 与二进制发版接口保留兼容 | 已完成 |
 | B126 | 下载产物自动清理与图标实时更新：① 清理下沉到 `InstallTaskService._install`，覆盖「授权后恢复安装」这条此前完全不清理的路径，`keep: 0` 只留刚装完的一份增量基线；串行队列确认装好后再补清；`.patch` 作为一次性产物无条件删除并计入缓存占用；「我的」清理文案与实际行为对齐。② 图标 URL 内容版本化：`saveIcon` 写 `icons/{appId}-{sha256前12位}.png`，换图换 URL；`updateAppIcon` 切库后删旧文件，`removeAppFiles` 清全部变体；资源路由按 `iconPath` 归属并兼容旧路径鉴权，版本化图标 `max-age=31536000, immutable`；上传组件立刻换预览；Flutter `IconCache.invalidate` + `AppIcon` URL 变化重载，不再需要手动清缓存。版本升至 1.6.11(55) | 已完成 |
 | B127 | Web 全站 Liquid Glass 材质：① `globals.css` 新增玻璃变量与 `.glass` / `.glass-strong` / `.glass-thin` / `.glass-bar` 工具类（底色 56%/74%/38%、blur 22px + saturate 2.05、内圈高光、接触阴影与描边），并加浅色极光画布与玻璃面板；② 顶部导航改悬浮玻璃胶囊、导航条随滚动收窄；首页 Hero 换浅色极光 + 玻璃面板，页脚改清玻璃消除白底断层；应用广场固定四列、筛选控件玻璃化；控制台侧栏玻璃化；详情页分区标题补品牌竖条；③ `design/liquid-glass-v4.html` 与首页/应用广场/控制台/详情页关键预览归档到 `design/shots/` | 已完成 |
+| B128 | 发布架构重构：`appstore-update.sh` 改为「隔离构建 + 原子切换 + 健康自检 + 自动回滚」——源码复制到 `/root/.appstore-builds/<时间戳>/`，在独立 systemd scope 中限制内存构建，超限只终止构建，不再波及线上 node/nginx；`.next` 改为软链接，发布即原子改链，构建失败或半成品不再污染线上；自动写入 `MemoryMax` 与 `OOMScoreAdjust` 运行时限；重启后轮询 `/api/health`，失败自动回滚上一个可用产物；保留 3 个可用产物，新增 `--rollback` / `--force` / `--no-pull` 参数与部署互斥锁；swap 不足时自动创建 `/swapfile` | 已完成 |
 
 ## 四、约定
 
@@ -198,6 +199,8 @@ npm start
 ```
 
 > 修改 `prisma/schema.prisma` 后，构建前需重新生成 Prisma 客户端；`npm run build` 已内置该步骤，无需手动执行。开发环境可执行 `npx prisma generate && npm run dev`。
+
+> 生产发布请使用仓库根目录的 `appstore-update.sh`：隔离构建、原子切换、健康自检与自动回滚，构建期 OOM 不会波及线上服务。详见 [DEPLOY_AppStore.md](docs/AppStore/DEPLOY_AppStore.md) 第 5.1 节。
 
 ### 运行维护
 
