@@ -3,6 +3,7 @@ import {
   maskDeviceMac,
   normalizeDeviceMac,
   normalizeDeviceModel,
+  normalizeOsVersion,
   resolveDeviceKey,
 } from "../device-identity";
 
@@ -51,5 +52,19 @@ describe("normalizeDeviceModel", () => {
     expect(normalizeDeviceModel("  Xiaomi   M2012K11AC ")).toBe("Xiaomi M2012K11AC");
     expect(normalizeDeviceModel("")).toBe("未知设备");
     expect(normalizeDeviceModel(undefined)).toBe("未知设备");
+  });
+});
+
+describe("normalizeOsVersion", () => {
+  it("去掉 API 等级后缀，使同一系统版本合并", () => {
+    expect(normalizeOsVersion("Android 17 (API 37)")).toBe("Android 17");
+    expect(normalizeOsVersion("Android 17（API 37）")).toBe("Android 17");
+    expect(normalizeOsVersion("Android 17")).toBe("Android 17");
+  });
+
+  it("折叠空白并处理空值", () => {
+    expect(normalizeOsVersion("  Android   16 ")).toBe("Android 16");
+    expect(normalizeOsVersion("")).toBe("未知系统");
+    expect(normalizeOsVersion(undefined)).toBe("未知系统");
   });
 });

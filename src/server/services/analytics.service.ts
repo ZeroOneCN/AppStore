@@ -4,7 +4,7 @@ import { logger } from "../infra/logger";
 import { lookupIpLocations } from "./ip-location.service";
 import { listApkSectionKeys } from "./section.service";
 import { syncAchievementsForApp } from "./achievement.service";
-import { maskDeviceMac, normalizeDeviceMac, normalizeDeviceModel, resolveDeviceKey } from "./device-identity";
+import { maskDeviceMac, normalizeDeviceMac, normalizeDeviceModel, normalizeOsVersion, resolveDeviceKey } from "./device-identity";
 
 /** 统计事件类型 */
 type AnalyticsEventType = "page_view" | "download" | "install";
@@ -710,7 +710,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
         ? `mac:${normalizedMac.replace(/:/g, "")}`
         : event.visitorId || `${event.ipHash}:${event.deviceModel || "unknown"}`;
       const deviceName = normalizeDeviceModel(event.deviceModel);
-      const systemName = event.osVersion || "未知系统";
+      const systemName = normalizeOsVersion(event.osVersion);
 
       if (deviceKey) {
         deviceSet.add(deviceKey);

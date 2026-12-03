@@ -73,3 +73,18 @@ export function normalizeDeviceModel(value: unknown): string {
   const cleaned = value.replace(/\s+/g, " ").trim();
   return cleaned ? cleaned.slice(0, 120) : "未知设备";
 }
+
+/**
+ * 规范化系统版本：去掉 Android 的「(API 37)」后缀并折叠空白，
+ * 使「Android 17 (API 37)」与「Android 17」在统计中合并为同一项。
+ * @param value 客户端上报的系统版本
+ * @returns 可展示且可聚合的系统版本名
+ */
+export function normalizeOsVersion(value: unknown): string {
+  if (typeof value !== "string") return "未知系统";
+  const cleaned = value
+    .replace(/[（(]\s*API\s*\d+\s*[)）]\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned ? cleaned.slice(0, 80) : "未知系统";
+}
