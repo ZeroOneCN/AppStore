@@ -281,13 +281,11 @@ class _FeatureBanner extends StatelessWidget {
                                           ? '打开'
                                           : '获取',
                                       task: task,
-                                      onPressed:
-                                          installTapAction(
-                                            task,
-                                            taskKey,
-                                            onAction,
-                                          ) ??
-                                          () {},
+                                      onPressed: installTapAction(
+                                        task,
+                                        taskKey,
+                                        onAction,
+                                      ),
                                     );
                                   },
                                 );
@@ -331,15 +329,18 @@ class _GetPill extends StatelessWidget {
   /// 当前安装任务，为空表示空闲。
   final InstallTask? task;
 
-  /// 点击回调。
-  final VoidCallback onPressed;
+  /// 点击回调，为空表示当前阶段不接受点按。
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fill = AppColors.actionFill(theme.brightness);
-    final busy = task?.busy ?? false;
-    final active = busy || task?.phase == InstallPhase.needPermission;
+    final busy = (task?.busy ?? false) || (task?.pending ?? false);
+    final active =
+        busy ||
+        task?.phase == InstallPhase.needPermission ||
+        task?.phase == InstallPhase.failed;
 
     return SizedBox(
       height: 30,

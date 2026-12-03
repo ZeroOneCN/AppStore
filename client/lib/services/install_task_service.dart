@@ -18,6 +18,9 @@ import 'patch_service.dart';
 
 /// 安装任务阶段。
 enum InstallPhase {
+  /// 在队列里等待，尚未开始下载。
+  queued,
+
   /// 正在获取版本信息与下载票据。
   preparing,
 
@@ -89,6 +92,9 @@ class InstallTask {
       phase == InstallPhase.downloading ||
       phase == InstallPhase.installing;
 
+  /// 是否在队列里排队（按钮显示「排队中」且不可点）。
+  bool get pending => phase == InstallPhase.queued;
+
   /// 复制并覆盖指定字段。
   InstallTask copyWith({
     InstallPhase? phase,
@@ -133,6 +139,52 @@ class _Job {
   final Future<ReleaseInfo> Function() loadRelease;
 }
 
+/// 串行更新队列里的一步：一个待下载并安装的应用。
+class InstallQueueEntry {
+  /// 创建队列条目。
+  const InstallQueueEntry({
+    required this.key,
+    required this.name,
+    required this.loadRelease,
+    this.slug,
+    this.packageName,
+    this.iconUrl,
+    this.fileKey,
+    this.expectedVersionCode = 0,
+    this.isSelf = false,
+  });
+
+  /// 任务键，通常为包名。
+  final String key;
+
+  /// 应用名称。
+  final String name;
+
+  /// 应用访问标识。
+  final String? slug;
+
+  /// 包名，缺失时无法判断安装是否完成。
+  final String? packageName;
+
+  /// 图标地址，安装成功后写入本地记录。
+  final String? iconUrl;
+
+  /// 本地续传标识。
+  final String? fileKey;
+
+  /// 目标版本号：队列靠它判断「装的是不是新版本」，只看包是否存在会把旧版本当成装好。
+  final int expectedVersionCode;
+
+  /// 是否为商店自身：永远排在最后，避免自更新替换进程打断队列。
+  final bool isSelf;
+
+  /// 换取带签名的版本信息。
+  final Future<ReleaseInfo> Function() loadRelease;
+}
+
+/// 串行队列进度，用于「全部更新」按钮的计数文案。
+typedef InstallQueueState = ({int index, int total});
+
 /// 下载安装任务中心：把原来「跳转下载页」的流程搬到后台，由按钮直接展示进度。
 ///
 /// 每个应用一条任务，按任务键（包名 / slug）独立订阅，列表里只重建对应的按钮。
@@ -166,6 +218,19 @@ class InstallTaskService with WidgetsBindingObserver {
   /// 任务收尾定时器，避免「已安装」状态长期挂着。
   final Map<String, Timer> _timers = <String, Timer>{};
 
+  /// 串行队列进度；为空表示没有队列在跑。
+  final ValueNotifier<InstallQueueState?> queue =
+      ValueNotifier<InstallQueueState?>(null);
+
+  /// 队列是否被用户停止。
+  bool _queueStopped = false;
+
+  /// 最近一次拉起安装器的时间。
+  DateTime? _installerAt;
+
+  /// 最近一次回到前台的时间，用于判断安装是否被取消。
+  DateTime? _resumedAt;
+
   /// 订阅某个应用的任务状态；没有任务时值为 null。
   ValueListenable<InstallTask?> watch(String key) => _watchers.putIfAbsent(
     key,
@@ -182,6 +247,9 @@ class InstallTaskService with WidgetsBindingObserver {
   bool needsPermission(String key) =>
       taskOf(key)?.phase == InstallPhase.needPermission;
 
+  /// 是否有串行更新队列在跑。
+  bool get queueRunning => queue.value != null;
+
   /// 开始（或重试）一次安装。
   ///
   /// [loadRelease] 每次调用都应换取新的签名下载地址，续传与重试都依赖它。
@@ -196,32 +264,41 @@ class InstallTaskService with WidgetsBindingObserver {
     String? fileKey,
   }) async {
     if (isBusy(key)) return;
-    _timers.remove(key)?.cancel();
-
-    final job = _Job(
-      key: key,
-      name: name,
-      slug: slug,
-      packageName: packageName,
-      iconUrl: iconUrl,
-      fileKey: fileKey,
-      loadRelease: loadRelease,
+    await _run(
+      _Job(
+        key: key,
+        name: name,
+        slug: slug,
+        packageName: packageName,
+        iconUrl: iconUrl,
+        fileKey: fileKey,
+        loadRelease: loadRelease,
+      ),
     );
+  }
+
+  /// 真正执行一次下载安装。
+  ///
+  /// 队列里直接调用它，绕开 `isBusy` 早退：上一项残留的任务状态不该让队列停住。
+  Future<void> _run(_Job job) async {
+    final key = job.key;
+    _timers.remove(key)?.cancel();
     _jobs[key] = job;
 
     final token = CancelToken();
     _tokens[key] = token;
     _emit(
       key,
-      InstallTask(key: key, name: name, phase: InstallPhase.preparing),
+      InstallTask(key: key, name: job.name, phase: InstallPhase.preparing),
     );
 
     try {
-      final release = await loadRelease();
+      final release = await job.loadRelease();
       if (release.downloadUrl.isEmpty) {
         throw const ApiException('该版本暂无下载地址');
       }
-      final localKey = fileKey ?? '${slug ?? key}-${release.versionCode}';
+      final localKey =
+          job.fileKey ?? '${job.slug ?? key}-${release.versionCode}';
 
       // 续传前读取本地半成品大小，按钮一上来就显示真实百分比
       final cached = await DownloadService.instance.cachedBytes(localKey);
@@ -248,7 +325,7 @@ class InstallTaskService with WidgetsBindingObserver {
           key,
           InstallTask(
             key: key,
-            name: name,
+            name: job.name,
             phase: InstallPhase.downloading,
             received: hasCache ? cached : 0,
             total: release.fileSize > 0
@@ -264,7 +341,7 @@ class InstallTaskService with WidgetsBindingObserver {
           expectedSha256: release.sha256,
           cancelToken: token,
           // 断网或链接过期自动重试时重新换取签名地址，半成品继续续传
-          refreshUrl: () async => (await loadRelease()).downloadUrl,
+          refreshUrl: () async => (await job.loadRelease()).downloadUrl,
           onProgress: (received, total) {
             final current = taskOf(key);
             if (current == null || current.phase == InstallPhase.installing) {
@@ -321,6 +398,139 @@ class InstallTaskService with WidgetsBindingObserver {
     showAppMessage('已取消下载');
   }
 
+  /// 串行更新队列：一个下载完、装完，再开始下一个。
+  ///
+  /// 不做并行下载——多个安装包同时下载会抢带宽，用户也看不清哪个在装。
+  /// 每个应用先下载并拉起安装器，等系统真正装好（或判定取消）再进入下一个；
+  /// 商店自身永远排在最后，避免自更新替换进程打断剩余任务。
+  Future<void> startQueue(List<InstallQueueEntry> entries) async {
+    if (queueRunning || entries.isEmpty) return;
+
+    final ordered = <InstallQueueEntry>[
+      ...entries.where((entry) => !entry.isSelf),
+      ...entries.where((entry) => entry.isSelf),
+    ];
+
+    _queueStopped = false;
+    queue.value = (index: 0, total: ordered.length);
+
+    // 先把所有条目置为排队，列表上能立刻看到「排队中」
+    for (final entry in ordered) {
+      _emit(
+        entry.key,
+        InstallTask(key: entry.key, name: entry.name, phase: InstallPhase.queued),
+      );
+    }
+
+    try {
+      for (var i = 0; i < ordered.length; i++) {
+        if (_queueStopped) break;
+        final entry = ordered[i];
+        queue.value = (index: i + 1, total: ordered.length);
+        debugPrint('[Queue] ${i + 1}/${ordered.length} 开始 ${entry.key}');
+
+        try {
+          // 清掉上一轮可能残留的状态，保证这一项一定真正跑起来
+          _emit(entry.key, null);
+          await _run(
+            _Job(
+              key: entry.key,
+              name: entry.name,
+              slug: entry.slug,
+              packageName: entry.packageName,
+              iconUrl: entry.iconUrl,
+              fileKey: entry.fileKey,
+              loadRelease: entry.loadRelease,
+            ),
+          );
+        } catch (error) {
+          // 单项异常不打断队列，继续下一项
+          debugPrint('[Queue] ${entry.key} 异常：$error');
+          _fail(entry.key, error.toString().replaceFirst('Exception: ', ''));
+        }
+
+        debugPrint(
+          '[Queue] ${entry.key} 阶段=${taskOf(entry.key)?.phase}',
+        );
+
+        if (_queueStopped) break;
+        final task = taskOf(entry.key);
+        // 下载失败或等待授权：跳过这一项，别把整条队列卡死
+        if (task == null ||
+            task.phase == InstallPhase.failed ||
+            task.phase == InstallPhase.needPermission) {
+          continue;
+        }
+        await _awaitInstalled(entry);
+      }
+    } finally {
+      // 收尾：清掉仍停在排队/完成的条目，按钮回到「更新」或「打开」
+      for (final entry in ordered) {
+        final task = taskOf(entry.key);
+        if (task == null) continue;
+        if (task.phase == InstallPhase.queued ||
+            task.phase == InstallPhase.done) {
+          _emit(entry.key, null);
+        }
+      }
+      queue.value = null;
+    }
+  }
+
+  /// 停止串行队列：正在下载的那一项也会被取消。
+  void stopQueue() {
+    if (!queueRunning) return;
+    _queueStopped = true;
+    for (final key in _tokens.keys.toList(growable: false)) {
+      _tokens.remove(key)?.cancel('队列已停止');
+    }
+    for (final watcher in _watchers.values) {
+      final task = watcher.value;
+      if (task == null) continue;
+      if (task.phase == InstallPhase.queued ||
+          task.phase == InstallPhase.downloading ||
+          task.phase == InstallPhase.preparing) {
+        watcher.value = null;
+      }
+    }
+    queue.value = null;
+    showAppMessage('已停止更新队列');
+  }
+
+  /// 等待系统真正装好这一项，再进入下一个。
+  ///
+  /// 用户在安装器上点取消时，回到前台 8 秒后仍查不到安装记录就判定为放弃，
+  /// 继续下一项；最长等待 3 分钟，避免异常场景把队列挂住。
+  Future<void> _awaitInstalled(InstallQueueEntry entry) async {
+    final packageName = entry.packageName;
+    if (packageName == null || packageName.isEmpty) return;
+
+    final deadline = DateTime.now().add(const Duration(minutes: 3));
+    while (DateTime.now().isBefore(deadline)) {
+      if (_queueStopped) return;
+      final installed = await InstallService.instance.installedVersionCodes([
+        packageName,
+      ]);
+      final currentCode = installed[packageName] ?? 0;
+      if (currentCode >= entry.expectedVersionCode) {
+        debugPrint('[Queue] $packageName 已更新到 $currentCode，进入下一项');
+        await InstalledAppsService.instance.markInstalled(packageName);
+        _emit(entry.key, null);
+        return;
+      }
+      // 安装器已拉起且已回到前台一段时间还没有安装记录：视为用户取消
+      final resumedAt = _resumedAt;
+      final installerAt = _installerAt;
+      if (resumedAt != null &&
+          installerAt != null &&
+          resumedAt.isAfter(installerAt) &&
+          DateTime.now().difference(resumedAt) > const Duration(seconds: 8)) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+    }
+  }
+
   /// 打开「安装未知应用」授权页；回到前台后自动继续安装。
   Future<void> openPermissionSettings(String key) async {
     await InstallService.instance.openInstallSettings();
@@ -332,6 +542,7 @@ class InstallTaskService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    _resumedAt = DateTime.now();
     unawaited(_resumePending());
   }
 
@@ -439,6 +650,8 @@ class InstallTaskService with WidgetsBindingObserver {
       isUpdate = installed.containsKey(packageName);
     }
 
+    _installerAt = DateTime.now();
+    _resumedAt = null;
     final launched = await InstallService.instance.installApk(path);
     if (!launched) {
       throw const ApiException('无法调起安装程序');

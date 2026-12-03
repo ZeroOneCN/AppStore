@@ -8,6 +8,8 @@ import '../../services/install_task_service.dart';
 String installTaskLabel(InstallTask? task, String idleLabel) {
   if (task == null) return idleLabel;
   switch (task.phase) {
+    case InstallPhase.queued:
+      return '排队中';
     case InstallPhase.preparing:
       return '准备中';
     case InstallPhase.downloading:
@@ -28,6 +30,8 @@ String installTaskLabel(InstallTask? task, String idleLabel) {
 String installTaskDetailLabel(InstallTask? task, String idleLabel) {
   if (task == null) return idleLabel;
   switch (task.phase) {
+    case InstallPhase.queued:
+      return '排队中';
     case InstallPhase.preparing:
       return '正在获取安装包…';
     case InstallPhase.downloading:
@@ -53,6 +57,7 @@ VoidCallback? installTapAction(
 ) {
   if (task == null) return idle;
   switch (task.phase) {
+    case InstallPhase.queued:
     case InstallPhase.preparing:
     case InstallPhase.downloading:
     case InstallPhase.installing:

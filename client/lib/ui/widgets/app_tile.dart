@@ -194,13 +194,11 @@ class _AppTileState extends State<AppTile> {
               label: isOpen ? '打开' : '获取',
               solid: solid,
               task: task,
-              onPressed:
-                  installTapAction(
-                    task,
-                    taskKey,
-                    () => _handleAction(installed),
-                  ) ??
-                  () {},
+              onPressed: installTapAction(
+                task,
+                taskKey,
+                () => _handleAction(installed),
+              ),
             );
           },
         );
@@ -230,8 +228,8 @@ class _ActionPill extends StatelessWidget {
   /// 当前安装任务，为空表示空闲。
   final InstallTask? task;
 
-  /// 点击回调。
-  final VoidCallback onPressed;
+  /// 点击回调，为空表示当前阶段不接受点按（排队、下载、安装、已完成）。
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -244,8 +242,11 @@ class _ActionPill extends StatelessWidget {
         : scheme.primary.withValues(
             alpha: AppColors.tintAlpha(theme.brightness),
           );
-    final busy = task?.busy ?? false;
-    final active = busy || task?.phase == InstallPhase.needPermission;
+    final busy = (task?.busy ?? false) || (task?.pending ?? false);
+    final active =
+        busy ||
+        task?.phase == InstallPhase.needPermission ||
+        task?.phase == InstallPhase.failed;
 
     return SizedBox(
       height: 27,

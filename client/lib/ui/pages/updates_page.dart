@@ -5,7 +5,6 @@ import '../../core/app_config.dart';
 import '../../core/design.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
-import '../../services/batch_update_service.dart';
 import '../../services/install_task_service.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
@@ -13,7 +12,6 @@ import '../widgets/inline_install.dart';
 import '../widgets/page_title.dart';
 import '../widgets/state_views.dart';
 import 'app_detail_page.dart';
-import 'batch_update_page.dart';
 
 /// 更新页：大标题 + 「全部更新」轻蓝胶囊 + 更新行卡片。
 ///
@@ -33,7 +31,6 @@ class _UpdatesPageState extends State<UpdatesPage>
   bool _scanning = false;
   String? _error;
   List<UpdateItem> _items = const [];
-  bool _busy = false;
 
   @override
   void initState() {
@@ -134,16 +131,17 @@ class _UpdatesPageState extends State<UpdatesPage>
     );
   }
 
-  /// 批量更新：并发下载全部安装包，按就绪顺序自动串行调起安装。
+  /// 全部更新：串行队列，一个下载安装完再进入下一个，不再跳批量页。
   ///
-  /// 点击即入队，下载在后台并行进行，安装阶段由系统弹窗逐个确认。
+  /// 下载与安装都由 [InstallTaskService] 在后台推进，列表里逐行显示
+  /// 「排队中 / 百分比 / 安装中」，按钮同步显示队列进度。
   Future<void> _updateAll() async {
-    if (_items.isEmpty || _busy) return;
+    if (_items.isEmpty) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        content: Text('将下载 ${_items.length} 个更新'),
+        content: Text('将依次下载并安装 ${_items.length} 个更新，完成一个再开始下一个'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -158,32 +156,58 @@ class _UpdatesPageState extends State<UpdatesPage>
     );
     if (confirmed != true || !mounted) return;
 
-    final tasks = <BatchUpdateTask>[];
+    final entries = <InstallQueueEntry>[];
     for (final item in _items) {
       final release = item.latest;
       if (release == null) continue;
-      tasks.add(
-        BatchUpdateTask(
-          appName: item.appName,
+      entries.add(
+        InstallQueueEntry(
+          key: item.packageName,
+          name: item.appName,
           packageName: item.packageName,
-          installedVersionCode: item.installedVersionCode,
-          release: release,
-          slug: item.slug,
           iconUrl: item.iconUrl,
+          slug: item.slug,
+          fileKey: '${item.packageName}-${release.versionCode}',
+          expectedVersionCode: release.versionCode,
           isSelf: item.isSelf,
+          loadRelease: () async {
+            // 每次下载前重新检查，拿到未过期的签名地址
+            final check = await UpdateRepository.instance.check(
+              item.packageName,
+              item.installedVersionCode,
+            );
+            final latest = check.latest;
+            if (latest == null) throw const ApiException('该应用暂无可用更新');
+            return latest;
+          },
         ),
       );
     }
-    if (tasks.isEmpty) return;
+    if (entries.isEmpty) return;
 
-    BatchUpdateService.instance.start(tasks);
-    setState(() => _busy = true);
-    await Navigator.of(context).push(
-      MaterialPageRoute<bool>(builder: (_) => const BatchUpdatePage()),
+    await InstallTaskService.instance.startQueue(entries);
+    if (mounted) await _load();
+  }
+
+  /// 停止队列：正在下载的那一项也会被取消。
+  Future<void> _stopQueue() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        content: const Text('停止后，尚未开始的更新会被取消'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('继续更新'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('停止'),
+          ),
+        ],
+      ),
     );
-    if (!mounted) return;
-    setState(() => _busy = false);
-    await _load();
+    if (confirmed == true) InstallTaskService.instance.stopQueue();
   }
 
   @override
@@ -225,17 +249,21 @@ class _UpdatesPageState extends State<UpdatesPage>
               ),
             )
           else ...[
-            _AllUpdateButton(
-              count: _items.length,
-              busy: _busy,
-              onTap: _updateAll,
+            ValueListenableBuilder<InstallQueueState?>(
+              valueListenable: InstallTaskService.instance.queue,
+              builder: (context, queueState, _) {
+                return _AllUpdateButton(
+                  count: _items.length,
+                  queue: queueState,
+                  onTap: queueState == null ? _updateAll : _stopQueue,
+                );
+              },
             ),
             const SizedBox(height: 12),
             for (var i = 0; i < _items.length; i++) ...[
               _UpdateCard(
                 item: _items[i],
-                solid: i == 0,
-                onUpdate: _busy ? null : () => _updateOne(_items[i]),
+                onUpdate: () => _updateOne(_items[i]),
                 onTap: () => _openDetail(_items[i]),
               ),
               if (i != _items.length - 1) const SizedBox(height: 12),
@@ -257,46 +285,69 @@ class _UpdatesPageState extends State<UpdatesPage>
 }
 
 /// 全部更新：34 高浅蓝胶囊，整行铺满。
+///
+/// 队列运行时显示「更新中 2/5」，再次点按即停止；不再跳转批量页。
 class _AllUpdateButton extends StatelessWidget {
   const _AllUpdateButton({
     required this.count,
-    required this.busy,
+    required this.queue,
     required this.onTap,
   });
 
   /// 可更新数量。
   final int count;
 
-  /// 是否正在批量更新。
-  final bool busy;
+  /// 队列进度，为空表示空闲。
+  final InstallQueueState? queue;
 
-  /// 点击回调。
+  /// 空闲时开始更新，运行中为停止。
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final running = queue != null;
+    final label = running
+        ? '更新中 ${queue!.index}/${queue!.total} · 点按停止'
+        : '全部更新 · $count 个';
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: busy ? null : onTap,
+      onTap: onTap,
       child: Container(
         height: 34,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: scheme.primary.withValues(
-            alpha: AppColors.tintAlpha(Theme.of(context).brightness),
+            alpha: AppColors.tintAlpha(theme.brightness),
           ),
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        child: Text(
-          busy ? '批量更新中…' : '全部更新 · $count 个',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
-            color: scheme.primary,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (running) ...[
+              SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.8,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.1,
+                color: scheme.primary,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -307,15 +358,11 @@ class _AllUpdateButton extends StatelessWidget {
 class _UpdateCard extends StatelessWidget {
   const _UpdateCard({
     required this.item,
-    required this.solid,
     required this.onUpdate,
     required this.onTap,
   });
 
   final UpdateItem item;
-
-  /// 是否使用实心蓝动作。
-  final bool solid;
 
   /// 更新回调，为空时按钮不可点。
   final VoidCallback? onUpdate;
@@ -327,8 +374,7 @@ class _UpdateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    // 实心胶囊与浅蓝胶囊的底色都按明暗取值，深色下不再出现蓝底黑字
-    final fill = AppColors.actionFill(theme.brightness);
+    // 所有更新项统一浅蓝胶囊：不再让第一项单独用实心蓝，颜色差异只会干扰判断
     final tint = AppColors.tintAlpha(theme.brightness);
     final latest = item.latest;
 
@@ -420,34 +466,34 @@ class _UpdateCard extends StatelessWidget {
                     item.packageName,
                   ),
                   builder: (context, task, _) {
-                    final busy = task?.busy ?? false;
+                    // 排队、下载、安装中都不接受点按，缺权限与失败各自可点
+                    final busy =
+                        (task?.busy ?? false) || (task?.pending ?? false);
                     final active =
-                        busy || task?.phase == InstallPhase.needPermission;
-                    final foreground = solid
-                        ? AppColors.onActionFill
-                        : scheme.primary;
+                        busy ||
+                        task?.phase == InstallPhase.needPermission ||
+                        task?.phase == InstallPhase.failed;
                     return SizedBox(
                       height: 27,
                       child: FilledButton(
-                        onPressed: busy
-                            ? null
-                            : installTapAction(task, item.packageName, () {
-                                    onUpdate?.call();
-                                  }) ??
-                                  () {},
+                        onPressed:
+                            installTapAction(task, item.packageName, () {
+                              onUpdate?.call();
+                            }) ??
+                            () {},
                         style: FilledButton.styleFrom(
-                          backgroundColor: solid
-                              ? fill
-                              : scheme.primary.withValues(alpha: tint),
-                          foregroundColor: foreground,
-                          disabledBackgroundColor: solid
-                              ? fill
-                              : scheme.primary.withValues(alpha: tint),
-                          disabledForegroundColor: foreground,
+                          backgroundColor: scheme.primary.withValues(
+                            alpha: tint,
+                          ),
+                          foregroundColor: scheme.primary,
+                          disabledBackgroundColor: scheme.primary.withValues(
+                            alpha: tint,
+                          ),
+                          disabledForegroundColor: scheme.primary,
                           padding: EdgeInsets.symmetric(
                             horizontal: active ? 9 : 13,
                           ),
-                          minimumSize: Size(active ? 66 : 0, 27),
+                          minimumSize: Size(active ? 70 : 0, 27),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           elevation: 0,
                           shape: const StadiumBorder(),
@@ -460,7 +506,7 @@ class _UpdateCard extends StatelessWidget {
                         child: InstallPillContent(
                           task: task,
                           idleLabel: item.forceUpdate ? '立即' : '更新',
-                          color: foreground,
+                          color: scheme.primary,
                         ),
                       ),
                     );

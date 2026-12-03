@@ -55,6 +55,15 @@ void main() {
     );
   });
 
+  test('排队中的任务显示排队并不可点', () {
+    final queued = buildTask(phase: InstallPhase.queued);
+    expect(installTaskLabel(queued, '更新'), '排队中');
+    expect(installTaskDetailLabel(queued, '更新'), '排队中');
+    expect(installTapAction(queued, 'com.demo.app', () {}), isNull);
+    expect(queued.pending, isTrue);
+    expect(queued.busy, isFalse);
+  });
+
   test('授权、失败与完成各有独立文案', () {
     expect(
       installTaskLabel(buildTask(phase: InstallPhase.needPermission), '获取'),

@@ -172,6 +172,7 @@ class _SelfUpdateDialogState extends State<SelfUpdateDialog> {
       builder: (context, task, _) {
         final progress = task?.progress;
         final phaseText = switch (task?.phase) {
+          InstallPhase.queued => '排队中…',
           InstallPhase.preparing => '正在获取安装包…',
           InstallPhase.downloading => task?.incremental == true
               ? '正在下载增量补丁'
