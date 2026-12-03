@@ -145,7 +145,6 @@ body {
 }
 
 /* 深色区块内的文字选区保持可见 */
-.hero-aurora ::selection,
 .aurora-cta ::selection {
   background: rgba(124, 231, 255, 0.32);
 }
@@ -675,6 +674,26 @@ textarea:focus-visible {
 }
 
 /* ===== 科幻渐变层 ===== */
+
+/* 首页 Hero：浅色极光画布，玻璃面板叠在其上，与导航胶囊同一材质语言 */
+.hero-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--color-ink);
+  background:
+    radial-gradient(880px 520px at 2% -18%, rgba(63, 134, 255, 0.22), transparent 66%),
+    radial-gradient(760px 480px at 98% -6%, rgba(146, 87, 255, 0.2), transparent 66%),
+    radial-gradient(680px 420px at 32% 116%, rgba(47, 214, 255, 0.14), transparent 68%);
+}
+
+/* Hero 关键词：品牌蓝到青的渐变文字 */
+.hero-glass__accent {
+  background: linear-gradient(96deg, #0066cc 0%, #2f8bff 52%, #00a8c8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 
 /* 首页 Hero：深空底 + 三向极光 + 细网格，替代纯白画布 */
 .hero-aurora {

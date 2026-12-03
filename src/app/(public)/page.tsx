@@ -121,19 +121,19 @@ async function HomeContent() {
       <PageViewTracker path="/" />
 
       {/* Hero：深空极光底 + 56px 展示字，右侧为玻璃质感接入概览 */}
-      <section className="hero-aurora">
+      <section className="hero-glass">
         <div className="page-shell pt-14 pb-14 sm:pt-20 sm:pb-20">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="min-w-0">
-              <p className="text-[12px] font-medium tracking-[0.16em] text-[#8fb6ff] uppercase">
+              <p className="text-[12px] font-medium tracking-[0.16em] text-brand uppercase">
                 应用分发中心 · 已收录 {apps.length} 个应用
               </p>
-              <h1 className="mt-4 text-[40px] leading-[1.07] font-semibold tracking-[-0.028em] text-white sm:text-[56px]">
+              <h1 className="mt-4 text-[40px] leading-[1.07] font-semibold tracking-[-0.028em] text-ink sm:text-[56px]">
                 把应用分发
                 <br />
-                <span className="aurora-text">做成自己的商店</span>
+                <span className="hero-glass__accent">做成自己的商店</span>
               </h1>
-              <p className="mt-5 max-w-xl text-[15px] leading-7 text-white/70 sm:text-[17px] sm:leading-[1.47]">
+              <p className="mt-5 max-w-xl text-[15px] leading-7 text-ink-muted sm:text-[17px] sm:leading-[1.47]">
                 {siteName} 托管 Android 安装包与网页作品，提供版本管理、历史回滚、签名下载与客户端更新检查。
                 数据存储在自建服务器上，无需依赖第三方应用市场。
               </p>
@@ -141,45 +141,45 @@ async function HomeContent() {
               <div className="btn-group mt-8 max-w-md">
                 {clientApp ? (
                   <>
-                    <Link href={`/apps/${clientApp.slug}`} className="btn-light">
+                    <Link href={`/apps/${clientApp.slug}`} className="btn-primary">
                       下载 Android 客户端
                     </Link>
-                    <Link href="/apps" className="btn-on-dark">
+                    <Link href="/apps" className="btn-secondary">
                       浏览全部应用
                     </Link>
                   </>
                 ) : (
                   <>
-                    <Link href="/apps" className="btn-light">
+                    <Link href="/apps" className="btn-primary">
                       浏览应用
                     </Link>
-                    <Link href="/docs" className="btn-on-dark">
+                    <Link href="/docs" className="btn-secondary">
                       查看接入文档
                     </Link>
                   </>
                 )}
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-white/55">
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-muted">
                 {clientApp?.currentVersion ? (
                   <span className="tabular-nums">
                     客户端 v{clientApp.currentVersion.versionName}（{clientApp.currentVersion.versionCode}）
                   </span>
                 ) : null}
                 {clientApp ? (
-                  <Link href="/docs" className="font-normal text-[#8ef0ff] transition hover:text-white">
+                  <Link href="/docs" className="font-medium text-brand transition hover:text-brand-deep">
                     查看接入文档 →
                   </Link>
                 ) : null}
               </div>
 
-              <dl className="mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-6 sm:grid-cols-4">
+              <dl className="mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-6 border-t border-[rgba(29,29,31,0.08)] pt-6 sm:grid-cols-4">
                 {statItems.map((item) => (
                   <div key={item.label} className="min-w-0">
-                    <dt className="text-[11px] leading-none text-white/50">{item.label}</dt>
+                    <dt className="text-[11px] leading-none text-ink-muted">{item.label}</dt>
                     <dd
                       className={`mt-2 text-[26px] leading-none font-semibold tracking-[-0.022em] tabular-nums ${
-                        item.tone === "brand" ? "text-[#8ef0ff]" : "text-white"
+                        item.tone === "brand" ? "text-brand" : "text-ink"
                       }`}
                     >
                       {item.value}
@@ -191,16 +191,16 @@ async function HomeContent() {
 
             {/* 接入概览：深色玻璃面板，与极光底形成层级 */}
             <div className="min-w-0">
-              <div className="aurora-panel p-6 sm:p-8">
+              <div className="glass p-6 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[17px] font-semibold tracking-[-0.01em] text-white">
+                  <p className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
                     接入很轻，一次请求就够
                   </p>
-                  <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] leading-none text-white/70">
+                  <span className="rounded-full bg-[rgba(29,29,31,0.04)] px-2.5 py-1 text-[11px] leading-none text-ink-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.7)]">
                     无需 SDK
                   </span>
                 </div>
-                <p className="mt-2 text-[13px] leading-6 text-white/60">
+                <p className="mt-2 text-[13px] leading-6 text-ink-muted">
                   客户端启动时调用一次，直接拿到版本、更新日志与签名下载地址。
                 </p>
 
@@ -208,14 +208,14 @@ async function HomeContent() {
                   {ACCESS_STEPS.map((item, index) => (
                     <li
                       key={item.title}
-                      className="flex items-center gap-3 border-t border-white/10 py-3 first:border-0 first:pt-0"
+                      className="flex items-center gap-3 border-t border-[rgba(29,29,31,0.07)] py-3 first:border-0 first:pt-0"
                     >
-                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] font-semibold text-[#8ef0ff] tabular-nums">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand tabular-nums">
                         {index + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-medium text-white">{item.title}</p>
-                        <p className="truncate text-[12px] text-white/55">{item.description}</p>
+                        <p className="text-[13px] font-medium text-ink">{item.title}</p>
+                        <p className="truncate text-[12px] text-ink-muted">{item.description}</p>
                       </div>
                     </li>
                   ))}
@@ -225,14 +225,14 @@ async function HomeContent() {
                   {["断点续传", "SHA-256 校验", "强制更新"].map((label) => (
                     <span
                       key={label}
-                      className="rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-1 text-[11px] leading-none text-white/65"
+                      className="rounded-full bg-white/45 px-2.5 py-1 text-[11px] leading-none text-ink-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.6)]"
                     >
                       {label}
                     </span>
                   ))}
                 </div>
 
-                <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[12px] text-white/55">
+                <div className="mt-6 flex items-center justify-between gap-3 border-t border-[rgba(29,29,31,0.07)] pt-4 text-[12px] text-ink-muted">
                   <span className="hidden sm:inline">下载链接 10 分钟有效</span>
                   <div className="flex items-center gap-4">
                     {tryUrl ? (
@@ -240,7 +240,7 @@ async function HomeContent() {
                         href={tryUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-normal text-[#8ef0ff] transition hover:text-white"
+                        className="font-medium text-brand transition hover:text-brand-deep"
                       >
                         在线试试 →
                       </a>
