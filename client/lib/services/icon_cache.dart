@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// 应用图标缓存：内存 → 磁盘 → 网络三级读取，网络成功后落盘。
@@ -29,10 +29,32 @@ class IconCache {
   /// 进行中的请求，避免同一图标并发下载。
   final Map<String, Future<Uint8List?>> _pending = <String, Future<Uint8List?>>{};
 
+  /// 已主动失效的地址：在途请求完成后不许把旧字节写回磁盘。
+  final Set<String> _invalidated = <String>{};
+
   Directory? _dir;
+
+  /// 仅供测试替换落盘目录，避免依赖平台目录。
+  @visibleForTesting
+  void overrideDirectory(Directory dir) => _dir = dir;
 
   /// 同步读取内存缓存，命中时首帧即可出图。
   Uint8List? peek(String url) => _memory[url];
+
+  /// 主动失效某个图标：服务端换图后旧 URL 不应再命中本地缓存。
+  ///
+  /// 删除磁盘文件失败不影响内存失效，下一次读取会重新走网络。
+  Future<void> invalidate(String url) async {
+    _memory.remove(url);
+    _invalidated.add(url);
+    final file = await _fileFor(url);
+    if (file == null || !await file.exists()) return;
+    try {
+      await file.delete();
+    } catch (_) {
+      // 文件被占用时忽略，内存已经清掉，下次仍会刷新
+    }
+  }
 
   /// 读取图标字节；网络不可达且无本地缓存时返回 null，由调用方展示占位图。
   Future<Uint8List?> load(String url) {
@@ -69,6 +91,8 @@ class IconCache {
       final data = response.data;
       if (data == null || data.isEmpty) return null;
       final bytes = Uint8List.fromList(data);
+      // 失效发生在请求途中：只把结果给当前调用方，不写内存也不落盘，避免旧内容复活。
+      if (_invalidated.remove(url)) return bytes;
       _memory[url] = bytes;
       if (file != null) {
         try {

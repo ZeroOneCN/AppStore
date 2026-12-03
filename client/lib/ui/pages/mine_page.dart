@@ -89,8 +89,8 @@ class _MinePageState extends State<MinePage> {
         content: Text(
           bytes <= 0
               ? '当前没有可清理的安装包。'
-              : '将删除历史安装包，释放约 ${formatBytes(bytes)}；'
-                    '最近一次安装包会保留，供下次增量更新使用。',
+              : '将删除全部安装包与增量补丁临时文件，释放约 ${formatBytes(bytes)}。'
+                    '清理后下次更新会重新下载完整安装包。',
         ),
         actions: [
           TextButton(

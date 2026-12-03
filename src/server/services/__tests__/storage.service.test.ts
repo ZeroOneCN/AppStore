@@ -17,10 +17,12 @@ import {
 
 const workDir = path.join(os.tmpdir(), `appstore-storage-test-${randomUUID()}`);
 
-/** 生成 8×8 的红色 PNG */
-async function samplePng(): Promise<Buffer> {
+/** 生成 8×8 的纯色 PNG */
+async function samplePng(
+  background: { r: number; g: number; b: number } = { r: 255, g: 0, b: 0 },
+): Promise<Buffer> {
   return sharp({
-    create: { width: 8, height: 8, channels: 3, background: { r: 255, g: 0, b: 0 } },
+    create: { width: 8, height: 8, channels: 3, background },
   })
     .png()
     .toBuffer();
@@ -40,14 +42,28 @@ describe("存储服务", () => {
     await fs.rm(workDir, { recursive: true, force: true });
   });
 
-  it("图标统一转换为 512×512 PNG", async () => {
+  it("图标统一转换为 512×512 PNG，文件名带内容摘要", async () => {
     const stored = await saveIcon(await samplePng(), "app-icon");
-    expect(stored).toBe("icons/app-icon.png");
+    expect(stored).toMatch(/^icons\/app-icon-[0-9a-f]{12}\.png$/);
 
     const metadata = await sharp(resolveStoredPath(stored)).metadata();
     expect(metadata.format).toBe("png");
     expect(metadata.width).toBe(512);
     expect(metadata.height).toBe(512);
+  });
+
+  it("换图产生新 URL，旧文件保留到数据库切换后清理", async () => {
+    const first = await saveIcon(await samplePng(), "app-change");
+    const second = await saveIcon(
+      await samplePng({ r: 0, g: 128, b: 255 }),
+      "app-change",
+    );
+    expect(second).not.toBe(first);
+    expect(await storedFileExists(first)).toBe(true);
+    expect(await storedFileExists(second)).toBe(true);
+
+    // 相同内容重复上传复用同一路径，避免无意义的缓存失效
+    expect(await saveIcon(await samplePng(), "app-change")).toBe(first);
   });
 
   it("截图保留 PNG 格式并记录大小", async () => {

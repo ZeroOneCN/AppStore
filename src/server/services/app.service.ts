@@ -9,7 +9,7 @@ import {
 import { AppError } from "../infra/errors";
 import { logger } from "../infra/logger";
 import { getRequestOrigin } from "../http/base-url";
-import { removeAppFiles } from "./storage.service";
+import { removeAppFiles, removeStoredFile } from "./storage.service";
 import { signDownloadPath } from "./signing.service";
 import {
   getSectionByKey,
@@ -588,8 +588,12 @@ export async function deleteApp(id: string): Promise<App> {
  * @throws AppError 应用不存在时抛出 NOT_FOUND
  */
 export async function updateAppIcon(id: string, storedPath: string): Promise<void> {
-  await getAppById(id);
+  const app = await getAppById(id);
   await prisma.app.update({ where: { id }, data: { iconPath: storedPath } });
+  // 新版图标已落库，旧文件不再被任何 URL 引用，立即回收避免反复换图堆积。
+  if (app.iconPath && app.iconPath !== storedPath && app.iconPath.startsWith("icons/")) {
+    await removeStoredFile(app.iconPath).catch(() => undefined);
+  }
 }
 
 /**

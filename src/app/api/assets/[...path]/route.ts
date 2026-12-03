@@ -24,20 +24,23 @@ export async function GET(
 ): Promise<Response> {
   try {
     const segments = (await context.params).path;
+    const isIcon =
+      segments.length === 2 && segments[0] === "icons" && segments[1].endsWith(".png");
+    const isScreenshot = segments.length === 3 && segments[0] === "screenshots";
+    if (!isIcon && !isScreenshot) throw new AppError("NOT_FOUND", "资源不存在");
 
-    let appId: string | null = null;
-    if (segments.length === 2 && segments[0] === "icons" && segments[1].endsWith(".png")) {
-      appId = segments[1].slice(0, -".png".length);
-    } else if (segments.length === 3 && segments[0] === "screenshots") {
-      appId = segments[1];
-    }
-
-    if (!appId) throw new AppError("NOT_FOUND", "资源不存在");
-
-    const app = await prisma.app.findUnique({
-      where: { id: appId },
-      select: { visibility: true, developerId: true },
-    });
+    const storedPath = segments.join("/");
+    const iconName = isIcon ? segments[1].slice(0, -".png".length) : null;
+    // 版本化图标（icons/{appId}-{摘要}.png）按 iconPath 精确归属；
+    // 旧格式或已换图的历史 URL 去掉摘要后缀再按应用 ID 回退，保证鉴权不漏。
+    const select = { visibility: true, developerId: true } as const;
+    const app = isIcon
+      ? (await prisma.app.findFirst({ where: { iconPath: storedPath }, select })) ??
+        (await prisma.app.findUnique({
+          where: { id: (iconName ?? "").replace(/-[0-9a-f]{8,16}$/i, "") },
+          select,
+        }))
+      : await prisma.app.findUnique({ where: { id: segments[1] }, select });
     if (!app) {
       throw new AppError("NOT_FOUND", "资源不存在");
     }
@@ -58,10 +61,19 @@ export async function GET(
     const data = await fs.readFile(resolveStoredPath(segments.join("/"))).catch(() => null);
     if (!data) throw new AppError("NOT_FOUND", "资源不存在");
 
+    // 版本化图标内容不会变，允许浏览器/CDN 长缓存；未版本化的老图标保持 24h 上限，
+    // 私有资源一律不缓存。
+    const versionedIcon = isIcon && /-[0-9a-f]{8,16}$/i.test(iconName ?? "");
+    const cacheControl = !isPublic
+      ? "no-store"
+      : versionedIcon
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=86400";
+
     return new Response(new Uint8Array(data), {
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": isPublic ? "public, max-age=86400" : "no-store",
+        "Cache-Control": cacheControl,
       },
     });
   } catch (error) {

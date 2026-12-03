@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
@@ -23,18 +23,24 @@ export function createTempApkPath(): string {
 }
 
 /**
- * 保存应用图标：统一转 512×512 PNG。
+ * 保存应用图标：统一转 512×512 PNG，并按内容生成版本化文件名。
+ *
+ * 图标 URL 必须随内容变化，否则浏览器与客户端的本地缓存都会把旧图钉死；
+ * 文件名带上内容摘要后，换图标就是换 URL，各端无需任何手动清缓存即可实时更新。
+ *
  * @param buffer 图片二进制
  * @param appId 应用 ID，决定文件位置
  * @returns 以存储根目录为基准的相对路径
  */
 export async function saveIcon(buffer: Buffer, appId: string): Promise<string> {
   ensureStorageDirs();
-  const destination = storagePath("icons", `${appId}.png`);
-  await sharp(buffer)
+  const png = await sharp(buffer)
     .resize(ICON_SIZE, ICON_SIZE, { fit: "cover" })
     .png()
-    .toFile(destination);
+    .toBuffer();
+  const digest = createHash("sha256").update(png).digest("hex").slice(0, 12);
+  const destination = storagePath("icons", `${appId}-${digest}.png`);
+  await fs.writeFile(destination, png);
   return toStoredPath(destination);
 }
 
@@ -141,7 +147,18 @@ export async function removeAppFiles(appId: string): Promise<void> {
     storagePath("patches", appId),
   ];
   await Promise.all(targets.map((target) => fs.rm(target, { recursive: true, force: true })));
-  await fs.rm(storagePath("icons", `${appId}.png`), { force: true });
+
+  // 图标文件名带内容摘要，同一应用可能有多个历史版本，全部清掉。
+  const iconsDir = storagePath("icons");
+  const names = await fs.readdir(iconsDir).catch(() => [] as string[]);
+  const staleIcons = names.filter(
+    (name) =>
+      name.endsWith(".png") &&
+      (name === `${appId}.png` || name.startsWith(`${appId}-`)),
+  );
+  await Promise.all(
+    staleIcons.map((name) => fs.rm(storagePath("icons", name), { force: true })),
+  );
 }
 
 /**

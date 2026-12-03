@@ -41,12 +41,16 @@ class DownloadService {
     return file.length();
   }
 
-  /// 统计下载目录内安装包总字节数。
+  /// 判断是否属于下载产物：安装包与增量补丁临时文件都算。
+  static bool _isArtifact(String path) =>
+      path.endsWith('.apk') || path.endsWith('.patch');
+
+  /// 统计下载目录内安装包与补丁临时文件总字节数。
   Future<int> cacheSize({Directory? dir}) async {
     final target = dir ?? await ensureDownloadsDir();
     var total = 0;
     await for (final entity in target.list(followLinks: false)) {
-      if (entity is! File || !entity.path.endsWith('.apk')) continue;
+      if (entity is! File || !_isArtifact(entity.path)) continue;
       total += await entity.length();
     }
     return total;
@@ -57,7 +61,8 @@ class DownloadService {
   /// 安装包只在两种场景有用：断点续传的半成品，以及增量更新要用旧版本包做差分。
   /// 装完就留着会被无限累积（实测 225MB），所以按下面的规则收口：
   /// - [keepKey] 命中的包刚装完，留下来给下次增量用，不删；
-  /// - 其余包按修改时间从旧到新删，直到总占用不超过 [maxBytes] 且数量不超过 [keep]；
+  /// - 其余包按修改时间从旧到新删，最多再留 [keep] 个，且总量不超过 [maxBytes]；
+  /// - `.patch` 是重建安装包的一次性中间产物，重建成功或失败后都不会再用，无条件删除；
   /// - 删除失败不抛错，返回实际释放的字节数。
   Future<int> pruneCache({
     String? keepKey,
@@ -70,13 +75,31 @@ class DownloadService {
 
     final keepName = keepKey == null ? null : '${sanitizeKey(keepKey)}.apk';
     final files = <File>[];
+    final patches = <File>[];
     await for (final entity in target.list(followLinks: false)) {
-      if (entity is! File || !entity.path.endsWith('.apk')) continue;
+      if (entity is! File) continue;
+      if (entity.path.endsWith('.patch')) {
+        patches.add(entity);
+        continue;
+      }
+      if (!entity.path.endsWith('.apk')) continue;
       final name = entity.path.split(Platform.pathSeparator).last;
       if (keepName != null && name == keepName) continue;
       files.add(entity);
     }
-    if (files.isEmpty) return 0;
+
+    var freed = 0;
+    // 补丁文件先清：它不参与续传，也不做增量基线，留着纯粹占空间。
+    for (final patch in patches) {
+      final size = await patch.length();
+      try {
+        await patch.delete();
+        freed += size;
+      } catch (_) {
+        // 删除失败（被占用等）跳过，下次再清
+      }
+    }
+    if (files.isEmpty) return freed;
 
     // 新的在前：从最新往里数，装得下的留下，超出的从最旧开始删
     final stamps = <File, DateTime>{};
@@ -87,7 +110,6 @@ class DownloadService {
 
     var kept = 0;
     var keptBytes = 0;
-    var freed = 0;
     for (final file in files) {
       final size = await file.length();
       final fitsCount = kept < keep;

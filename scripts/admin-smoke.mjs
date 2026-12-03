@@ -7,6 +7,7 @@ import "dotenv/config";
 import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import { Readable } from "node:stream";
+import sharp from "sharp";
 
 const baseUrl = process.argv[2] ?? "http://127.0.0.1:3000";
 const apkPath = process.env.SMOKE_APK ?? "C:\\Code\\PackKeeper\\dist\\包裹管家-1.0.0-4026.apk";
@@ -18,6 +19,12 @@ const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+/** 与 TINY_PNG 内容不同的 2×2 蓝色 PNG，用于验证换图 URL 变化 */
+const TINY_PNG_ALT = await sharp({
+  create: { width: 2, height: 2, channels: 3, background: { r: 0, g: 0, b: 255 } },
+})
+  .png()
+  .toBuffer();
 const PUBLIC_SLUG = "admin-smoke";
 const PRIVATE_SLUG = "admin-smoke-private";
 
@@ -229,10 +236,25 @@ iconForm.append("file", new Blob([TINY_PNG], { type: "image/png" }), "icon.png")
 const icon = await (
   await request(`/api/admin/apps/${created.id}/icon`, { method: "POST", body: iconForm })
 ).json();
-assert(icon.iconUrl === `/api/assets/icons/${created.id}.png`, "图标上传返回访问地址");
+assert(
+  new RegExp(`^/api/assets/icons/${created.id}-[0-9a-f]{12}\\.png$`).test(icon.iconUrl),
+  "图标上传返回带内容摘要的访问地址",
+);
 const iconAsset = await request(icon.iconUrl, { auth: false });
 assert(iconAsset.status === 200, "公开应用图标可匿名访问");
 assert(iconAsset.headers.get("content-type") === "image/png", "图标响应类型为 image/png");
+assert(
+  iconAsset.headers.get("cache-control")?.includes("immutable"),
+  "版本化图标可长期缓存",
+);
+
+// 换图必须换 URL，各端才能立即看到新图
+const iconForm2 = new FormData();
+iconForm2.append("file", new Blob([TINY_PNG_ALT], { type: "image/png" }), "icon2.png");
+const icon2 = await (
+  await request(`/api/admin/apps/${created.id}/icon`, { method: "POST", body: iconForm2 })
+).json();
+assert(icon2.iconUrl !== icon.iconUrl, "换图后图标地址发生变化");
 
 // 截图上传与删除
 const shotForm = new FormData();

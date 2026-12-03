@@ -27,6 +27,10 @@ export function IconUploader({
   const router = useRouter();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 上传返回的图标 URL 带内容摘要，立刻切过去就能看到新图，不必等服务端刷新。
+  // 记录它对应的旧 prop；服务端刷新回传新的 iconUrl 后自动以 prop 为准。
+  const [override, setOverride] = useState<{ from: string | null; url: string } | null>(null);
+  const currentUrl = override?.from === iconUrl ? override.url : iconUrl;
 
   /**
    * 上传所选图标文件。
@@ -57,6 +61,10 @@ export function IconUploader({
         setError(errorMessageOf(data, "图标上传失败"));
         return;
       }
+      const uploaded = (data as { iconUrl?: unknown } | null)?.iconUrl;
+      if (typeof uploaded === "string" && uploaded) {
+        setOverride({ from: iconUrl, url: uploaded });
+      }
       router.refresh();
     } catch {
       setError("网络异常，图标上传失败");
@@ -68,9 +76,10 @@ export function IconUploader({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-4">
-        {iconUrl ? (
+        {currentUrl ? (
           <Image
-            src={iconUrl}
+            key={currentUrl}
+            src={currentUrl}
             alt="应用图标"
             width={64}
             height={64}
@@ -88,7 +97,7 @@ export function IconUploader({
             htmlFor="icon-file"
             className={`${secondaryButtonClass} btn-sm cursor-pointer ${uploading ? "pointer-events-none opacity-60" : ""}`}
           >
-            {uploading ? "上传中…" : iconUrl ? "更换图标" : "上传图标"}
+            {uploading ? "上传中…" : currentUrl ? "更换图标" : "上传图标"}
           </label>
           <input
             id="icon-file"

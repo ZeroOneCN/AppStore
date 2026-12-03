@@ -86,6 +86,28 @@ void main() {
     expect(await DownloadService.instance.cacheSize(dir: dir), 0);
   });
 
+  test('增量补丁临时文件随安装包一起清理，并计入缓存占用', () async {
+    final kept = await makeApk(dir, 'keep-3.apk', 600, 1);
+    await makeApk(dir, 'old-2.apk', 400, 30);
+    final patch = await makeApk(dir, 'patch-keep-3-2.patch', 150, 1);
+
+    expect(
+      await DownloadService.instance.cacheSize(dir: dir),
+      1150,
+    );
+
+    final freed = await DownloadService.instance.pruneCache(
+      keepKey: 'keep-3',
+      keep: 0,
+      dir: dir,
+    );
+
+    expect(freed, 550);
+    expect(await kept.exists(), isTrue);
+    expect(await patch.exists(), isFalse);
+    expect(await DownloadService.instance.cacheSize(dir: dir), 600);
+  });
+
   test('目录不存在时安全返回 0', () async {
     final missing = Directory('${dir.path}/nope');
     expect(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -36,7 +37,19 @@ class _AppIconState extends State<AppIcon> {
   @override
   void didUpdateWidget(covariant AppIcon oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.iconUrl != widget.iconUrl) _resolve();
+    if (oldWidget.iconUrl != widget.iconUrl) {
+      // 图标换图后 URL 会带新的内容摘要，旧缓存必须一并失效，
+      // 否则下拉刷新只换文字、图标还停在上一张。
+      final previous = oldWidget.iconUrl;
+      if (previous != null && previous.isNotEmpty) {
+        unawaited(
+          IconCache.instance.invalidate(
+            AppConfig.instance.resolve(previous).toString(),
+          ),
+        );
+      }
+      _resolve();
+    }
   }
 
   /// 换算出当前图标的加载任务：内存命中时同步返回，避免先闪占位图。

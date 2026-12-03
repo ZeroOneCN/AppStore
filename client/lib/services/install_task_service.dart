@@ -362,13 +362,8 @@ class InstallTaskService with WidgetsBindingObserver {
       }
 
       if (token.isCancelled) return;
+      // 清理放在 _install 里：授权后恢复的那条路径也要清，不能只在首次下载后清。
       await _install(key, file.path, release);
-      // 装完顺手收一遍缓存：只留刚下好的这个包，其余旧包删掉
-      if (!token.isCancelled) {
-        unawaited(
-          DownloadService.instance.pruneCache(keepKey: localKey),
-        );
-      }
     } on ApiException catch (error) {
       if (token.isCancelled) return;
       _fail(key, error.message);
@@ -396,7 +391,8 @@ class InstallTaskService with WidgetsBindingObserver {
   }
 
   /// 取消进行中的任务并清理半成品之外的界面状态。
-  void cancel(String key) {    _tokens.remove(key)?.cancel('用户取消');
+  void cancel(String key) {
+    _tokens.remove(key)?.cancel('用户取消');
     _pendingPaths.remove(key);
     _pendingReleases.remove(key);
     _timers.remove(key)?.cancel();
@@ -521,6 +517,11 @@ class InstallTaskService with WidgetsBindingObserver {
       if (currentCode >= entry.expectedVersionCode) {
         debugPrint('[Queue] $packageName 已更新到 $currentCode，进入下一项');
         await InstalledAppsService.instance.markInstalled(packageName);
+        // 队列确认装好后再收一遍：覆盖「拉起安装器时清理失败」的边界。
+        // 只有明确知道本地文件名时才清，避免误删刚装好的增量基线包。
+        if (entry.fileKey != null) {
+          await _cleanupDownloads(entry.fileKey);
+        }
         _emit(entry.key, null);
         return;
       }
@@ -663,6 +664,11 @@ class InstallTaskService with WidgetsBindingObserver {
       throw const ApiException('无法调起安装程序');
     }
 
+    // 安装程序已接手：下载产物不再需要留在私有目录。
+    // 只保留刚装完的这一份做增量基线，其余 APK 与所有 .patch 临时文件都清掉。
+    final localKey = job.fileKey ?? '${job.slug ?? key}-${release.versionCode}';
+    unawaited(_cleanupDownloads(localKey));
+
     if (packageName.isNotEmpty) {
       // 写入待上报队列：下次启动确认安装成功后再计入统计，避免中止安装被高估
       await AnalyticsService.instance.recordPendingInstall(
@@ -693,6 +699,22 @@ class InstallTaskService with WidgetsBindingObserver {
         final task = taskOf(key);
         if (task?.phase == InstallPhase.done) _emit(key, null);
       });
+    }
+  }
+
+  /// 清理下载目录，失败只写日志：清理不该影响已经拉起的安装。
+  Future<void> _cleanupDownloads(String? keepKey) async {
+    try {
+      // keep=0：keepKey 之外一个不留，避免「刚装的包 + 另一个旧包」双份占用。
+      final freed = await DownloadService.instance.pruneCache(
+        keepKey: keepKey,
+        keep: 0,
+      );
+      if (freed > 0) {
+        debugPrint('[Cache] 安装完成，已清理 $freed 字节下载产物');
+      }
+    } catch (error) {
+      debugPrint('[Cache] 下载产物清理失败：$error');
     }
   }
 
