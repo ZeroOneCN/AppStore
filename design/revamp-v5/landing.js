@@ -31,9 +31,9 @@
       this.set(this.get() === 'light' ? 'dark' : 'light');
     },
     init: function () {
-      var self = this;
+      var toggle = this.toggle.bind(this);
       document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
-        btn.addEventListener('click', function () { self.toggle(); });
+        btn.addEventListener('click', function () { toggle(); });
       });
     }
   };

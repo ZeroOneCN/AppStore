@@ -81,10 +81,14 @@ export function Select({
     };
   }, [open]);
 
-  // 打开时把高亮定位到当前选中项
-  useEffect(() => {
-    if (open) setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
-  }, [open, selectedIndex]);
+  /**
+   * 打开弹层并把高亮定位到当前选中项。
+   * @returns 无
+   */
+  function openMenu(): void {
+    setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    setOpen(true);
+  }
 
   /**
    * 选中某个值并关闭弹层。
@@ -109,7 +113,7 @@ export function Select({
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!open) {
-        setOpen(true);
+        openMenu();
         return;
       }
       const step = event.key === "ArrowDown" ? 1 : -1;
@@ -129,7 +133,7 @@ export function Select({
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       if (!open) {
-        setOpen(true);
+        openMenu();
         return;
       }
       const option = options[activeIndex];
@@ -152,7 +156,10 @@ export function Select({
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
         data-open={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (open) setOpen(false);
+          else openMenu();
+        }}
         onKeyDown={handleKeyDown}
         className="select-trigger"
       >
