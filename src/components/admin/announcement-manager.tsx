@@ -238,7 +238,7 @@ export function AnnouncementManager({
     <div className="grid items-start gap-5">
       <form onSubmit={handleSubmit} className="surface p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">{editingId ? "编辑公告" : "发布公告"}</h2>
+          <h2 className="text-[15px] font-semibold">{editingId ? "编辑公告" : "发布公告"}</h2>
           <span className="text-[11px] text-ink-muted">
             当前 {totalDevelopers} 位有效开发者
           </span>
@@ -249,7 +249,7 @@ export function AnnouncementManager({
 
         <div className="mt-4 grid gap-3">
           <div>
-            <label htmlFor="announcement-title" className="mb-1.5 block text-xs font-medium text-ink-muted">
+            <label htmlFor="announcement-title" className="mb-1.5 block text-xs font-medium text-ink">
               标题 <span className="text-[#c0392b]">*</span>
             </label>
             <input
@@ -259,11 +259,11 @@ export function AnnouncementManager({
               maxLength={80}
               required
               placeholder="例如：客户端 1.0.5 发布，请及时更新"
-              className="input-apple h-10 w-full"
+              className="input-apple w-full"
             />
           </div>
           <div>
-            <label htmlFor="announcement-content" className="mb-1.5 block text-xs font-medium text-ink-muted">
+            <label htmlFor="announcement-content" className="mb-1.5 block text-xs font-medium text-ink">
               内容
             </label>
             <textarea
@@ -279,14 +279,14 @@ export function AnnouncementManager({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="announcement-style" className="mb-1.5 block text-xs font-medium text-ink-muted">
+              <label htmlFor="announcement-style" className="mb-1.5 block text-xs font-medium text-ink">
                 展示样式
               </label>
               <Select
                 id="announcement-style"
                 value={style}
                 onChange={(next) => setStyle(next as AnnouncementStyle)}
-                className="h-10 w-full"
+                className="w-full"
                 options={STYLE_OPTIONS.map((option) => ({
                   value: option,
                   label: ANNOUNCEMENT_STYLE_LABEL[option],
@@ -319,7 +319,7 @@ export function AnnouncementManager({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button type="submit" disabled={saving} className="btn-primary btn-sm">
             {saving ? "保存中…" : editingId ? "保存修改" : "发布公告"}
           </button>
@@ -333,7 +333,7 @@ export function AnnouncementManager({
 
       <section className="surface p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">公告列表</h2>
+          <h2 className="text-[15px] font-semibold">公告列表</h2>
           <span className="text-[11px] text-ink-muted">共 {items.length} 条</span>
         </div>
 
@@ -349,7 +349,7 @@ export function AnnouncementManager({
               return (
                 <article
                   key={item.id}
-                  className="rounded-[14px] border border-hairline p-4"
+                  className="rounded-[12px] border border-hairline p-4"
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
@@ -389,7 +389,7 @@ export function AnnouncementManager({
                     </div>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-4 flex flex-wrap justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => void toggleDetail(item)}
