@@ -35,6 +35,7 @@ async function DeveloperOverviewContent() {
   return (
     <div className="w-full">
       <PageHeader
+        eyebrow="工作台"
         title={`${greetingFor()}，${session.username}`}
         description={
           pendingCount > 0
@@ -48,7 +49,7 @@ async function DeveloperOverviewContent() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="console-metrics">
         <StatCard label="我的应用" value={apps.length} hint="包含草稿与私有应用" />
         <StatCard
           label="累计下载"
@@ -64,37 +65,40 @@ async function DeveloperOverviewContent() {
           label="待处理"
           value={pendingCount}
           hint={pendingCount > 0 ? "草稿与旧版本建议" : "暂无"}
+          tone={pendingCount > 0 ? "brand" : "default"}
         />
       </div>
 
-      <div className="mt-5 grid items-stretch gap-4 lg:grid-cols-[1.35fr_0.85fr]">
-        <section className="surface flex flex-col p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">我的应用</h2>
-            <Link href="/developer/apps" className="btn-ghost btn-xs">
-              全部应用
-            </Link>
+      <div className="console-split mt-6">
+        <section className="console-panel">
+          <div className="console-panel__head">
+            <h2>我的应用</h2>
+            <div className="console-panel__right">
+              <Link href="/developer/apps" className="btn-ghost btn-xs">
+                全部应用
+              </Link>
+            </div>
           </div>
 
           {apps.length === 0 ? (
-            <div className="mt-6 flex flex-1 flex-col items-start gap-3">
-              <p className="text-sm text-ink-muted">还没有应用，先创建一个再上传安装包。</p>
+            <div className="flex flex-col items-start gap-3 px-5 py-10">
+              <p className="text-[13px] text-ink-muted">还没有应用，先创建一个再上传安装包。</p>
               <Link href="/developer/apps/new" className="btn-secondary btn-sm">
                 新建应用
               </Link>
             </div>
           ) : (
-            <ul className="mt-4 flex-1 divide-y divide-hairline">
+            <ul className="console-list">
               {apps.slice(0, 5).map((app) => (
-                <li key={app.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-medium text-ink">{app.name}</p>
-                    <p className="mt-0.5 truncate text-[12px] text-ink-muted">
+                <li key={app.id}>
+                  <div className="console-list__main">
+                    <b>{app.name}</b>
+                    <span>
                       {app.currentVersion
                         ? `当前 v${app.currentVersion.versionName}`
                         : "尚未发布版本"}{" "}
                       · 下载 {app.downloadCount.toLocaleString("zh-CN")}
-                    </p>
+                    </span>
                   </div>
                   <Link href={`/developer/apps/${app.id}`} className="btn-ghost btn-xs shrink-0">
                     管理
@@ -105,24 +109,28 @@ async function DeveloperOverviewContent() {
           )}
         </section>
 
-        <section className="surface flex flex-col p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">最近活动</h2>
-            <Link href="/developer/logs" className="btn-ghost btn-xs">
-              操作日志
-            </Link>
+        <section className="console-panel">
+          <div className="console-panel__head">
+            <h2>最近活动</h2>
+            <div className="console-panel__right">
+              <Link href="/developer/logs" className="btn-ghost btn-xs">
+                操作日志
+              </Link>
+            </div>
           </div>
 
           {audit.items.length === 0 ? (
-            <p className="mt-6 flex-1 text-sm text-ink-muted">当前账号还没有操作记录。</p>
+            <p className="px-5 py-12 text-center text-[13px] text-ink-muted">
+              当前账号还没有操作记录。
+            </p>
           ) : (
-            <ul className="mt-4 flex-1 space-y-3">
+            <ul className="console-list">
               {audit.items.map((item) => (
-                <li key={item.id} className="flex gap-3 text-[12px] leading-5">
-                  <time className="shrink-0 font-mono text-ink-muted tabular-nums">
+                <li key={item.id}>
+                  <time className="mt-0.5 w-10 shrink-0 font-mono text-[11px] text-ink-muted tabular-nums">
                     {formatDateTime(item.createdAt).slice(-5)}
                   </time>
-                  <span className="min-w-0 text-ink-muted">
+                  <span className="min-w-0 flex-1 text-[12.5px] leading-5 text-ink-muted">
                     {AUDIT_ACTION_LABEL[item.action] ?? item.action}
                     {item.target ? ` · ${item.target}` : ""}
                   </span>
@@ -134,17 +142,20 @@ async function DeveloperOverviewContent() {
       </div>
 
       {pendingCount > 0 ? (
-        <section className="surface mt-4 p-5">
-          <h2 className="text-sm font-semibold">待处理</h2>
-          <ul className="mt-3 divide-y divide-hairline">
+        <section className="console-panel mt-5">
+          <div className="console-panel__head">
+            <h2>待处理</h2>
+            <div className="console-panel__right">
+              <span className="chip">{pendingCount} 项</span>
+            </div>
+          </div>
+          <ul className="console-list">
             {drafts.map((app) => (
-              <li key={app.id} className="flex items-center gap-3 py-3 first:pt-0">
-                <span className="size-2 shrink-0 rounded-full bg-[var(--claude-coral)]" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium text-ink">{app.name} 仍是草稿</p>
-                  <p className="mt-0.5 text-[12px] text-ink-muted">
-                    最近更新 {formatDateTime(app.updatedAt)}，超过 24 小时未发布
-                  </p>
+              <li key={app.id}>
+                <span className="console-dot console-dot--coral" />
+                <div className="console-list__main">
+                  <b>{app.name} 仍是草稿</b>
+                  <span>最近更新 {formatDateTime(app.updatedAt)}，超过 24 小时未发布</span>
                 </div>
                 <Link href={`/developer/apps/${app.id}`} className="btn-ghost btn-xs shrink-0">
                   去发布
@@ -152,18 +163,15 @@ async function DeveloperOverviewContent() {
               </li>
             ))}
             {retireRows.map((row) => (
-              <li
-                key={`${row.appId}-${row.versionCode}`}
-                className="flex items-center gap-3 py-3 last:pb-0"
-              >
-                <span className="size-2 shrink-0 rounded-full bg-[var(--claude-amber)]" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium text-ink">
+              <li key={`${row.appId}-${row.versionCode}`}>
+                <span className="console-dot console-dot--amber" />
+                <div className="console-list__main">
+                  <b>
                     {row.appName} {row.versionName} 建议淘汰
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-ink-muted">
+                  </b>
+                  <span>
                     仍在用 {row.devices} 台设备 · 占比 {row.share}%
-                  </p>
+                  </span>
                 </div>
                 <Link href={`/developer/apps/${row.appId}`} className="btn-ghost btn-xs shrink-0">
                   查看
@@ -187,9 +195,12 @@ export default function DeveloperOverviewPage() {
       fallback={
         <div className="w-full animate-pulse space-y-4">
           <div className="h-10 w-56 rounded-[11px] bg-parchment" />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="console-metrics">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[104px] rounded-[12px] bg-parchment" />
+              <div key={index} className="h-[104px] px-3 py-4">
+                <div className="h-3 w-16 rounded bg-parchment" />
+                <div className="mt-3 h-7 w-24 rounded bg-parchment" />
+              </div>
             ))}
           </div>
           <div className="h-64 rounded-[12px] bg-parchment" />

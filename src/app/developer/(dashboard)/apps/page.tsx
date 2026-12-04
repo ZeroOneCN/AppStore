@@ -7,58 +7,11 @@ import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { formatDateTime } from "@/lib/format";
 import { requireDeveloperPage } from "@/server/http/guards";
-import type { AppCardDto } from "@/server/services/app.service";
 import { listDeveloperApps } from "@/server/services/developer.service";
 
 /**
- * 开发者应用卡片。
- * @param props.app 应用卡片数据
- * @returns 指向开发者详情页的卡片
- */
-function DeveloperAppCard({ app }: { app: AppCardDto }) {
-  return (
-    <Link
-      href={`/developer/apps/${app.id}`}
-      className="group flex flex-col gap-3 rounded-[18px] border border-hairline bg-white p-4 transition duration-300 hover:-translate-y-0.5 hover:border-brand/40"
-    >
-      <div className="flex items-start gap-3">
-        <AppIcon name={app.name} iconUrl={app.iconUrl} />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[15px] font-semibold tracking-tight">{app.name}</h3>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-ink-muted">
-            {app.summary}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            app.section.mode === "WEB"
-              ? "bg-parchment text-ink"
-              : "bg-brand-soft text-brand"
-          }`}
-        >
-          {app.section.name}
-        </span>
-        <span className="rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
-          {app.category}
-        </span>
-      </div>
-
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-hairline pt-3 text-[11px] text-ink-muted">
-        <span className="truncate">
-          {app.currentVersion ? `v${app.currentVersion.versionName}` : "尚未发布"}
-        </span>
-        <span className="shrink-0">{formatDateTime(app.updatedAt)}</span>
-      </div>
-    </Link>
-  );
-}
-
-/**
  * 开发者应用列表数据区。
- * @returns 我的应用网格
+ * @returns 我的应用指标与表格
  */
 async function DeveloperAppsContent() {
   await connection();
@@ -71,6 +24,7 @@ async function DeveloperAppsContent() {
   return (
     <div className="w-full">
       <PageHeader
+        eyebrow="应用"
         title="我的应用"
         description="管理自己的应用与版本，上传 APK 后自动发布为当前版本"
         actions={
@@ -80,28 +34,95 @@ async function DeveloperAppsContent() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-3 gap-3">
-        <StatCard label="应用总数" value={apps.length} />
-        <StatCard label="已发布" value={published} />
-        <StatCard label="累计下载" value={downloads} />
+      <div className="console-metrics console-metrics--3">
+        <StatCard label="应用总数" value={apps.length} hint="包含草稿与私有应用" />
+        <StatCard label="已发布" value={published} hint="至少有一个正式版本" />
+        <StatCard
+          label="累计下载"
+          value={downloads.toLocaleString("zh-CN")}
+          hint="按成功响应计数"
+        />
       </div>
 
       {apps.length === 0 ? (
-        <EmptyState
-          title="还没有应用"
-          description="创建应用并上传第一个 APK，即可开始分发"
-          action={
-            <Link href="/developer/apps/new" className="btn-primary">
-              新建应用
-            </Link>
-          }
-        />
-      ) : (
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
-          {apps.map((app) => (
-            <DeveloperAppCard key={app.id} app={app} />
-          ))}
+        <div className="mt-6">
+          <EmptyState
+            title="还没有应用"
+            description="创建应用并上传第一个 APK，即可开始分发"
+            action={
+              <Link href="/developer/apps/new" className="btn-primary">
+                新建应用
+              </Link>
+            }
+          />
         </div>
+      ) : (
+        <section className="console-panel mt-6">
+          <div className="console-panel__head">
+            <h2>应用列表</h2>
+            <div className="console-panel__right">
+              <span className="console-toolbar__count">共 {apps.length} 个</span>
+            </div>
+          </div>
+
+          <div className="console-table-wrap">
+            <table className="console-table">
+              <thead>
+                <tr>
+                  <th>应用</th>
+                  <th>分区 · 分类</th>
+                  <th>版本</th>
+                  <th className="is-right">下载</th>
+                  <th>最近更新</th>
+                  <th>状态</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {apps.map((app) => (
+                  <tr key={app.id}>
+                    <td>
+                      <Link href={`/developer/apps/${app.id}`} className="console-app-cell">
+                        <AppIcon name={app.name} iconUrl={app.iconUrl} size={32} />
+                        <span className="min-w-0">
+                          <b>{app.name}</b>
+                          <span>/{app.slug}</span>
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="is-nowrap">
+                      {app.section.name}
+                      <span className="text-ink-muted"> · {app.category}</span>
+                    </td>
+                    <td className="is-nowrap">
+                      {app.currentVersion ? (
+                        `v${app.currentVersion.versionName}`
+                      ) : (
+                        <span className="status-pill status-pill--warn">草稿</span>
+                      )}
+                    </td>
+                    <td className="is-right">{app.downloadCount.toLocaleString("zh-CN")}</td>
+                    <td className="is-nowrap is-muted">{formatDateTime(app.updatedAt)}</td>
+                    <td className="is-nowrap">
+                      {app.visibility === "PRIVATE" ? (
+                        <span className="status-pill status-pill--bad">私有</span>
+                      ) : app.currentVersion ? (
+                        <span className="status-pill status-pill--ok">已发布</span>
+                      ) : (
+                        <span className="status-pill status-pill--warn">未发布</span>
+                      )}
+                    </td>
+                    <td className="is-nowrap">
+                      <Link href={`/developer/apps/${app.id}`} className="btn-ghost btn-xs">
+                        管理
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </div>
   );
@@ -117,11 +138,15 @@ export default function DeveloperAppsPage() {
       fallback={
         <div className="w-full animate-pulse space-y-4">
           <div className="h-8 w-40 rounded-[11px] bg-parchment" />
-          <div className="grid grid-cols-3 gap-3">
-            <div className="h-20 rounded-[18px] bg-parchment" />
-            <div className="h-20 rounded-[18px] bg-parchment" />
-            <div className="h-20 rounded-[18px] bg-parchment" />
+          <div className="console-metrics console-metrics--3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className="h-20 px-3 py-4">
+                <div className="h-3 w-16 rounded bg-parchment" />
+                <div className="mt-3 h-7 w-20 rounded bg-parchment" />
+              </div>
+            ))}
           </div>
+          <div className="h-64 rounded-[12px] bg-parchment" />
         </div>
       }
     >

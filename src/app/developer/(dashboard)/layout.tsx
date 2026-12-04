@@ -18,7 +18,7 @@ import { listAnnouncementsForDeveloper } from "@/server/services/announcement.se
 const NAV_ITEMS: ConsoleNavItem[] = [
   {
     href: "/developer",
-    label: "概览",
+    label: "工作概览",
     group: "工作台",
     icon: "M3 12 12 3l9 9M5 10v10h5v-6h4v6h5V10",
   },
