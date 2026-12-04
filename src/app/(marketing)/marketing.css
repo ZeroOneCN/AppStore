@@ -17,7 +17,11 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.theme-claude.mk-page a {
+/*
+ * 用 :where() 把链接继承规则降到零特异性，
+ * 否则它会盖掉按钮自身的文字颜色（深灰压在珊瑚底上不可读）。
+ */
+.theme-claude.mk-page :where(a) {
   color: inherit;
   text-decoration: none;
 }
