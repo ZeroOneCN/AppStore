@@ -11,6 +11,15 @@ export function hoursSince(iso: string): number {
 }
 
 /**
+ * 生成距今若干毫秒的时间点，供查询条件使用。
+ * @param milliseconds 毫秒数
+ * @returns 时间点
+ */
+export function millisecondsAgo(milliseconds: number): Date {
+  return new Date(Date.now() - milliseconds);
+}
+
+/**
  * 计算比例变化，用于概览摘要。
  * @param current 当前值
  * @param previous 对比值

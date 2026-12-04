@@ -1,37 +1,9 @@
-import { connection } from "next/server";
-import { Suspense } from "react";
-import { ChangelogView } from "@/components/changelog-view";
-import { requireAdminPage } from "@/server/http/guards";
+import { redirect } from "next/navigation";
 
 /**
- * 更新日志数据区。
- * @returns 更新日志页面
+ * 旧「更新日志」入口：目标 IA 已取消管理员更新日志，统一并入日志中心。
+ * @returns 不渲染内容
  */
-async function ChangelogContent() {
-  await connection();
-  await requireAdminPage();
-
-  return <ChangelogView />;
-}
-
-/**
- * 后台更新日志页。
- * @returns 页面内容
- */
-export default function AdminChangelogPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-parchment" />
-          <div className="h-16 rounded-[18px] bg-parchment" />
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-28 rounded-[18px] bg-parchment" />
-          ))}
-        </div>
-      }
-    >
-      <ChangelogContent />
-    </Suspense>
-  );
+export default function AdminChangelogRedirect() {
+  redirect("/admin/logs");
 }
