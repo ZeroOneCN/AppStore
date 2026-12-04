@@ -15,7 +15,7 @@ import { getTrafficStats, type TrafficStats } from "@/server/services/traffic.se
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /** 数据中心页签 */
-type DataTab = "overview" | "traffic" | "apps" | "versions";
+type DataTab = "overview" | "traffic" | "apps" | "installs";
 
 /** 可选统计范围 */
 const DAY_OPTIONS = [7, 30, 90, 365];
@@ -38,7 +38,9 @@ function readParam(params: Record<string, string | string[] | undefined>, key: s
  */
 function readTab(params: Record<string, string | string[] | undefined>): DataTab {
   const raw = readParam(params, "tab");
-  return raw === "traffic" || raw === "apps" || raw === "versions" ? raw : "overview";
+  // versions 作为旧命名兼容，统一落到 installs（版本留存）页签
+  if (raw === "versions") return "installs";
+  return raw === "traffic" || raw === "apps" || raw === "installs" ? raw : "overview";
 }
 
 /**
@@ -245,7 +247,7 @@ async function DataContent({ searchParams }: { searchParams: SearchParams }) {
         { href: "/admin/data", label: "数据概览", active: tab === "overview" },
         { href: "/admin/data?tab=traffic", label: "流量", active: tab === "traffic" },
         { href: "/admin/data?tab=apps", label: "应用维度", active: tab === "apps" },
-        { href: "/admin/data?tab=versions", label: "版本", active: tab === "versions" },
+        { href: "/admin/data?tab=installs", label: "版本", active: tab === "installs" },
       ]}
     />
   );
@@ -365,13 +367,13 @@ async function DataContent({ searchParams }: { searchParams: SearchParams }) {
     );
   }
 
-  if (tab === "versions") {
+  if (tab === "installs") {
     const versions = await getVersionInsights({ days, appId: selectedAppId, rowLimit: 60 });
     return (
       <div className="w-full">
         <PageHeader title="数据中心" description="按设备当前安装状态统计版本留存，并给出淘汰建议" />
         {tabs}
-        <DayChips tab="versions" days={days} />
+        <DayChips tab="installs" days={days} />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <MetricCard

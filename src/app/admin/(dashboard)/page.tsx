@@ -85,7 +85,7 @@ async function OverviewContent() {
       title: `${retireRows.length} 个旧版本建议淘汰`,
       hint: `${top.appName} ${top.versionName} · 占比 ${top.share}%`,
       action: "查看",
-      href: "/admin/data?tab=versions",
+      href: "/admin/data?tab=installs",
     });
   }
   if (invites.available > 0) {
