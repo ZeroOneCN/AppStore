@@ -29,7 +29,7 @@ const TAG_STYLE: Record<ChangelogTag, string> = {
   功能: "bg-parchment text-ink",
   优化: "bg-parchment text-ink-muted",
   修复: "bg-[#fff9ec] text-[#8a6100]",
-  安全: "bg-[#fdf2f1] text-[#c0392b]",
+  安全: "bg-danger-soft text-danger",
   客户端: "bg-brand-soft text-brand",
   数据: "bg-parchment text-ink-muted",
 };

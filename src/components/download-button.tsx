@@ -107,7 +107,7 @@ export function DownloadButton({
         {loading ? "获取中…" : label}
       </button>
       {error ? (
-        <p role="alert" className="text-xs text-[#c0392b]">
+        <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       ) : null}

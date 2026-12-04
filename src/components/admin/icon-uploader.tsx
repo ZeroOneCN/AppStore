@@ -116,7 +116,7 @@ export function IconUploader({
         </div>
       </div>
       {error ? (
-        <p role="alert" className="text-xs text-[#c0392b]">
+        <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       ) : null}

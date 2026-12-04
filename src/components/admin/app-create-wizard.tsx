@@ -52,7 +52,7 @@ type WizardStep = 1 | 2 | 3;
 function RequiredMark() {
   return (
     <>
-      <span aria-hidden className="ml-0.5 text-rose-500">
+      <span aria-hidden className="ml-0.5 text-danger">
         *
       </span>
       <span className="sr-only">（必填）</span>
@@ -400,7 +400,7 @@ export function AppCreateWizard({
         <div
           role="alert"
           aria-live="assertive"
-          className="fixed top-5 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-[14px] bg-[#c0392b] px-4 py-3 text-center text-sm font-medium text-white"
+          className="fixed top-5 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-[14px] bg-danger px-4 py-3 text-center text-sm font-medium text-white"
         >
           {toast}
         </div>
@@ -436,7 +436,7 @@ export function AppCreateWizard({
       </ol>
 
       {error ? (
-        <p role="alert" className="rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
+        <p role="alert" className="rounded-[11px] bg-danger-soft px-3 py-2 text-[13px] text-danger">
           {error}
         </p>
       ) : null}

@@ -427,7 +427,7 @@
 }
 
 .theme-claude .mk-appc__icon.c {
-  background: var(--claude-coral);
+  background: var(--claude-coral-active);
   color: #fff;
 }
 

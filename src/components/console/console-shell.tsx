@@ -50,7 +50,7 @@ export function ConsoleShell({
 
         <div className="shrink-0 border-t border-hairline px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--claude-coral)] text-[12px] font-semibold text-white">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--claude-coral-active)] text-[12px] font-semibold text-white">
               {initial}
             </span>
             <div className="min-w-0 flex-1 leading-tight">

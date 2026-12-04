@@ -151,7 +151,7 @@ export function DeveloperAnnouncements() {
                     {carouselItems[safeCarouselIndex]?.title ?? "公告"}
                   </p>
                   {!carouselItems[safeCarouselIndex]?.readAt ? (
-                    <span className="shrink-0 rounded-full bg-[#fdf2f1] px-1.5 py-0.5 text-[10px] font-medium text-[#c0392b]">
+                    <span className="shrink-0 rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] font-medium text-danger">
                       未读
                     </span>
                   ) : null}
@@ -200,7 +200,7 @@ export function DeveloperAnnouncements() {
               <span className="flex items-center gap-2">
                 <span className="truncate text-[13px] font-medium">{item.title}</span>
                 {!item.readAt ? (
-                  <span className="shrink-0 rounded-full bg-[#fdf2f1] px-1.5 py-0.5 text-[10px] font-medium text-[#c0392b]">
+                  <span className="shrink-0 rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] font-medium text-danger">
                     未读
                   </span>
                 ) : null}
@@ -248,7 +248,7 @@ export function DeveloperAnnouncements() {
             </p>
 
             {error ? (
-              <p role="alert" className="mt-3 rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
+              <p role="alert" className="mt-3 rounded-[11px] bg-danger-soft px-3 py-2 text-[13px] text-danger">
                 {error}
               </p>
             ) : null}

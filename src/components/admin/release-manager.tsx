@@ -494,7 +494,7 @@ export function ReleaseManager({
                       </span>
                     ) : null}
                     {versionUsage[String(release.versionCode)]?.suggestRetire ? (
-                      <span className="rounded-full bg-[#fdf2f1] px-2 py-0.5 text-[11px] font-medium text-[#c0392b]">
+                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-medium text-danger">
                         建议淘汰
                       </span>
                     ) : null}

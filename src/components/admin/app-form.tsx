@@ -488,7 +488,7 @@ export function AppForm({
       ) : null}
 
       {error ? (
-        <p role="alert" className="rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
+        <p role="alert" className="rounded-[11px] bg-danger-soft px-3 py-2 text-[13px] text-danger">
           {error}
         </p>
       ) : null}

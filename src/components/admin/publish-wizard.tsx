@@ -343,7 +343,7 @@ export function PublishWizard({
 
       <div ref={bodyRef} className="min-h-[240px]">
         {error ? (
-          <p role="alert" className="mt-3 rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
+          <p role="alert" className="mt-3 rounded-[11px] bg-danger-soft px-3 py-2 text-[13px] text-danger">
             {error}
           </p>
         ) : null}

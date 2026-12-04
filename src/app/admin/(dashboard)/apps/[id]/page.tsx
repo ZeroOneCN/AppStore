@@ -283,7 +283,7 @@ async function AdminAppContent({
             />
 
             <section className="surface p-5">
-              <h2 className="mb-2 text-sm font-semibold text-[#c0392b]">危险操作</h2>
+              <h2 className="mb-2 text-sm font-semibold text-danger">危险操作</h2>
               <p className="mb-3 text-xs text-ink-muted">
                 删除后应用、版本记录与磁盘文件将一并清除。
               </p>

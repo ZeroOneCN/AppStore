@@ -269,7 +269,7 @@ export function ExpandableAppRanking({
                     <td>
                       <Link
                         href={`${appHrefBase}/${app.id}`}
-                        className="font-medium transition hover:text-[var(--claude-coral)]"
+                        className="font-medium transition hover:text-[var(--claude-coral-active)]"
                       >
                         {app.name}
                       </Link>
@@ -339,7 +339,7 @@ export function ExpandableVersionCard({
               </div>
               <div>
                 <dt className="text-[10px] text-ink-muted">最新版记录</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[var(--claude-coral)]">
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[var(--claude-coral-active)]">
                   {insights.latestEntries}
                 </dd>
               </div>
@@ -358,11 +358,11 @@ export function ExpandableVersionCard({
                         <span className="text-ink">{row.appName}</span>
                         <span className="ml-1.5 text-ink-muted">v{row.versionName}</span>
                         {row.suggestRetire ? (
-                          <span className="ml-1.5 rounded-full bg-[#fdf2f1] px-1.5 py-0.5 text-[10px] text-[#c0392b]">
+                          <span className="ml-1.5 rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] text-danger">
                             建议淘汰
                           </span>
                         ) : row.isCurrent ? (
-                          <span className="ml-1.5 rounded-full bg-[var(--claude-soft)] px-1.5 py-0.5 text-[10px] text-[var(--claude-coral)]">
+                          <span className="ml-1.5 rounded-full bg-[var(--claude-soft)] px-1.5 py-0.5 text-[10px] text-[var(--claude-coral-active)]">
                             最新
                           </span>
                         ) : null}
@@ -377,7 +377,7 @@ export function ExpandableVersionCard({
                     <div
                       className={`h-full rounded-full ${
                         row.suggestRetire
-                          ? "bg-[#c0392b]/60"
+                          ? "bg-danger/60"
                           : row.isCurrent
                             ? "bg-[var(--claude-coral)]/75"
                             : "bg-[#e8b93f]"

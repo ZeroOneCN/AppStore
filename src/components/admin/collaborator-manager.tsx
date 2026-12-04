@@ -205,7 +205,7 @@ export function CollaboratorManager({
         </div>
       ) : null}
 
-      {error ? <p className="mt-3 text-xs text-[#c0392b]">{error}</p> : null}
+      {error ? <p className="mt-3 text-xs text-danger">{error}</p> : null}
       {notice && !error ? <p className="mt-3 text-xs text-emerald-700">{notice}</p> : null}
 
       <div className="mt-4 space-y-2">
@@ -242,7 +242,7 @@ export function CollaboratorManager({
                   />
                   <button
                     type="button"
-                    className="rounded-full bg-[#fdf2f1] px-3 py-1 text-[11px] font-medium text-[#c0392b] transition hover:bg-[#fbe6e4]"
+                    className="rounded-full bg-danger-soft px-3 py-1 text-[11px] font-medium text-danger transition hover:bg-danger-soft-strong"
                     onClick={() => void remove(item.developerId)}
                     disabled={pending}
                   >

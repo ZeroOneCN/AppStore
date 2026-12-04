@@ -139,7 +139,7 @@ export function AuditLogList({
                     <span className="px-1 text-[11px] text-ink-muted">…</span>
                   ) : null}
                   {target === page ? (
-                    <span className="grid h-8 min-w-8 place-items-center rounded-[6px] bg-[var(--claude-coral)] px-2.5 text-[12px] font-medium text-white tabular-nums">
+                    <span className="grid h-8 min-w-8 place-items-center rounded-[6px] bg-[var(--claude-coral-active)] px-2.5 text-[12px] font-medium text-white tabular-nums">
                       {target}
                     </span>
                   ) : (

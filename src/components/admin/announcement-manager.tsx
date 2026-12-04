@@ -250,7 +250,7 @@ export function AnnouncementManager({
         <div className="mt-4 grid gap-3">
           <div>
             <label htmlFor="announcement-title" className="mb-1.5 block text-xs font-medium text-ink">
-              标题 <span className="text-[#c0392b]">*</span>
+              标题 <span className="text-danger">*</span>
             </label>
             <input
               id="announcement-title"

@@ -57,6 +57,13 @@
   /* 浅色渐变：替代纯白画布，保持米白底上的蓝紫微光 */
   --tint-0: #fbfcff;
   --tint-1: #f3f6fd;
+
+  /* 语义危险色：错误提示、校验失败与危险操作统一引用，组件内禁止再硬编码 */
+  --danger-fg: #c0392b;
+  --danger-fg-strong: #a93226;
+  --danger-bg: #fdf2f1;
+  --danger-bg-strong: #fbe6e4;
+  --danger-line: #e7bcbc;
 }
 
 .dark {
@@ -80,6 +87,13 @@
   --color-brand: #0066cc;
   --color-brand-deep: #0071e3;
   --color-brand-soft: #eaf3fb;
+
+  /* 语义危险色：生成 text-danger / bg-danger-soft / border-danger-line 等工具类 */
+  --color-danger: var(--danger-fg);
+  --color-danger-strong: var(--danger-fg-strong);
+  --color-danger-soft: var(--danger-bg);
+  --color-danger-soft-strong: var(--danger-bg-strong);
+  --color-danger-line: var(--danger-line);
 
   /* 表面与文字 */
   --color-canvas: #ffffff;
@@ -505,12 +519,12 @@ textarea:focus-visible {
 
   /* 危险操作按钮：红字白底胶囊，与主按钮同形 */
   .btn-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#e7bcbc] bg-white px-5 text-[15px] leading-none font-normal text-[#c0392b] transition duration-200 hover:border-[#c0392b]/45 hover:bg-[#fdf2f1] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-danger-line bg-white px-5 text-[15px] leading-none font-normal text-danger transition duration-200 hover:border-danger/45 hover:bg-danger-soft active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   /* 强调型危险按钮：实心红胶囊，用于必须一眼看到的清理/删除入口 */
   .btn-danger-solid {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#c0392b] px-5 text-[15px] leading-none font-medium text-white shadow-[0_4px_14px_rgba(192,57,43,0.22)] transition duration-200 hover:bg-[#a93226] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-danger px-5 text-[15px] leading-none font-medium text-white shadow-[0_4px_14px_rgba(192,57,43,0.22)] transition duration-200 hover:bg-danger-strong active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   /* 纯文字按钮：无边框，用于行内次要操作 */
@@ -836,6 +850,14 @@ textarea:focus-visible {
 
   --claude-coral: #cc785c;
   --claude-coral-active: #a9583e;
+  --claude-coral-soft: #f4e6df;
+
+  /*
+   * 主按钮专用底色：比 coral 深一档，#a9583e 上白字约 4.8:1，
+   * 13.5px 常规字重也满足 WCAG AA；coral 本身只作强调色、图标与描边。
+   */
+  --claude-coral-btn: #a9583e;
+  --claude-coral-btn-hover: #8f4732;
 
   --claude-dark: #181715;
   --claude-dark-soft: #1f1e1b;
@@ -872,7 +894,7 @@ textarea:focus-visible {
 
   --color-brand: var(--claude-coral);
   --color-brand-deep: var(--claude-coral-active);
-  --color-brand-soft: #f4e6df;
+  --color-brand-soft: var(--claude-coral-soft);
 
   --color-hairline: var(--claude-hair);
   --radius-card: 12px;
@@ -933,13 +955,13 @@ textarea:focus-visible {
 }
 
 .theme-claude .btn-primary {
-  background-color: var(--claude-coral);
+  background-color: var(--claude-coral-btn);
   background-image: none;
   box-shadow: none;
 }
 
 .theme-claude .btn-primary:hover {
-  background-color: var(--claude-coral-active);
+  background-color: var(--claude-coral-btn-hover);
   background-image: none;
 }
 
@@ -1108,7 +1130,8 @@ textarea:focus-visible {
   line-height: 1;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--claude-coral);
+  /* 小字号必须用深一档的 coral，3.1:1 的原始 coral 不达 AA */
+  color: var(--claude-coral-active);
 }
 
 .console-title {
@@ -1767,8 +1790,8 @@ textarea:focus-visible {
 }
 
 .app-toast__icon {
-  background-color: #f4e6df;
-  color: var(--claude-coral);
+  background-color: var(--claude-coral-soft);
+  color: var(--claude-coral-active);
 }
 
 .app-toast--success .app-toast__icon {
@@ -1817,8 +1840,8 @@ textarea:focus-visible {
 }
 
 .app-confirm__icon {
-  background-color: #f4e6df;
-  color: var(--claude-coral);
+  background-color: var(--claude-coral-soft);
+  color: var(--claude-coral-active);
 }
 
 .app-confirm__icon--danger {
@@ -1873,12 +1896,12 @@ textarea:focus-visible {
 }
 
 .feedback-btn--primary {
-  background-color: var(--claude-coral);
+  background-color: var(--claude-coral-btn);
   color: #ffffff;
 }
 
 .feedback-btn--primary:hover {
-  background-color: var(--claude-coral-active);
+  background-color: var(--claude-coral-btn-hover);
 }
 
 .feedback-btn--danger {

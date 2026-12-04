@@ -23,7 +23,7 @@ export function StatCard({
       <p className="console-metric__label">{label}</p>
       <p
         className="console-metric__value"
-        style={tone === "brand" ? { color: "var(--claude-coral)" } : undefined}
+        style={tone === "brand" ? { color: "var(--claude-coral-active)" } : undefined}
       >
         {value}
       </p>

@@ -122,7 +122,7 @@ export function ScreenshotManager({
                 type="button"
                 onClick={() => void handleDelete(index)}
                 disabled={deletingIndex === index}
-                className="absolute right-1.5 top-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] text-white transition hover:bg-[#c0392b] disabled:opacity-60"
+                className="absolute right-1.5 top-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] text-white transition hover:bg-danger disabled:opacity-60"
               >
                 {deletingIndex === index ? "删除中" : "删除"}
               </button>
