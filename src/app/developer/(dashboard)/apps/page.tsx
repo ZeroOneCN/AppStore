@@ -85,7 +85,14 @@ async function DeveloperAppsContent() {
                       <Link href={`/developer/apps/${app.id}`} className="console-app-cell">
                         <AppIcon name={app.name} iconUrl={app.iconUrl} size={32} />
                         <span className="min-w-0">
-                          <b>{app.name}</b>
+                          <b>
+                            {app.name}
+                            {app.accessRole && app.accessRole !== "OWNER" ? (
+                              <span className="ml-2 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-normal text-amber-700">
+                                {app.accessRole === "EDITOR" ? "协作" : "只读"}
+                              </span>
+                            ) : null}
+                          </b>
                           <span>/{app.slug}</span>
                         </span>
                       </Link>

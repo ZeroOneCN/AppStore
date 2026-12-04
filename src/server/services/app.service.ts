@@ -2,6 +2,7 @@ import type { App, Prisma, Release } from "@prisma/client";
 import { prisma } from "../db";
 import {
   MAX_RELEASES_IN_DETAIL,
+  type AppAccessRole,
   type AppType,
   type SectionMode,
   type Visibility,
@@ -49,6 +50,8 @@ export interface AppCardDto {
   updatedAt: string;
   /** 归属开发者，未指派时为 null */
   developer: { id: string; username: string; displayName: string } | null;
+  /** 当前开发者对该应用的访问角色，仅开发者列表返回 */
+  accessRole?: AppAccessRole;
   currentVersion: {
     versionName: string;
     versionCode: number;
@@ -360,21 +363,32 @@ export async function listAdminApps(): Promise<AppCardDto[]> {
 }
 
 /**
- * 查询某开发者名下的应用。
+ * 查询某开发者可访问的应用：归属自己的与作为协作者被授权的。
  * @param developerId 开发者 ID
- * @returns 应用卡片数组（更新时间倒序）
+ * @returns 应用卡片数组（更新时间倒序），附带访问角色
  */
 export async function listAppsByDeveloper(developerId: string): Promise<AppCardDto[]> {
   const apps = await prisma.app.findMany({
-    where: { developerId },
+    where: {
+      OR: [{ developerId }, { collaborators: { some: { developerId } } }],
+    },
     orderBy: { updatedAt: "desc" },
     include: {
       releases: { where: { isCurrent: true }, take: 1 },
       developer: { select: { id: true, username: true, displayName: true } },
+      collaborators: { where: { developerId }, select: { role: true } },
     },
   });
   const sections = await getSectionMap();
-  return apps.map((app) => toCard(app, sections));
+  return apps.map((app) => ({
+    ...toCard(app, sections),
+    accessRole:
+      app.developerId === developerId
+        ? "OWNER"
+        : app.collaborators[0]?.role === "VIEWER"
+          ? "VIEWER"
+          : "EDITOR",
+  }));
 }
 
 /**

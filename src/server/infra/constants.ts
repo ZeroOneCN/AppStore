@@ -55,6 +55,14 @@ export type DeveloperStatus = (typeof DEVELOPER_STATUSES)[number];
 export const REGISTRATION_MODES = ["OFF", "OPEN", "INVITE"] as const;
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
 
+/** 应用访问角色：归属者 / 可编辑协作者 / 只读协作者 */
+export const APP_ACCESS_ROLES = ["OWNER", "EDITOR", "VIEWER"] as const;
+export type AppAccessRole = (typeof APP_ACCESS_ROLES)[number];
+
+/** 协作者角色：可编辑 / 只读 */
+export const COLLABORATOR_ROLES = ["EDITOR", "VIEWER"] as const;
+export type CollaboratorRole = (typeof COLLABORATOR_ROLES)[number];
+
 /** API Key 权限范围：FULL 可读写 / READ 只读 */
 export const API_KEY_SCOPES = ["FULL", "READ"] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];

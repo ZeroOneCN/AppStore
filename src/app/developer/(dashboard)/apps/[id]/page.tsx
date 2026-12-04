@@ -4,14 +4,16 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppIcon } from "@/components/app-card";
 import { AppForm } from "@/components/admin/app-form";
+import { CollaboratorManager } from "@/components/admin/collaborator-manager";
 import { IconUploader } from "@/components/admin/icon-uploader";
 import { ReleaseManager } from "@/components/admin/release-manager";
 import { ScreenshotManager } from "@/components/admin/screenshot-manager";
 import type { AdminAppData, AdminReleaseData } from "@/components/admin/types";
 import { requireDeveloperPage } from "@/server/http/guards";
 import { isAppError } from "@/server/infra/errors";
+import type { AppAccessRole } from "@/server/infra/constants";
 import { getAppById, parseJsonArray } from "@/server/services/app.service";
-import { assertDeveloperApp } from "@/server/services/developer.service";
+import { getDeveloperAppAccess } from "@/server/services/developer.service";
 import { cleanupExpiredDrafts, listAllReleases } from "@/server/services/release.service";
 import { getAppVersionUsage } from "@/server/services/device-version.service";
 import { listSections } from "@/server/services/section.service";
@@ -61,8 +63,10 @@ async function DeveloperAppContent({
   const session = await requireDeveloperPage();
 
   let record;
+  let accessRole: AppAccessRole = "VIEWER";
   try {
-    await assertDeveloperApp(id, session.sub);
+    const access = await getDeveloperAppAccess(id, session.sub);
+    accessRole = access.role;
     record = await getAppById(id);
   } catch (error) {
     if (isAppError(error) && (error.code === "NOT_FOUND" || error.code === "FORBIDDEN")) notFound();
@@ -145,6 +149,11 @@ async function DeveloperAppContent({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="page-title truncate">{app.name}</h1>
+                {accessRole !== "OWNER" ? (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                    {accessRole === "EDITOR" ? "协作编辑" : "只读协作"}
+                  </span>
+                ) : null}
                 {currentRelease ? (
                   <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
                     线上 v{currentRelease.versionName}
@@ -208,7 +217,13 @@ async function DeveloperAppContent({
         })}
       </nav>
 
-      {activeTab === "versions" ? (
+      {accessRole === "VIEWER" ? (
+        <section className="surface p-5 text-sm text-ink-muted">
+          你以只读协作者身份访问该应用，只能查看版本与资料，无法发布、修改或删除。
+        </section>
+      ) : null}
+
+      {accessRole !== "VIEWER" && activeTab === "versions" ? (
         <section className="surface p-5">
           <ReleaseManager
             appId={app.id}
@@ -223,7 +238,7 @@ async function DeveloperAppContent({
         </section>
       ) : null}
 
-      {activeTab === "info" ? (
+      {accessRole !== "VIEWER" && activeTab === "info" ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section className="min-w-0">
             <AppForm
@@ -243,6 +258,10 @@ async function DeveloperAppContent({
           </section>
 
           <aside className="h-fit space-y-6">
+            {accessRole === "OWNER" ? (
+              <CollaboratorManager appId={app.id} apiBase="/api/dev/apps" />
+            ) : null}
+
             <section className="surface p-5 text-xs text-ink-muted">
               <h2 className="mb-3 text-sm font-semibold text-ink">记录信息</h2>
               <dl className="space-y-2">
@@ -264,7 +283,7 @@ async function DeveloperAppContent({
         </div>
       ) : null}
 
-      {activeTab === "assets" ? (
+      {accessRole !== "VIEWER" && activeTab === "assets" ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section className="surface min-w-0 p-5">
             <h2 className="mb-3 text-sm font-semibold">截图管理</h2>

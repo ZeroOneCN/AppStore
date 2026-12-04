@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppIcon } from "@/components/app-card";
 import { AppForm } from "@/components/admin/app-form";
+import { CollaboratorManager } from "@/components/admin/collaborator-manager";
 import { DeleteAppButton } from "@/components/admin/delete-app-button";
 import { IconUploader } from "@/components/admin/icon-uploader";
 import { ReleaseManager } from "@/components/admin/release-manager";
@@ -271,6 +272,15 @@ async function AdminAppContent({
                 </div>
               </dl>
             </section>
+
+            <CollaboratorManager
+              appId={app.id}
+              developerOptions={developers.map((developer) => ({
+                id: developer.id,
+                username: developer.username,
+                displayName: developer.displayName,
+              }))}
+            />
 
             <section className="surface p-5">
               <h2 className="mb-2 text-sm font-semibold text-[#c0392b]">危险操作</h2>

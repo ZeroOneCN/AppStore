@@ -1,6 +1,10 @@
 import type { App, Developer, Release } from "@prisma/client";
 import { prisma } from "../db";
-import { DEVELOPER_STATUSES, type DeveloperStatus } from "../infra/constants";
+import {
+  DEVELOPER_STATUSES,
+  type AppAccessRole,
+  type DeveloperStatus,
+} from "../infra/constants";
 import { AppError } from "../infra/errors";
 import { hashPassword, verifyPassword } from "./auth.service";
 import {
@@ -280,29 +284,50 @@ export async function changeDeveloperPassword(
 }
 
 /**
- * 校验应用归属：应用必须归属该开发者。
+ * 解析开发者对应用的访问角色：归属者为 OWNER，协作者按授权返回 EDITOR / VIEWER。
  * @param appId 应用 ID
  * @param developerId 开发者 ID
- * @returns 应用记录
- * @throws AppError 应用不存在或不属于该开发者时抛出
+ * @returns 应用记录与访问角色
+ * @throws AppError 应用不存在或开发者无任何访问权时抛出 FORBIDDEN
  */
-export async function assertDeveloperApp(appId: string, developerId: string): Promise<App> {
-  const app = await prisma.app.findUnique({ where: { id: appId } });
-  if (!app || app.developerId !== developerId) {
-    throw new AppError("FORBIDDEN", "无权访问该应用");
-  }
-  return app;
+export async function getDeveloperAppAccess(
+  appId: string,
+  developerId: string,
+): Promise<{ app: App; role: AppAccessRole }> {
+  const app = await prisma.app.findUnique({
+    where: { id: appId },
+    include: { collaborators: { where: { developerId }, select: { role: true } } },
+  });
+  if (!app) throw new AppError("FORBIDDEN", "无权访问该应用");
+  if (app.developerId === developerId) return { app, role: "OWNER" };
+
+  const collaborator = app.collaborators[0];
+  if (!collaborator) throw new AppError("FORBIDDEN", "无权访问该应用");
+  return { app, role: collaborator.role === "VIEWER" ? "VIEWER" : "EDITOR" };
 }
 
 /**
- * 校验应用写权限：当前实现要求应用归属该开发者。
+ * 校验应用访问权限：归属者或协作者均可读取。
  * @param appId 应用 ID
  * @param developerId 开发者 ID
  * @returns 应用记录
- * @throws AppError 应用不存在或不属于该开发者时抛出 FORBIDDEN
+ * @throws AppError 应用不存在或无访问权时抛出 FORBIDDEN
+ */
+export async function assertDeveloperApp(appId: string, developerId: string): Promise<App> {
+  return (await getDeveloperAppAccess(appId, developerId)).app;
+}
+
+/**
+ * 校验应用写权限：归属者或可编辑协作者（EDITOR）。
+ * @param appId 应用 ID
+ * @param developerId 开发者 ID
+ * @returns 应用记录
+ * @throws AppError 应用不存在、无访问权或仅只读协作者时抛出 FORBIDDEN
  */
 export async function assertDeveloperAppWrite(appId: string, developerId: string): Promise<App> {
-  return assertDeveloperApp(appId, developerId);
+  const { app, role } = await getDeveloperAppAccess(appId, developerId);
+  if (role === "VIEWER") throw new AppError("FORBIDDEN", "只读协作者无权修改该应用");
+  return app;
 }
 
 /**
@@ -319,13 +344,10 @@ export async function assertDeveloperRelease(
   const release = await prisma.release.findUnique({ where: { id: releaseId } });
   if (!release) throw new AppError("NOT_FOUND", "版本不存在");
 
-  const app = await prisma.app.findUnique({
-    where: { id: release.appId },
-    select: { developerId: true },
-  });
-  if (!app || app.developerId !== developerId) {
+  const { role } = await getDeveloperAppAccess(release.appId, developerId).catch(() => {
     throw new AppError("FORBIDDEN", "无权操作该版本");
-  }
+  });
+  if (role === "VIEWER") throw new AppError("FORBIDDEN", "只读协作者无权操作该版本");
   return release;
 }
 

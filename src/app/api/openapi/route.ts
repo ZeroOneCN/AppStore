@@ -73,7 +73,7 @@ export async function GET(request: Request): Promise<Response> {
           type: "http",
           scheme: "bearer",
           description:
-            "开发者 API Key，形如 ak_xxx。仅对 /api/dev 接口生效；签发与吊销必须使用登录会话（Cookie），不能用 Key 自我复制。",
+            "开发者 API Key，形如 ak_xxx。仅对 /api/dev 接口生效；scope=READ 的只读 Key 无法发布、修改或删除，写接口会返回 403；签发与吊销必须使用登录会话（Cookie），不能用 Key 自我复制。",
         },
       },
       headers: {
@@ -171,6 +171,7 @@ export async function GET(request: Request): Promise<Response> {
             id: { type: "string" },
             name: { type: "string" },
             prefix: { type: "string", description: "明文前缀，如 ak_3f9c" },
+            scope: { type: "string", enum: ["FULL", "READ"], description: "FULL 可读写，READ 仅可查询" },
             createdAt: { type: "string", format: "date-time" },
             lastUsedAt: { type: ["string", "null"], format: "date-time" },
             revokedAt: { type: ["string", "null"], format: "date-time" },
@@ -1144,6 +1145,75 @@ export async function GET(request: Request): Promise<Response> {
           responses: { "204": { description: "已删除" }, "403": { description: "无权访问该应用" } },
         },
       },
+      "/api/dev/apps/{id}/collaborators": {
+        get: {
+          tags: ["dev"],
+          summary: "应用协作者列表",
+          description: "归属者、编辑者与只读协作者均可查看。",
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "200": { description: "协作者列表" }, "403": { description: "无权访问该应用" } },
+        },
+        post: {
+          tags: ["dev"],
+          summary: "添加或更新协作者（仅应用归属者）",
+          description: "developer 可传开发者 ID 或用户名；role 为 EDITOR（可编辑）或 VIEWER（只读），缺省 EDITOR。",
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["developer"],
+                  properties: {
+                    developer: { type: "string" },
+                    role: { type: "string", enum: ["EDITOR", "VIEWER"], default: "EDITOR" },
+                  },
+                },
+              },
+            },
+          },
+          responses: { "201": { description: "已添加或更新" }, "403": { description: "非归属者或开发者已停用" } },
+        },
+        delete: {
+          tags: ["dev"],
+          summary: "移除协作者（仅应用归属者）",
+          security: [{ sessionCookie: [] }, { bearerApiKey: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "developer", in: "query", required: true, schema: { type: "string" } },
+          ],
+          responses: { "204": { description: "已移除" }, "403": { description: "非归属者" } },
+        },
+      },
+      "/api/admin/apps/{id}/collaborators": {
+        get: {
+          tags: ["admin"],
+          summary: "查询应用协作者",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "200": { description: "协作者列表" } },
+        },
+        post: {
+          tags: ["admin"],
+          summary: "添加或更新应用协作者",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "201": { description: "已添加或更新" }, "400": { description: "参数不合法" } },
+        },
+        delete: {
+          tags: ["admin"],
+          summary: "移除应用协作者",
+          security: [{ sessionCookie: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "developer", in: "query", required: true, schema: { type: "string" } },
+          ],
+          responses: { "204": { description: "已移除" } },
+        },
+      },
       "/api/dev/apps/{id}/releases": {
         get: {
           tags: ["dev"],
@@ -1297,7 +1367,8 @@ export async function GET(request: Request): Promise<Response> {
         post: {
           tags: ["dev"],
           summary: "签发 API Key",
-          description: "明文 Key 仅在本次响应返回一次，请立即保存；单个开发者最多 10 枚有效 Key。",
+          description:
+            "明文 Key 仅在本次响应返回一次，请立即保存；单个开发者最多 10 枚有效 Key。scope 缺省为 FULL，READ 只能调用查询接口。",
           security: [{ sessionCookie: [] }],
           requestBody: {
             required: true,
@@ -1306,7 +1377,10 @@ export async function GET(request: Request): Promise<Response> {
                 schema: {
                   type: "object",
                   required: ["name"],
-                  properties: { name: { type: "string", maxLength: 32 } },
+                  properties: {
+                    name: { type: "string", maxLength: 32 },
+                    scope: { type: "string", enum: ["FULL", "READ"], default: "FULL" },
+                  },
                 },
               },
             },

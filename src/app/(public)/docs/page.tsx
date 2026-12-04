@@ -880,7 +880,8 @@ Content-Type: application/json
             <code className="font-mono text-[12px]">/api/dev</code>
             下，只能操作本人应用。鉴权支持两种方式：浏览器里的登录会话 Cookie，或开发者 API Key（
             <code className="font-mono text-[12px]">Authorization: Bearer ak_xxx</code>）。
-            Key 的签发与吊销必须用 Cookie 会话，避免 Key 自我复制。
+            Key 的签发与吊销必须用 Cookie 会话，避免 Key 自我复制；Key 可设为只读（scope=READ），
+            只读 Key 仅能调用查询接口，发布、修改与删除会被拒绝。
           </p>
 
           <pre className="code-block mt-3 text-[11.5px]">{`# 1. 登录并保存 Cookie（脚本首次执行）
@@ -891,14 +892,16 @@ curl -c cookie.txt -X POST ${base}/api/auth/login \\
 # 2. 用登录会话签发 API Key（明文只返回一次）
 curl -b cookie.txt -X POST ${base}/api/dev/api-keys \\
   -H "Content-Type: application/json" \\
-  -d '{"name":"CI 发布脚本"}'
-# → { "key": "ak_xxx", "apiKey": { "id": "...", "prefix": "ak_xxx" } }
+  -d '{"name":"CI 发布脚本","scope":"FULL"}'
+# → { "key": "ak_xxx", "apiKey": { "id": "...", "prefix": "ak_xxx", "scope": "FULL" } }
+# scope 可填 FULL（读写）或 READ（只读查询）
 
 # 3. 之后所有 /api/dev 接口都可用 Bearer，无需再登录
 curl -H "Authorization: Bearer ak_xxx" ${base}/api/dev/apps`}</pre>
 
           <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
             <li>· Key 明文仅创建时返回一次，数据库只存 SHA-256；最多同时持有 10 枚，吊销后立即失效。</li>
+            <li>· 只读 Key（scope=READ）只能查询应用与版本，上传、发布、删除、改资料等写操作统一返回 403。</li>
             <li>· 写接口有同源校验：请求带 <code className="font-mono text-[11px]">Origin</code> 时必须与站点一致；curl / 服务端脚本不带 Origin 会被放行，浏览器跨站调用会被拒绝（403）。</li>
             <li>· <code className="font-mono text-[11px]">type</code> 必须是后台「分区管理」里已存在且启用的分区 key，否则创建应用会报「所选分区不存在或已停用」；<code className="font-mono text-[11px]">category</code> 是分类字段，与 <code className="font-mono text-[11px]">type</code> 相互独立。</li>
           </ul>

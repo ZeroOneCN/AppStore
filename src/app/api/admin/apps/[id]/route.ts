@@ -4,6 +4,7 @@ import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { deleteApp, getAppById, updateApp } from "@/server/services/app.service";
 import { logAudit } from "@/server/services/audit.service";
 import { assertDeveloperCanReceiveApp } from "@/server/services/developer.service";
+import { removeCollaborator } from "@/server/services/collaborator.service";
 
 /**
  * 更新应用基本信息、可见性与置顶。
@@ -38,6 +39,10 @@ export async function PUT(
     const app = await updateApp(id, parsed.data);
     await logAudit(session.username, "app.update", app.name, `字段：${Object.keys(parsed.data).join("、") || "无"}`);
     if (transferring) {
+      // 新归属者若原本是协作者，移除协作记录避免同时以两种身份出现
+      if (app.developerId) {
+        await removeCollaborator(id, app.developerId).catch(() => undefined);
+      }
       await logAudit(
         session.username,
         "app.transfer",

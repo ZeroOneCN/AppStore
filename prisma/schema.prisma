@@ -38,6 +38,7 @@ model Developer {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   apps         App[]
+  collaborations AppCollaborator[]
   announcementReads AnnouncementRead[]
   apiKeys      ApiKey[]
 
@@ -121,9 +122,25 @@ model App {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   releases      Release[]
+  collaborators AppCollaborator[]
 
   @@index([type, visibility])
   @@index([category])
+  @@index([developerId])
+}
+
+/// 应用协作者：把应用授权给其他开发者共同维护
+model AppCollaborator {
+  id          String    @id @default(cuid())
+  appId       String
+  app         App       @relation(fields: [appId], references: [id], onDelete: Cascade)
+  developerId String
+  developer   Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
+  /// EDITOR 可编辑 | VIEWER 只读
+  role        String    @default("EDITOR")
+  createdAt   DateTime  @default(now())
+
+  @@unique([appId, developerId])
   @@index([developerId])
 }
 
