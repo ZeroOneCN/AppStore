@@ -5,7 +5,7 @@
  * 依据：DESIGN.md（Claude 设计语言）与设计稿 site.css。
  */
 
-.theme-claude .mk-page {
+.theme-claude.mk-page {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -17,31 +17,31 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.theme-claude .mk-page a {
+.theme-claude.mk-page a {
   color: inherit;
   text-decoration: none;
 }
 
-.theme-claude .mk-page p,
-.theme-claude .mk-page h1,
-.theme-claude .mk-page h2,
-.theme-claude .mk-page h3,
-.theme-claude .mk-page h4 {
+.theme-claude.mk-page p,
+.theme-claude.mk-page h1,
+.theme-claude.mk-page h2,
+.theme-claude.mk-page h3,
+.theme-claude.mk-page h4 {
   margin: 0;
   font-weight: 400;
 }
 
-.theme-claude .mk-page button {
+.theme-claude.mk-page button {
   font-family: inherit;
 }
 
-.theme-claude .mk-page ul,
-.theme-claude .mk-page ol {
+.theme-claude.mk-page ul,
+.theme-claude.mk-page ol {
   margin: 0;
   padding: 0;
 }
 
-.theme-claude .mk-page :where(a, button, input, summary):focus-visible {
+.theme-claude.mk-page :where(a, button, input, summary):focus-visible {
   outline: 2px solid var(--claude-coral);
   outline-offset: 3px;
   border-radius: 4px;
@@ -1306,14 +1306,14 @@
 }
 
 /* 锚点滚动偏移：导航 64px + 16px 呼吸 */
-.theme-claude .mk-page [id] {
+.theme-claude.mk-page [id] {
   scroll-margin-top: 80px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-claude .mk-page *,
-  .theme-claude .mk-page *::before,
-  .theme-claude .mk-page *::after {
+  .theme-claude.mk-page *,
+  .theme-claude.mk-page *::before,
+  .theme-claude.mk-page *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
