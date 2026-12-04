@@ -1,47 +1,9 @@
-import { connection } from "next/server";
-import { Suspense } from "react";
-import { AnnouncementManager } from "@/components/admin/announcement-manager";
-import { PageHeader } from "@/components/page-header";
-import { requireAdminPage } from "@/server/http/guards";
-import { listAnnouncementsForAdmin } from "@/server/services/announcement.service";
+import { redirect } from "next/navigation";
 
 /**
- * 公告管理数据区。
- * @returns 公告发布表单与列表
- */
-async function AnnouncementContent() {
-  await connection();
-  await requireAdminPage("/admin/announcements");
-
-  const data = await listAnnouncementsForAdmin();
-
-  return (
-    <div className="w-full">
-      <PageHeader
-        title="公告管理"
-        description="向全体开发者广播通知，可查看每条公告的已读人数与具体名单"
-      />
-      <AnnouncementManager items={data.items} totalDevelopers={data.totalDevelopers} />
-    </div>
-  );
-}
-
-/**
- * 公告管理页。
- * @returns 页面内容
+ * 旧公告路由：统一收口到运营中心的公告管理页签。
+ * @returns 不渲染内容
  */
 export default function AdminAnnouncementsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-parchment" />
-          <div className="h-72 rounded-[18px] bg-parchment" />
-          <div className="h-64 rounded-[18px] bg-parchment" />
-        </div>
-      }
-    >
-      <AnnouncementContent />
-    </Suspense>
-  );
+  redirect("/admin/operations?tab=announcement");
 }

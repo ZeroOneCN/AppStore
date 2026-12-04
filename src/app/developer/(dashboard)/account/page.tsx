@@ -1,6 +1,6 @@
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { DocsEmbedded } from "@/app/(public)/docs/page";
 import { PasswordForm } from "@/components/admin/password-form";
 import { ConsoleTabs } from "@/components/console/console-tabs";
 import { ApiKeyManager } from "@/components/developer/api-key-manager";
@@ -13,21 +13,23 @@ import { getDeveloperById } from "@/server/services/developer.service";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /** 账号设置页签 */
-type AccountTab = "account" | "api-key" | "docs";
+type AccountTab = "account" | "api-key";
 
 /**
  * 读取页签，非法值回退到账号资料。
+ * 旧文档页签统一跳到独立的接入文档页。
  * @param params 查询参数
  * @returns 当前页签
  */
 function readTab(params: Record<string, string | string[] | undefined>): AccountTab {
   const raw = Array.isArray(params.tab) ? params.tab[0] : params.tab;
-  if (raw === "api-key" || raw === "docs") return raw;
+  if (raw === "docs") redirect("/developer/docs");
+  if (raw === "api-key") return raw;
   return "account";
 }
 
 /**
- * 开发者账号数据区：账号资料、API Key 与接入文档三个页签。
+ * 开发者账号数据区：账号资料与 API Key 两个页签。
  * @param props.searchParams 查询参数
  * @returns 账号设置内容
  */
@@ -41,7 +43,6 @@ async function DeveloperAccountContent({ searchParams }: { searchParams: SearchP
       items={[
         { href: "/developer/account", label: "账号资料", active: tab === "account" },
         { href: "/developer/account?tab=api-key", label: "API Key", active: tab === "api-key" },
-        { href: "/developer/account?tab=docs", label: "接入文档", active: tab === "docs" },
       ]}
     />
   );
@@ -55,19 +56,6 @@ async function DeveloperAccountContent({ searchParams }: { searchParams: SearchP
         />
         {tabs}
         <ApiKeyManager />
-      </div>
-    );
-  }
-
-  if (tab === "docs") {
-    return (
-      <div className="w-full">
-        <PageHeader
-          title="接入文档"
-          description="推荐接入一站式同步接口：一次请求完成更新检查与统计上报；另附单点更新检查、增量更新（OTA）补丁、安装上报与版本扫描说明"
-        />
-        {tabs}
-        <DocsEmbedded />
       </div>
     );
   }

@@ -16,15 +16,34 @@ function formatDate(value: string): string {
 
 /**
  * 开发者后台公告条：按跑马灯、轮播卡片或普通横幅展示，并支持标记已读。
- * @param props.items 当前开发者可见的公告
+ * 公告在客户端挂载后异步拉取，避免每次进入控制台都阻塞服务端渲染。
  * @returns 公告区域
  */
-export function DeveloperAnnouncements({ items: initialItems }: { items: DeveloperAnnouncementItem[] }) {
-  const [items, setItems] = useState(initialItems);
+export function DeveloperAnnouncements() {
+  const [items, setItems] = useState<DeveloperAnnouncementItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [readingId, setReadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [carouselIndex, setCarouselIndex] = useState(0);
+
+  // 公告属于附加信息，拉取失败保持静默，不打断控制台使用
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/dev/announcements", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: unknown) => {
+        if (cancelled) return;
+        const list =
+          payload && typeof payload === "object" && "items" in payload
+            ? (payload as { items?: DeveloperAnnouncementItem[] }).items
+            : undefined;
+        if (list) setItems(list);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const marqueeItems = items.filter((item) => item.style === "MARQUEE");
   const carouselItems = items.filter((item) => item.style === "CAROUSEL");

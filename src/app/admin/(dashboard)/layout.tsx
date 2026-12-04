@@ -41,22 +41,10 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M5 20V10m5 10V4m5 16v-7m5 7V8",
   },
   {
-    href: "/admin/recommendations",
-    label: "推荐管理",
+    href: "/admin/operations",
+    label: "运营中心",
     group: "运营",
-    icon: "M4 6h16M4 12h16M4 18h10",
-  },
-  {
-    href: "/admin/announcements",
-    label: "公告管理",
-    group: "运营",
-    icon: "M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
-  },
-  {
-    href: "/admin/achievements",
-    label: "成就管理",
-    group: "运营",
-    icon: "M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8",
+    icon: "M3 12h4l2-7 4 14 2-7h6",
   },
   {
     href: "/admin/docs",

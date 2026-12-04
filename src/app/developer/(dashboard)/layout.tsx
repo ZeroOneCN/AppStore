@@ -3,13 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ConsoleShell } from "@/components/console/console-shell";
 import type { ConsoleNavItem } from "@/components/console/console-nav";
-import { AchievementUnlockedPopup } from "@/components/developer/achievement-unlocked-popup";
 import { DeveloperAnnouncements } from "@/components/developer/developer-announcements";
-import type { DeveloperAnnouncementItem } from "@/lib/announcements";
-import type { PendingAchievementItem } from "@/lib/achievements";
 import { requireDeveloper } from "@/server/http/session";
-import { syncAchievements } from "@/server/services/achievement.service";
-import { listAnnouncementsForDeveloper } from "@/server/services/announcement.service";
 
 /**
  * 开发者导航配置（v8 目标 IA，共 7 项）。
@@ -35,13 +30,7 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   },
   {
-    href: "/developer/achievements",
-    label: "我的成就",
-    group: "数据",
-    icon: "M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8",
-  },
-  {
-    href: "/developer/account?tab=docs",
+    href: "/developer/docs",
     label: "接入文档",
     group: "资源",
     icon: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm4 4h7M9 12h7",
@@ -69,23 +58,12 @@ async function DeveloperShell({ children }: { children: React.ReactNode }) {
   await connection();
 
   let username = "";
-  let developerId = "";
   try {
     const session = await requireDeveloper();
     username = session.username;
-    developerId = session.sub;
   } catch {
     redirect("/login?next=%2Fdeveloper");
   }
-
-  // 公告加载失败不影响后台正常使用
-  const announcements: DeveloperAnnouncementItem[] = await listAnnouncementsForDeveloper(
-    developerId,
-  ).catch(() => []);
-  // 成就判定失败同样不影响后台使用，下次访问会重新尝试
-  const pendingAchievements: PendingAchievementItem[] = await syncAchievements(developerId).catch(
-    () => [],
-  );
 
   return (
     <ConsoleShell
@@ -94,8 +72,7 @@ async function DeveloperShell({ children }: { children: React.ReactNode }) {
       username={username}
       roleLabel="开发者"
     >
-      <DeveloperAnnouncements items={announcements} />
-      <AchievementUnlockedPopup items={pendingAchievements} />
+      <DeveloperAnnouncements />
       {children}
     </ConsoleShell>
   );
