@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
 import '../../core/design.dart';
+import '../../core/formatters.dart';
 import '../../core/glass.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
 import '../../services/analytics_service.dart';
 import '../../services/install_task_service.dart';
 import '../../services/release_channel.dart';
+import '../../services/update_history.dart';
 import '../../services/update_preferences.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
@@ -35,13 +37,21 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
   String? _error;
   List<UpdateItem> _items = const [];
 
+  /// 当前分段：0 待更新、1 已忽略、2 最近完成、3 全部记录。
+  int _tab = 0;
+
+  /// 完成通知的监听清理函数，页面销毁时统一移除。
+  final List<VoidCallback> _completionWatchers = <VoidCallback>[];
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AppConfig.instance.addListener(_onConfigChanged);
     UpdatePreferences.instance.addListener(_onIgnoredChanged);
+    UpdateHistory.instance.addListener(_onHistoryChanged);
     UpdatePreferences.instance.ensureLoaded();
+    UpdateHistory.instance.ensureLoaded();
     _load();
   }
 
@@ -50,7 +60,16 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     AppConfig.instance.removeListener(_onConfigChanged);
     UpdatePreferences.instance.removeListener(_onIgnoredChanged);
+    UpdateHistory.instance.removeListener(_onHistoryChanged);
+    for (final remove in _completionWatchers) {
+      remove();
+    }
     super.dispose();
+  }
+
+  /// 完成记录变化后刷新「最近完成 / 全部记录」。
+  void _onHistoryChanged() {
+    if (mounted) setState(() {});
   }
 
   /// 忽略记录变化后重新扫描，列表与角标同步收敛。
@@ -109,11 +128,54 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
     return (channel: ReleaseChannelService.instance.channel, deviceId: deviceId);
   }
 
+  /// 监听任务进入安装/完成阶段后写入一条完成记录。
+  ///
+  /// 返回值用于移除监听；同一任务只记录一次。
+  VoidCallback _watchCompletion({
+    required String key,
+    required String name,
+    required String versionName,
+    required int versionCode,
+  }) {
+    final notifier = InstallTaskService.instance.watch(key);
+    var recorded = false;
+    void listener() {
+      final phase = notifier.value?.phase;
+      if (recorded ||
+          (phase != InstallPhase.installing && phase != InstallPhase.done)) {
+        return;
+      }
+      recorded = true;
+      notifier.removeListener(listener);
+      UpdateHistory.instance.record(
+        packageName: key,
+        appName: name,
+        versionName: versionName,
+        versionCode: versionCode,
+      );
+    }
+
+    notifier.addListener(listener);
+    listener();
+    return () => notifier.removeListener(listener);
+  }
+
   /// 更新单个应用：在按钮上直接显示进度，不再跳转下载页。
   ///
   /// 下载与安装由 [InstallTaskService] 后台推进，安装器拉起后这里稍后重扫列表。
   Future<void> _updateOne(UpdateItem item) async {
     final key = item.packageName;
+    final release = item.latest;
+    if (release != null) {
+      _completionWatchers.add(
+        _watchCompletion(
+          key: key,
+          name: item.appName,
+          versionName: release.versionName,
+          versionCode: release.versionCode,
+        ),
+      );
+    }
     await InstallTaskService.instance.start(
       key: key,
       name: item.appName,
@@ -174,6 +236,7 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
           slug: item.slug,
           fileKey: '${item.packageName}-${release.versionCode}',
           expectedVersionCode: release.versionCode,
+          versionName: release.versionName,
           isSelf: item.isSelf,
           loadRelease: () async {
             // 每次下载前重新检查，拿到未过期的签名地址
@@ -193,7 +256,25 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
     }
     if (entries.isEmpty) return;
 
+    // 队列执行期间逐个监听安装阶段，完成后写入「最近完成」
+    final removers = <VoidCallback>[];
+    for (final entry in entries) {
+      removers.add(
+        _watchCompletion(
+          key: entry.key,
+          name: entry.name,
+          versionName: entry.versionName,
+          versionCode: entry.expectedVersionCode,
+        ),
+      );
+    }
+    _completionWatchers.addAll(removers);
+
     await InstallTaskService.instance.startQueue(entries);
+    // 队列结束后清理未触发的监听，避免之后误记
+    for (final remove in removers) {
+      remove();
+    }
     if (mounted) await _load();
   }
 
@@ -276,84 +357,12 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
     if (mounted) await _load();
   }
 
-  /// 已忽略列表：逐条恢复，恢复后重新参与更新检测。
-  Future<void> _showIgnoredSheet() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: ListenableBuilder(
-          listenable: UpdatePreferences.instance,
-          builder: (context, _) {
-            final records = UpdatePreferences.instance.ignored;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          '已忽略的更新',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${records.length} 个',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: GlassColors.of(context).textFaint,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (records.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 20, 20, 32),
-                    child: Text('暂无忽略项'),
-                  )
-                else
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 360),
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final record in records)
-                          ListTile(
-                            title: Text(record.appName),
-                            subtitle: Text(
-                              record.permanent
-                                  ? '永久忽略'
-                                  : '忽略到版本 ${record.untilVersionCode}',
-                            ),
-                            trailing: TextButton(
-                              onPressed: () => UpdatePreferences.instance
-                                  .restore(record.packageName),
-                              child: const Text('恢复'),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 8),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(body: SafeArea(bottom: false, child: _buildBody()));
   }
 
-  /// 按加载与错误状态构建主体。
+  /// 按加载、分段与错误状态构建主体。
   Widget _buildBody() {
     if (_loading && _items.isEmpty) {
       return const LoadingView(message: '正在检测更新…');
@@ -362,7 +371,11 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
       return ErrorRetryView(message: _error!, onRetry: _load);
     }
 
-    final scheme = Theme.of(context).colorScheme;
+    final c = GlassColors.of(context);
+    final totalBytes = _items.fold<int>(
+      0,
+      (sum, item) => sum + (item.latest?.fileSize ?? 0),
+    );
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -375,105 +388,148 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
           bottomNavInset(context),
         ),
         children: [
-          const PageTitle(text: '更新'),
+          const PageTitle(text: '更 新'),
+          const SizedBox(height: 14),
+          _UpdateTabs(
+            index: _tab,
+            onChanged: (index) => setState(() => _tab = index),
+          ),
           const SizedBox(height: 12),
-          if (UpdatePreferences.instance.ignored.isNotEmpty) ...[
-            _IgnoredBar(
-              count: UpdatePreferences.instance.ignored.length,
-              onTap: _showIgnoredSheet,
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (_items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 48),
-              child: EmptyView(
-                title: '所有应用都是最新版本',
-                subtitle: '下拉可重新检测更新',
-                icon: Icons.check_circle_outline_rounded,
-              ),
-            )
-          else ...[
-            ValueListenableBuilder<InstallQueueState?>(
-              valueListenable: InstallTaskService.instance.queue,
-              builder: (context, queueState, _) {
-                return _AllUpdateButton(
-                  count: _items.length,
-                  queue: queueState,
-                  onTap: queueState == null ? _updateAll : _stopQueue,
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            for (final item in _items)
-              _UpdateCard(
-                item: item,
-                onUpdate: () => _updateOne(item),
-                onTap: () => _openDetail(item),
-                onIgnore: item.forceUpdate
-                    ? null
-                    : () => _showIgnoreActions(item),
-              ),
-          ],
-          if (_items.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Center(
+          if (_tab == 0) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 2, bottom: 10),
               child: Text(
-                '下拉可重新检测更新',
-                style: TextStyle(fontSize: 11, color: scheme.outline),
+                _items.isEmpty
+                    ? '全部应用已是最新版本'
+                    : '${_items.length} 个应用可更新 · 共 ${formatBytes(totalBytes)}',
+                style: TextStyle(fontSize: 11.5, color: c.textFaint),
               ),
             ),
-          ],
+            if (_items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 36),
+                child: EmptyView(
+                  title: '所有应用都是最新版本',
+                  subtitle: '下拉可重新检测更新',
+                  icon: Icons.check_circle_outline_rounded,
+                ),
+              )
+            else ...[
+              ValueListenableBuilder<InstallQueueState?>(
+                valueListenable: InstallTaskService.instance.queue,
+                builder: (context, queueState, _) {
+                  return _AllUpdateCard(
+                    count: _items.length,
+                    queue: queueState,
+                    onTap: queueState == null ? _updateAll : _stopQueue,
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              for (final item in _items)
+                _UpdateCard(
+                  item: item,
+                  onUpdate: () => _updateOne(item),
+                  onTap: () => _openDetail(item),
+                  onIgnore: item.forceUpdate
+                      ? null
+                      : () => _showIgnoreActions(item),
+                ),
+            ],
+          ] else if (_tab == 1)
+            _IgnoredList(
+              onRestore: (packageName) async {
+                await UpdatePreferences.instance.restore(packageName);
+                if (mounted) await _load();
+              },
+            )
+          else if (_tab == 2)
+            _HistoryList(
+              title: '最近完成',
+              entries: UpdateHistory.instance.recent(),
+            )
+          else
+            _HistoryList(
+              title: '全部记录',
+              entries: UpdateHistory.instance.entries,
+              onClear: UpdateHistory.instance.entries.isEmpty
+                  ? null
+                  : () => UpdateHistory.instance.clear(),
+            ),
         ],
       ),
     );
   }
 }
 
-/// 已忽略入口：一行玻璃条，点按打开忽略列表。
-class _IgnoredBar extends StatelessWidget {
-  const _IgnoredBar({required this.count, required this.onTap});
+/// 更新页分段：待更新 / 已忽略 / 最近完成 / 全部记录。
+class _UpdateTabs extends StatelessWidget {
+  const _UpdateTabs({required this.index, required this.onChanged});
 
-  /// 已忽略数量。
-  final int count;
+  /// 当前分段下标。
+  final int index;
 
-  /// 打开忽略列表。
-  final VoidCallback onTap;
+  /// 切换分段回调。
+  final ValueChanged<int> onChanged;
+
+  /// 分段文案，与设计稿保持一致。
+  static const List<String> _labels = ['待更新', '已忽略', '最近完成', '全部记录'];
 
   @override
   Widget build(BuildContext context) {
     final c = GlassColors.of(context);
-    return InkWell(
-      onTap: onTap,
-      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-      highlightColor: Colors.transparent,
-      splashColor: Colors.transparent,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
-        child: Row(
-          children: [
-            Icon(Icons.visibility_off_outlined, size: 15, color: c.textFaint),
-            const SizedBox(width: 7),
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: c.surfaceRaised,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: c.border),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < _labels.length; i++)
             Expanded(
-              child: Text(
-                '已忽略 $count 个更新',
-                style: TextStyle(fontSize: 12.5, color: c.textDim),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: i == index ? c.surface : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: i == index
+                        ? Border.all(color: c.border)
+                        : Border.all(color: Colors.transparent),
+                  ),
+                  child: Text(
+                    _labels[i],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: i == index
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: i == index ? c.text : c.textDim,
+                    ),
+                  ),
+                ),
               ),
             ),
-            Text('管理', style: TextStyle(fontSize: 12.5, color: c.accent)),
-            Icon(Icons.chevron_right_rounded, size: 16, color: c.accent),
-          ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// 全部更新：34 高浅蓝胶囊，整行铺满。
+/// 全部更新汇总卡：左侧标题、数量胶囊与右侧开始按钮。
 ///
-/// 队列运行时显示「更新中 2/5」，再次点按即停止；不再跳转批量页。
-class _AllUpdateButton extends StatelessWidget {
-  const _AllUpdateButton({
+/// 队列运行时按钮显示「2/5 停止」，点按即停止。
+class _AllUpdateCard extends StatelessWidget {
+  const _AllUpdateCard({
     required this.count,
     required this.queue,
     required this.onTap,
@@ -493,48 +549,267 @@ class _AllUpdateButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final c = GlassColors.of(context);
     final running = queue != null;
-    final label = running
-        ? '更新中 ${queue!.index}/${queue!.total} · 点按停止'
-        : '全部更新 · $count 个';
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: c.surfaceRaised,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(color: c.border),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (running) ...[
-              SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.8,
-                  color: scheme.primary,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: c.surfaceRaised,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: c.border),
+      ),
+      child: Row(
+        children: [
+          Text(
+            '全部更新',
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
+              color: c.text,
+            ),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(color: c.border),
+            ),
+            child: Text(
+              '$count 个',
+              style: TextStyle(fontSize: 10.5, color: c.textDim),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Container(
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    scheme.primary,
+                    scheme.primary.withValues(alpha: 0.82),
+                  ],
                 ),
               ),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.1,
-                color: scheme.primary,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (running) ...[
+                    SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.8,
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    running ? '${queue!.index}/${queue!.total} 停止' : '开始',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onPrimary,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+/// 已忽略列表：逐条恢复，恢复后重新参与更新检测。
+class _IgnoredList extends StatelessWidget {
+  const _IgnoredList({required this.onRestore});
+
+  /// 恢复指定包名的忽略记录。
+  final Future<void> Function(String packageName) onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    final records = UpdatePreferences.instance.ignored;
+    if (records.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 40),
+        child: EmptyView(
+          title: '暂无忽略项',
+          subtitle: '在更新行右侧选择忽略后会出现在这里',
+          icon: Icons.visibility_off_outlined,
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (final record in records)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+              decoration: BoxDecoration(
+                color: c.surfaceRaised,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: c.border),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.visibility_off_outlined,
+                    size: 18,
+                    color: c.textFaint,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          record.appName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.text,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          record.permanent
+                              ? '永久忽略'
+                              : '忽略到版本 ${record.untilVersionCode}',
+                          style: TextStyle(fontSize: 10.5, color: c.textFaint),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => onRestore(record.packageName),
+                    child: const Text('恢复'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 更新完成记录列表：最近完成与全部记录共用。
+class _HistoryList extends StatelessWidget {
+  const _HistoryList({
+    required this.title,
+    required this.entries,
+    this.onClear,
+  });
+
+  /// 列表标题，用于空态与清空按钮的语境。
+  final String title;
+
+  /// 完成记录。
+  final List<UpdateCompletion> entries;
+
+  /// 清空回调，为空时不显示清空按钮。
+  final Future<void> Function()? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final c = GlassColors.of(context);
+
+    if (entries.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 40),
+        child: EmptyView(
+          title: '还没有更新记录',
+          subtitle: '$title会在完成更新后自动生成',
+          icon: Icons.history_rounded,
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        if (onClear != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: onClear,
+              child: const Text('清空记录'),
+            ),
+          ),
+        for (final entry in entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              decoration: BoxDecoration(
+                color: c.surfaceRaised,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: c.border),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          entry.appName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.text,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'v${entry.versionName} · ${_formatTime(entry.completedAt)}',
+                          style: TextStyle(fontSize: 10.5, color: c.textFaint),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '已完成',
+                    style: TextStyle(fontSize: 10.5, color: scheme.primary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// 把完成时间格式化为 MM-dd HH:mm。
+  String _formatTime(DateTime time) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(time.month)}-${two(time.day)} '
+        '${two(time.hour)}:${two(time.minute)}';
   }
 }
 

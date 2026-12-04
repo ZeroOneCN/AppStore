@@ -152,6 +152,7 @@ class InstallQueueEntry {
     this.iconUrl,
     this.fileKey,
     this.expectedVersionCode = 0,
+    this.versionName = '',
     this.isSelf = false,
   });
 
@@ -175,6 +176,9 @@ class InstallQueueEntry {
 
   /// 目标版本号：队列靠它判断「装的是不是新版本」，只看包是否存在会把旧版本当成装好。
   final int expectedVersionCode;
+
+  /// 目标版本名，用于完成记录展示。
+  final String versionName;
 
   /// 是否为商店自身：永远排在最后，避免自更新替换进程打断队列。
   final bool isSelf;
