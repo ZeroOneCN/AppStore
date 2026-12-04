@@ -842,12 +842,13 @@ export function AppCreateWizard({
             </div>
           ) : null}
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={goReview} className="btn-primary">
-              下一步
-            </button>
+          {/* 长表单底部常驻操作条：滚到任何位置都能直接返回或继续 */}
+          <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-5 flex flex-wrap justify-end gap-2 border-t border-hairline bg-[var(--claude-canvas)] px-5 py-3">
             <button type="button" onClick={() => setStep(1)} className="btn-secondary">
               上一步
+            </button>
+            <button type="button" onClick={goReview} className="btn-primary">
+              下一步
             </button>
           </div>
         </section>
@@ -894,21 +895,17 @@ export function AppCreateWizard({
             </div>
           </dl>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => setStep(2)} className="btn-secondary">
+              上一步
+            </button>
             <button
               type="button"
               onClick={() => void handleCreate()}
               disabled={submitting}
               className="btn-primary"
             >
-              {submitting
-                ? "创建中…"
-                : isRelease
-                  ? "创建并发布"
-                  : "创建应用"}
-            </button>
-            <button type="button" onClick={() => setStep(2)} className="btn-secondary">
-              上一步
+              {submitting ? "创建中…" : isRelease ? "创建并发布" : "创建应用"}
             </button>
           </div>
         </section>

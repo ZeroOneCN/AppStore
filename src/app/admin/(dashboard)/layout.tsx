@@ -12,7 +12,7 @@ import { requireAdmin } from "@/server/http/session";
 const NAV_ITEMS: ConsoleNavItem[] = [
   {
     href: "/admin",
-    label: "概览",
+    label: "工作概览",
     group: "工作台",
     icon: "M3 12 12 3l9 9M5 10v10h5v-6h4v6h5V10",
   },
@@ -42,21 +42,27 @@ const NAV_ITEMS: ConsoleNavItem[] = [
   },
   {
     href: "/admin/recommendations",
-    label: "推荐位",
+    label: "推荐管理",
     group: "运营",
     icon: "M4 6h16M4 12h16M4 18h10",
   },
   {
     href: "/admin/announcements",
-    label: "公告",
+    label: "公告管理",
     group: "运营",
     icon: "M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
   },
   {
     href: "/admin/achievements",
-    label: "成就",
+    label: "成就管理",
     group: "运营",
     icon: "M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8",
+  },
+  {
+    href: "/admin/docs",
+    label: "接入文档",
+    group: "资源",
+    icon: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm4 4h7M9 12h7",
   },
   {
     href: "/admin/logs",

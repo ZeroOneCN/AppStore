@@ -29,9 +29,9 @@ interface TodoItem {
 
 /** 待处理小圆点颜色 */
 const TODO_DOT: Record<TodoTone, string> = {
-  coral: "bg-[var(--claude-coral)]",
-  amber: "bg-[var(--claude-amber)]",
-  teal: "bg-[var(--claude-teal)]",
+  coral: "console-dot--coral",
+  amber: "console-dot--amber",
+  teal: "console-dot--teal",
 };
 
 /**
@@ -74,7 +74,7 @@ async function OverviewContent() {
       title: `${drafts.length} 个草稿超过 24 小时未发布`,
       hint: `最近一个：${drafts[0].name} · ${formatDateTime(drafts[0].updatedAt)}`,
       action: "去发布",
-      href: "/admin/apps",
+      href: "/admin/apps?status=draft",
     });
   }
   if (retireRows.length > 0) {
@@ -118,21 +118,17 @@ async function OverviewContent() {
   return (
     <div className="w-full">
       <PageHeader
+        eyebrow="工作台"
         title={`${greetingFor()}，${session.username}`}
         description={summaryParts.join(" · ")}
         actions={
-          <>
-            <button type="button" className="btn-secondary" disabled title="周报导出将在后续版本提供">
-              导出周报
-            </button>
-            <Link href="/admin/apps/new" className="btn-primary">
-              新建应用
-            </Link>
-          </>
+          <Link href="/admin/apps/new" className="btn-primary">
+            新建应用
+          </Link>
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="console-metrics">
         <StatCard
           label="应用总数"
           value={stats.appTotal}
@@ -151,29 +147,31 @@ async function OverviewContent() {
         <StatCard
           label="存储占用"
           value={formatBytes(diagnostics.storageTotalBytes)}
-          hint={
-            diagnostics.disk ? `磁盘 ${diagnostics.disk.usagePercent}%` : "磁盘占用不可读"
-          }
+          hint={diagnostics.disk ? `磁盘 ${diagnostics.disk.usagePercent}%` : "磁盘占用不可读"}
         />
       </div>
 
-      <div className="mt-5 grid items-stretch gap-4 lg:grid-cols-[1.35fr_0.85fr]">
-        <section className="surface flex flex-col p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">待处理</h2>
-            <span className="chip">{todos.length} 项</span>
+      <div className="console-split mt-6">
+        <section className="console-panel">
+          <div className="console-panel__head">
+            <h2>待处理</h2>
+            <div className="console-panel__right">
+              <span className="chip">{todos.length} 项</span>
+            </div>
           </div>
 
           {todos.length === 0 ? (
-            <p className="mt-6 flex-1 text-sm text-ink-muted">当前没有需要处理的事项。</p>
+            <p className="px-5 py-12 text-center text-[13px] text-ink-muted">
+              当前没有需要处理的事项。
+            </p>
           ) : (
-            <ul className="mt-4 flex-1 divide-y divide-hairline">
+            <ul className="console-list">
               {todos.map((item) => (
-                <li key={item.key} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className={`size-2 shrink-0 rounded-full ${TODO_DOT[item.tone]}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium text-ink">{item.title}</p>
-                    <p className="mt-0.5 truncate text-[12px] text-ink-muted">{item.hint}</p>
+                <li key={item.key}>
+                  <span className={`console-dot ${TODO_DOT[item.tone]}`} />
+                  <div className="console-list__main">
+                    <b>{item.title}</b>
+                    <span>{item.hint}</span>
                   </div>
                   <Link href={item.href} className="btn-ghost btn-xs shrink-0">
                     {item.action}
@@ -184,22 +182,24 @@ async function OverviewContent() {
           )}
         </section>
 
-        <section className="surface flex flex-col p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">最近活动</h2>
-            <span className="chip">最新 4 条</span>
+        <section className="console-panel">
+          <div className="console-panel__head">
+            <h2>最近活动</h2>
+            <div className="console-panel__right">
+              <span className="chip">最新 4 条</span>
+            </div>
           </div>
 
           {audit.items.length === 0 ? (
-            <p className="mt-6 flex-1 text-sm text-ink-muted">还没有操作记录。</p>
+            <p className="px-5 py-12 text-center text-[13px] text-ink-muted">还没有操作记录。</p>
           ) : (
-            <ul className="mt-4 flex-1 space-y-3">
+            <ul className="console-list">
               {audit.items.map((item) => (
-                <li key={item.id} className="flex gap-3 text-[12px] leading-5">
-                  <time className="shrink-0 font-mono text-ink-muted tabular-nums">
+                <li key={item.id}>
+                  <time className="mt-0.5 w-10 shrink-0 font-mono text-[11px] text-ink-muted tabular-nums">
                     {formatDateTime(item.createdAt).slice(-5)}
                   </time>
-                  <span className="min-w-0 text-ink-muted">
+                  <span className="min-w-0 flex-1 text-[12.5px] leading-5 text-ink-muted">
                     <b className="font-medium text-ink">{item.actor}</b>{" "}
                     {AUDIT_ACTION_LABEL[item.action] ?? item.action}
                     {item.target ? ` · ${item.target}` : ""}
@@ -211,25 +211,21 @@ async function OverviewContent() {
         </section>
       </div>
 
-      <section className="mt-4 rounded-[12px] bg-[var(--claude-dark)] p-5 text-[var(--claude-on-dark)]">
+      <section className="console-dark mt-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold">近 7 天下载</h2>
-            <p className="mt-1 text-[12px] text-[var(--claude-on-dark-soft)]">
+            <h2>近 7 天下载</h2>
+            <p className="console-dark__sub">
               峰值 {peak.label} · {peak.downloads.toLocaleString("zh-CN")} 次 · 今天{" "}
               {todayDownloads.toLocaleString("zh-CN")} 次
             </p>
           </div>
-          <div className="flex items-center gap-1 rounded-[8px] bg-[var(--claude-dark-elev)] p-1">
+          <div className="console-seg-dark">
             {[7, 30, 90].map((days) => (
               <Link
                 key={days}
                 href={`/admin/data?days=${days}`}
-                className={`rounded-[6px] px-3 py-1.5 text-[12px] leading-none transition ${
-                  days === 7
-                    ? "bg-[var(--claude-dark-soft)] text-[var(--claude-on-dark)]"
-                    : "text-[var(--claude-on-dark-soft)] hover:text-[var(--claude-on-dark)]"
-                }`}
+                aria-current={days === 7 ? "page" : undefined}
               >
                 {days} 天
               </Link>
@@ -268,9 +264,12 @@ export default function AdminOverviewPage() {
       fallback={
         <div className="w-full animate-pulse space-y-4">
           <div className="h-10 w-56 rounded-[11px] bg-parchment" />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="console-metrics">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[104px] rounded-[12px] bg-parchment" />
+              <div key={index} className="h-[104px] px-3 py-4">
+                <div className="h-3 w-16 rounded bg-parchment" />
+                <div className="mt-3 h-7 w-24 rounded bg-parchment" />
+              </div>
             ))}
           </div>
           <div className="h-64 rounded-[12px] bg-parchment" />

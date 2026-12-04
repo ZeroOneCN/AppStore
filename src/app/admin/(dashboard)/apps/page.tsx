@@ -19,6 +19,7 @@ type AdminAppsSearchParams = Promise<{
   q?: string;
   type?: string;
   visibility?: string;
+  status?: string;
   sort?: string;
   page?: string;
 }>;
@@ -49,7 +50,7 @@ function buildHref(
 /**
  * 后台应用列表数据区。
  * @param props.searchParams 关键词、类型、可见性、排序与页码
- * @returns 概览统计、筛选栏与应用卡片网格
+ * @returns 指标带、筛选工具栏与应用表格
  */
 async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchParams }) {
   await connection();
@@ -61,17 +62,22 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
   const q = (raw.q ?? "").trim();
   const type = raw.type && sectionMap.has(raw.type) ? raw.type : "";
   const visibility = raw.visibility === "PUBLIC" || raw.visibility === "PRIVATE" ? raw.visibility : "";
+  const status = raw.status === "draft" || raw.status === "published" ? raw.status : "";
   const sort = raw.sort === "name" || raw.sort === "downloads" ? raw.sort : "recent";
   const activeParams: Record<string, string> = {};
   if (q) activeParams.q = q;
   if (type) activeParams.type = type;
   if (visibility) activeParams.visibility = visibility;
+  if (status) activeParams.status = status;
   if (sort !== "recent") activeParams.sort = sort;
 
   const keyword = q.toLowerCase();
   const filtered = apps.filter((app) => {
     if (type && app.type !== type) return false;
     if (visibility && app.visibility !== visibility) return false;
+    // 草稿定义为尚未产生当前版本；已发布则至少有一个正式版本
+    if (status === "draft" && app.currentVersion) return false;
+    if (status === "published" && !app.currentVersion) return false;
     if (!keyword) return true;
     return (
       app.name.toLowerCase().includes(keyword) ||
@@ -119,11 +125,14 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
     },
   ].slice(0, 4);
 
+  const filteredActive = Boolean(q || type || visibility || status);
+
   return (
     <>
       <PageHeader
+        eyebrow="应用"
         title="应用管理"
-        description="统一管理应用信息、版本发布与安装包"
+        description="统一管理应用信息、版本发布与安装包；列表按最近活动排序，点击行进入详情"
         actions={
           <Link href="/admin/apps/new" className="btn-primary">
             新建应用
@@ -131,180 +140,207 @@ async function AppsContent({ searchParams }: { searchParams: AdminAppsSearchPara
         }
       />
 
-      <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="console-metrics">
         {statItems.map((item) => (
           <StatCard key={item.label} label={item.label} value={item.value} hint={item.hint} />
         ))}
-      </dl>
+      </div>
 
-      <form
-        method="get"
-        className="surface mb-5 grid grid-cols-2 gap-2 p-3 sm:flex sm:flex-wrap sm:items-center"
-        aria-label="应用筛选"
-      >
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="搜索名称、标识、简介或包名"
-          className="input-apple col-span-2 h-10 min-w-0 sm:min-w-[180px] sm:flex-1"
-          aria-label="关键词搜索"
-        />
-        <Select
-          name="type"
-          defaultValue={type}
-          className="h-10 w-full min-w-0 sm:w-auto"
-          menuClassName="w-max min-w-full"
-          ariaLabel="类型筛选"
-          options={[
-            { value: "", label: "全部类型" },
-            ...sections.map((section) => ({ value: section.key, label: section.name })),
-          ]}
-        />
-        <Select
-          name="visibility"
-          defaultValue={visibility}
-          className="h-10 w-full min-w-0 sm:w-auto"
-          menuClassName="w-max min-w-full"
-          ariaLabel="可见性筛选"
-          options={[
-            { value: "", label: "全部可见性" },
-            { value: "PUBLIC", label: "公开" },
-            { value: "PRIVATE", label: "私有" },
-          ]}
-        />
-        <Select
-          name="sort"
-          defaultValue={sort}
-          className="h-10 w-full min-w-0 sm:w-auto"
-          menuClassName="w-max min-w-full"
-          ariaLabel="排序方式"
-          options={[
-            { value: "recent", label: "最近更新" },
-            { value: "name", label: "名称" },
-            { value: "downloads", label: "下载次数" },
-          ]}
-        />
-        <button type="submit" className="btn-secondary btn-sm w-full sm:w-auto">
-          筛选
-        </button>
-        <Link
-          href="/admin/apps"
-          className="btn-ghost btn-xs col-span-2 sm:col-span-1"
-        >
-          重置
-        </Link>
-      </form>
+      <section className="console-panel mt-6">
+        <form method="get" className="console-toolbar" aria-label="应用筛选">
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="搜索名称、标识、简介或包名"
+            className="input-apple h-10 w-full min-w-0 sm:w-64"
+            aria-label="关键词搜索"
+          />
+          <Select
+            name="type"
+            defaultValue={type}
+            className="h-10 w-full min-w-0 sm:w-40"
+            menuClassName="w-max min-w-full"
+            ariaLabel="类型筛选"
+            options={[
+              { value: "", label: "全部类型" },
+              ...sections.map((section) => ({ value: section.key, label: section.name })),
+            ]}
+          />
+          <Select
+            name="visibility"
+            defaultValue={visibility}
+            className="h-10 w-full min-w-0 sm:w-36"
+            menuClassName="w-max min-w-full"
+            ariaLabel="可见性筛选"
+            options={[
+              { value: "", label: "全部可见性" },
+              { value: "PUBLIC", label: "公开" },
+              { value: "PRIVATE", label: "私有" },
+            ]}
+          />
+          <Select
+            name="status"
+            defaultValue={status}
+            className="h-10 w-full min-w-0 sm:w-32"
+            menuClassName="w-max min-w-full"
+            ariaLabel="发布状态筛选"
+            options={[
+              { value: "", label: "全部状态" },
+              { value: "published", label: "已发布" },
+              { value: "draft", label: "草稿" },
+            ]}
+          />
+          <Select
+            name="sort"
+            defaultValue={sort}
+            className="h-10 w-full min-w-0 sm:w-36"
+            menuClassName="w-max min-w-full"
+            ariaLabel="排序方式"
+            options={[
+              { value: "recent", label: "最近更新" },
+              { value: "name", label: "名称" },
+              { value: "downloads", label: "下载次数" },
+            ]}
+          />
+          <button type="submit" className="btn-secondary btn-sm h-10">
+            筛选
+          </button>
+          <Link href="/admin/apps" className="btn-ghost btn-xs h-10">
+            重置
+          </Link>
+          <span className="console-toolbar__count console-toolbar__spacer">
+            共 {sorted.length} 个{filteredActive ? "（已筛选）" : ""}
+          </span>
+        </form>
 
-      <p className="mb-3 text-xs text-ink-muted">
-        共 {sorted.length} 个应用
-        {sorted.length > PAGE_SIZE ? ` · 第 ${currentPage}/${totalPages} 页` : ""}
-        {q || type || visibility ? "（已筛选）" : ""}
-      </p>
-
-      {apps.length === 0 ? (
-        <EmptyState
-          title="还没有应用"
-          description="先创建应用，再上传 APK 或填写网页链接"
-          action={
-            <Link href="/admin/apps/new" className="btn-primary">
-              新建应用
-            </Link>
-          }
-        />
-      ) : pageItems.length === 0 ? (
-        <EmptyState
-          title="没有匹配的应用"
-          description="换个关键词，或清除筛选条件后重试"
-          action={
-            <Link href="/admin/apps" className="btn-secondary">
-              清除筛选
-            </Link>
-          }
-        />
-      ) : (
-        <>
-          <div className="grid auto-rows-fr gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
-            {pageItems.map((app) => (
-              <Link
-                key={app.id}
-                href={`/admin/apps/${app.id}`}
-                className="flex flex-col gap-3 rounded-[18px] border border-hairline bg-white p-4 transition duration-300 hover:-translate-y-0.5 hover:border-brand/40"
-              >
-                <div className="flex items-start gap-3">
-                  <AppIcon name={app.name} iconUrl={app.iconUrl} size={48} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h2 className="truncate text-sm font-semibold">{app.name}</h2>
-                      {app.pinned ? (
-                        <span className="shrink-0 rounded-full bg-[#fff9ec] px-2 py-0.5 text-[11px] text-[#8a6100]">
-                          置顶
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 truncate text-xs text-ink-muted">/{app.slug}</p>
-                    {/* 固定预留两行简介高度，保证不同卡片下方的标签与底栏对齐 */}
-                    <p className="mt-1 line-clamp-2 min-h-[32px] text-xs text-ink-muted">
-                      {app.summary}
-                    </p>
-                  </div>
-                </div>
-
-                {/* 标签固定单行高度，超长或过多时裁切，保证卡片之间高度一致 */}
-                <div className="flex h-[22px] flex-nowrap items-center gap-1.5 overflow-hidden">
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      sectionMap.get(app.type)?.mode === "WEB"
-                        ? "bg-parchment text-ink"
-                        : "bg-brand-soft text-brand"
-                    }`}
-                  >
-                    {sectionMap.get(app.type)?.name ?? app.type}
-                  </span>
-                  <span className="shrink-0 rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
-                    {app.category}
-                  </span>
-                  {app.developer ? (
-                    <span className="max-w-[104px] shrink-0 truncate rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted" title={app.developer.displayName || app.developer.username}>
-                      {app.developer.displayName || app.developer.username}
-                    </span>
-                  ) : null}
-                  {app.visibility === "PRIVATE" ? (
-                    <span className="shrink-0 rounded-full bg-[#fdf2f1] px-2 py-0.5 text-[11px] font-medium text-[#c0392b]">
-                      私有
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-hairline pt-3 text-xs text-ink-muted">
-                  <span className="truncate">
-                    {app.currentVersion ? `当前 v${app.currentVersion.versionName}` : "尚未发布"}
-                  </span>
-                  <span className="shrink-0">{formatDateTime(new Date(activityTime(app)).toISOString())}</span>
-                </div>
+        {apps.length === 0 ? (
+          <EmptyState
+            title="还没有应用"
+            description="先创建应用，再上传 APK 或填写网页链接"
+            action={
+              <Link href="/admin/apps/new" className="btn-primary">
+                新建应用
               </Link>
-            ))}
-          </div>
+            }
+          />
+        ) : pageItems.length === 0 ? (
+          <EmptyState
+            title="没有匹配的应用"
+            description="换个关键词，或清除筛选条件后重试"
+            action={
+              <Link href="/admin/apps" className="btn-secondary">
+                清除筛选
+              </Link>
+            }
+          />
+        ) : (
+          <>
+            <div className="console-table-wrap">
+              <table className="console-table">
+                <thead>
+                  <tr>
+                    <th>应用</th>
+                    <th>分区 · 分类</th>
+                    <th>开发者</th>
+                    <th>版本</th>
+                    <th className="is-right">下载</th>
+                    <th>最近更新</th>
+                    <th>状态</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((app) => (
+                    <tr key={app.id}>
+                      <td>
+                        <Link href={`/admin/apps/${app.id}`} className="console-app-cell">
+                          <AppIcon name={app.name} iconUrl={app.iconUrl} size={32} />
+                          <span className="min-w-0">
+                            <b>{app.name}</b>
+                            <span>/{app.slug}</span>
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="is-nowrap">
+                        {sectionMap.get(app.type)?.name ?? app.type}
+                        <span className="text-ink-muted"> · {app.category}</span>
+                      </td>
+                      <td className="is-nowrap">
+                        {app.developer
+                          ? app.developer.displayName || app.developer.username
+                          : <span className="is-muted">未指派</span>}
+                      </td>
+                      <td className="is-nowrap">
+                        {app.currentVersion ? (
+                          `v${app.currentVersion.versionName}`
+                        ) : (
+                          <span className="status-pill status-pill--warn">草稿</span>
+                        )}
+                      </td>
+                      <td className="is-right">
+                        {app.downloadCount.toLocaleString("zh-CN")}
+                      </td>
+                      <td className="is-nowrap is-muted">
+                        {formatDateTime(new Date(activityTime(app)).toISOString())}
+                      </td>
+                      <td className="is-nowrap">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {app.pinned ? (
+                            <span className="status-pill status-pill--info status-pill--plain">
+                              置顶
+                            </span>
+                          ) : null}
+                          {app.visibility === "PRIVATE" ? (
+                            <span className="status-pill status-pill--bad">私有</span>
+                          ) : (
+                            <span className="text-[12px] text-ink-muted">公开</span>
+                          )}
+                        </span>
+                      </td>
+                      <td className="is-nowrap">
+                        <Link href={`/admin/apps/${app.id}`} className="btn-ghost btn-xs">
+                          管理
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-          {totalPages > 1 ? (
-            <nav className="mt-6 flex items-center justify-center gap-2 text-sm" aria-label="分页">
-              {currentPage > 1 ? (
-                <Link href={buildHref(activeParams, { page: String(currentPage - 1) })} className="btn-secondary">
-                  上一页
-                </Link>
-              ) : null}
-              <span className="px-2 text-xs text-ink-muted">
-                {currentPage} / {totalPages}
+            {totalPages > 1 ? (
+            <div className="console-panel__foot flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[12px] text-ink-muted">
+                第 {currentPage} / {totalPages} 页
               </span>
-              {currentPage < totalPages ? (
-                <Link href={buildHref(activeParams, { page: String(currentPage + 1) })} className="btn-secondary">
-                  下一页
-                </Link>
-              ) : null}
-            </nav>
-          ) : null}
-        </>
-      )}
+              <div className="flex items-center gap-2">
+                {currentPage > 1 ? (
+                  <Link
+                    href={buildHref(activeParams, { page: String(currentPage - 1) })}
+                    className="btn-secondary btn-sm"
+                  >
+                    上一页
+                  </Link>
+                ) : (
+                  <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">上一页</span>
+                )}
+                {currentPage < totalPages ? (
+                  <Link
+                    href={buildHref(activeParams, { page: String(currentPage + 1) })}
+                    className="btn-secondary btn-sm"
+                  >
+                    下一页
+                  </Link>
+                ) : (
+                  <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">下一页</span>
+                )}
+              </div>
+            </div>
+            ) : null}
+          </>
+        )}
+      </section>
     </>
   );
 }
@@ -319,24 +355,21 @@ export default function AdminAppsPage({ searchParams }: { searchParams: AdminApp
     <Suspense
       fallback={
         <div className="animate-pulse">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="space-y-2">
-              <div className="h-8 w-40 rounded-[11px] bg-parchment" />
-              <div className="h-4 w-64 max-w-full rounded bg-parchment" />
-            </div>
-            <div className="h-10 w-24 rounded-xl bg-parchment" />
+          <div className="space-y-2">
+            <div className="h-3 w-16 rounded bg-parchment" />
+            <div className="h-8 w-40 rounded-[11px] bg-parchment" />
+            <div className="h-4 w-64 max-w-full rounded bg-parchment" />
           </div>
-          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="console-metrics mt-6">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[92px] rounded-[18px] bg-parchment" />
+              <div key={index} className="h-[92px] px-3 py-4">
+                <div className="h-3 w-16 rounded bg-parchment" />
+                <div className="mt-3 h-7 w-24 rounded bg-parchment" />
+              </div>
             ))}
           </div>
-          <div className="mt-6 h-16 rounded-[18px] bg-parchment" />
-          <div className="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <div key={index} className="h-40 rounded-[18px] bg-parchment" />
-            ))}
-          </div>
+          <div className="mt-6 h-16 rounded-[12px] bg-parchment" />
+          <div className="mt-6 h-80 rounded-[12px] bg-parchment" />
         </div>
       }
     >

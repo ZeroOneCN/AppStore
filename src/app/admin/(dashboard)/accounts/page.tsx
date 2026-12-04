@@ -60,11 +60,12 @@ async function AccountsContent({ searchParams }: { searchParams: SearchParams })
     return (
       <div className="w-full">
         <PageHeader
+          eyebrow="账号"
           title="账号管理"
           description="控制开发者自助注册，并管理邀请码；配置保存在数据库后台并优先生效"
         />
         {tabs}
-        <div className="grid items-start gap-5">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <RegistrationModeForm mode={registrationMode} />
           <InviteCodeManager items={items} stats={stats} />
         </div>
@@ -77,6 +78,7 @@ async function AccountsContent({ searchParams }: { searchParams: SearchParams })
   return (
     <div className="w-full">
       <PageHeader
+        eyebrow="账号"
         title="账号管理"
         description="创建开发者账号、启停权限与重置密码；开发者从统一登录入口进入自己的控制台"
         actions={

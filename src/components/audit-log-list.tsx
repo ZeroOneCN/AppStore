@@ -37,6 +37,7 @@ export function AuditLogList({
     const search = query ? `${query}&page=${target}` : `page=${target}`;
     return `${basePath}?${search}`;
   }
+
   /**
    * 格式化操作者展示文本。
    * @param actor 日志中的操作者
@@ -51,16 +52,16 @@ export function AuditLogList({
       {/* 手机端使用卡片列表，避免横向滚动表格 */}
       <div className="space-y-2 md:hidden">
         {items.map((log) => (
-          <article key={log.id} className="surface p-3.5 text-sm">
+          <article key={log.id} className="console-panel p-3.5">
             <div className="flex items-start justify-between gap-2">
-              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-brand">
+              <span className="status-pill status-pill--info status-pill--plain">
                 {AUDIT_ACTION_LABEL[log.action] ?? log.action}
               </span>
               <time className="shrink-0 text-[11px] text-ink-muted">
                 {formatDateTime(log.createdAt)}
               </time>
             </div>
-            <p className="mt-2 truncate">{log.target || "—"}</p>
+            <p className="mt-2 truncate text-[13px]">{log.target || "—"}</p>
             <p className="mt-1 text-[11px] text-ink-muted">
               {actorText(log.actor)} · {log.ip || "未知 IP"}
             </p>
@@ -68,110 +69,118 @@ export function AuditLogList({
               <p className="text-[11px] text-ink-muted">{log.ipLocation}</p>
             ) : null}
             {log.detail ? (
-              <p className="mt-1 leading-6 break-words text-ink-muted">
-                {log.detail}
-              </p>
+              <p className="mt-1 text-[12px] leading-6 break-words text-ink-muted">{log.detail}</p>
             ) : null}
           </article>
         ))}
       </div>
 
-      <div className="table-shell hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[920px] text-sm">
-          <thead className="bg-parchment/80 text-ink-muted">
-            <tr className="border-b border-hairline">
-              <th className="px-4 py-3 text-left font-medium">时间</th>
-              <th className="px-3 py-3 text-left font-medium">操作者</th>
-              <th className="px-3 py-3 text-left font-medium">操作</th>
-              <th className="px-3 py-3 text-left font-medium">对象</th>
-              <th className="w-[132px] px-3 py-3 text-left font-medium whitespace-nowrap">来源 IP</th>
-              <th className="px-4 py-3 text-left font-medium">说明</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((log) => (
-              <tr
-                key={log.id}
-                className="border-b border-hairline last:border-0"
-              >
-                <td className="px-4 py-3 whitespace-nowrap text-ink-muted">
-                  {formatDateTime(log.createdAt)}
-                </td>
-                <td className="px-3 py-3 whitespace-nowrap">{actorText(log.actor)}</td>
-                <td className="px-3 py-3">
-                  <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-brand">
-                    {AUDIT_ACTION_LABEL[log.action] ?? log.action}
-                  </span>
-                </td>
-                <td className="px-3 py-3 whitespace-nowrap">{log.target || "—"}</td>
-                <td className="w-[132px] min-w-[132px] px-3 py-3 align-top">
-                  <span className="block font-mono text-[11px] whitespace-nowrap text-ink-muted">
-                    {log.ip || "—"}
-                  </span>
-                  {log.ipLocation ? (
-                    <span className="mt-0.5 block text-[11px] leading-4 break-keep text-ink-muted">
-                      {log.ipLocation}
-                    </span>
-                  ) : null}
-                </td>
-                <td className="min-w-[200px] px-4 py-3 break-words text-ink-muted">
-                  {log.detail || "—"}
-                </td>
+      <div className="console-panel hidden md:block">
+        <div className="console-table-wrap">
+          <table className="console-table">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>操作者</th>
+                <th>操作</th>
+                <th>对象</th>
+                <th>来源 IP</th>
+                <th>说明</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((log) => (
+                <tr key={log.id}>
+                  <td className="is-nowrap is-muted">{formatDateTime(log.createdAt)}</td>
+                  <td className="is-nowrap">{actorText(log.actor)}</td>
+                  <td>
+                    <span className="status-pill status-pill--info status-pill--plain">
+                      {AUDIT_ACTION_LABEL[log.action] ?? log.action}
+                    </span>
+                  </td>
+                  <td className="is-nowrap">{log.target || "—"}</td>
+                  <td className="align-top">
+                    <span className="block font-mono text-[11px] whitespace-nowrap text-ink-muted">
+                      {log.ip || "—"}
+                    </span>
+                    {log.ipLocation ? (
+                      <span className="mt-0.5 block text-[11px] leading-4 break-keep text-ink-muted">
+                        {log.ipLocation}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="min-w-[200px] break-words text-ink-muted">{log.detail || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="console-panel__foot flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[12px] text-ink-muted">
+            第 {page} / {totalPages} 页
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {page > 1 ? (
+              <Link href={pageHref(page - 1)} className="btn-secondary btn-sm">
+                上一页
+              </Link>
+            ) : (
+              <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">上一页</span>
+            )}
+            {/* 页码窗口：首页、末页与当前页附近 1 页，其余折叠为省略号 */}
+            {Array.from({ length: totalPages }, (_, index) => index + 1)
+              .filter(
+                (target) => target === 1 || target === totalPages || Math.abs(target - page) <= 1,
+              )
+              .map((target, index, list) => (
+                <span key={target} className="flex items-center gap-1.5">
+                  {index > 0 && target - list[index - 1] > 1 ? (
+                    <span className="px-1 text-[11px] text-ink-muted">…</span>
+                  ) : null}
+                  {target === page ? (
+                    <span className="grid h-8 min-w-8 place-items-center rounded-[6px] bg-[var(--claude-coral)] px-2.5 text-[12px] font-medium text-white tabular-nums">
+                      {target}
+                    </span>
+                  ) : (
+                    <Link
+                      href={pageHref(target)}
+                      className="grid h-8 min-w-8 place-items-center rounded-[6px] px-2.5 text-[12px] text-ink-muted transition hover:bg-[var(--claude-soft)] hover:text-ink tabular-nums"
+                    >
+                      {target}
+                    </Link>
+                  )}
+                </span>
+              ))}
+            {page < totalPages ? (
+              <Link href={pageHref(page + 1)} className="btn-secondary btn-sm">
+                下一页
+              </Link>
+            ) : (
+              <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">下一页</span>
+            )}
+          </div>
+        </div>
       </div>
 
-      <nav className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="日志分页">
-        <span className="text-ink-muted">
+      <nav className="mt-4 flex items-center justify-between gap-3 md:hidden" aria-label="日志分页">
+        <span className="text-[12px] text-ink-muted">
           第 {page} / {totalPages} 页
         </span>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {page > 1 ? (
             <Link href={pageHref(page - 1)} className="btn-secondary btn-sm">
               上一页
             </Link>
           ) : (
-            <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">
-              上一页
-            </span>
+            <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">上一页</span>
           )}
-          {/* 页码窗口：首页、末页与当前页附近 2 页，其余折叠为省略号 */}
-          {Array.from({ length: totalPages }, (_, index) => index + 1)
-            .filter(
-              (target) =>
-                target === 1 ||
-                target === totalPages ||
-                Math.abs(target - page) <= 1,
-            )
-            .map((target, index, list) => (
-              <span key={target} className="flex items-center gap-1.5">
-                {index > 0 && target - list[index - 1] > 1 ? (
-                  <span className="px-1 text-[11px] text-ink-muted">…</span>
-                ) : null}
-                {target === page ? (
-                  <span className="grid h-9 min-w-9 place-items-center rounded-full bg-brand px-2.5 text-[12px] font-medium text-white tabular-nums">
-                    {target}
-                  </span>
-                ) : (
-                  <Link
-                    href={pageHref(target)}
-                    className="grid h-9 min-w-9 place-items-center rounded-full px-2.5 text-[12px] text-ink-muted transition hover:bg-white/70 hover:text-ink tabular-nums"
-                  >
-                    {target}
-                  </Link>
-                )}
-              </span>
-            ))}
           {page < totalPages ? (
             <Link href={pageHref(page + 1)} className="btn-secondary btn-sm">
               下一页
             </Link>
           ) : (
-            <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">
-              下一页
-            </span>
+            <span className="btn-secondary btn-sm cursor-not-allowed opacity-50">下一页</span>
           )}
         </div>
       </nav>

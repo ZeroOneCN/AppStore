@@ -135,38 +135,37 @@ async function AdminAppContent({
       <div>
         <Link
           href="/admin/apps"
-          className="inline-flex items-center gap-1 text-sm text-ink-muted transition hover:text-brand"
+          className="inline-flex items-center gap-1 text-[13px] text-ink-muted transition hover:text-ink"
         >
           ← 返回应用列表
         </Link>
 
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3.5">
             <AppIcon name={app.name} iconUrl={app.iconUrl} size={56} />
             <div className="min-w-0">
+              <p className="console-eyebrow">应用详情</p>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="page-title truncate">{app.name}</h1>
+                <h1 className="console-title truncate">{app.name}</h1>
                 {app.pinned ? (
-                  <span className="rounded-full bg-[#fff9ec] px-2 py-0.5 text-[11px] text-[#8a6100]">
-                    置顶
-                  </span>
+                  <span className="status-pill status-pill--info status-pill--plain">置顶</span>
                 ) : null}
                 {app.visibility === "PRIVATE" ? (
-                  <span className="rounded-full bg-[#fdf2f1] px-2 py-0.5 text-[11px] text-[#c0392b]">
-                    私有
-                  </span>
-                ) : null}
+                  <span className="status-pill status-pill--bad">私有</span>
+                ) : (
+                  <span className="status-pill status-pill--ok">公开</span>
+                )}
                 {currentRelease ? (
-                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">
+                  <span className="status-pill status-pill--info">
                     线上 v{currentRelease.versionName}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-parchment px-2 py-0.5 text-[11px] text-ink-muted">
-                    未发布
-                  </span>
+                  <span className="status-pill status-pill--warn">未发布</span>
                 )}
               </div>
-              <p className="mt-0.5 text-xs text-ink-muted">/apps/{app.slug}</p>
+              <p className="mt-1 text-[12px] text-ink-muted">
+                {app.sectionName} · {app.category} · /apps/{app.slug}
+              </p>
             </div>
           </div>
 
@@ -182,24 +181,19 @@ async function AdminAppContent({
       </div>
 
       {created === "1" ? (
-        <div
-          role="status"
-          className="rounded-[11px] bg-brand-soft px-4 py-3.5"
-        >
-          <p className="text-[13px] font-medium text-brand">
-            应用已创建{version ? `，首个版本 v${version} 已发布` : ""}
-          </p>
-          <p className="mt-1 text-xs leading-5 text-brand/80">
-            当前位于「版本发布」：可继续上传新版本；基础信息与图标截图请使用上方标签切换。
-          </p>
+        <div role="status" className="console-notice">
+          <div>
+            <p className="text-[13px] font-medium text-ink">
+              应用已创建{version ? `，首个版本 v${version} 已发布` : ""}
+            </p>
+            <p className="mt-1 text-[12px] leading-5 text-ink-muted">
+              当前位于「版本发布」：可继续上传新版本；基础信息与图标截图请使用上方页签切换。
+            </p>
+          </div>
         </div>
       ) : null}
 
-      {/* 单层下划线标签，避免分段控件内再嵌一层高亮 */}
-      <nav
-        aria-label="应用管理分区"
-        className="flex flex-wrap items-center gap-x-7 border-b border-hairline text-sm"
-      >
+      <nav aria-label="应用管理分区" className="console-tabs">
         {TABS.map((item) => {
           const active = activeTab === item.key;
           return (
@@ -207,11 +201,9 @@ async function AdminAppContent({
               key={item.key}
               href={tabHref(item.key)}
               aria-current={active ? "page" : undefined}
-              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-0.5 py-3 transition ${
-                active
-                  ? "border-brand font-medium text-brand"
-                  : "border-transparent text-ink-muted hover:border-ink/15 hover:text-ink"
-              }`}
+              aria-selected={active}
+              role="tab"
+              className="console-tab"
             >
               {item.label}
             </Link>

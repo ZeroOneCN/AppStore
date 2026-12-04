@@ -36,7 +36,11 @@ export function LogFilterBar({
   const filtered = Boolean(keyword || action || range);
 
   return (
-    <form method="get" action={basePath} className="surface flex flex-wrap items-center gap-2 p-3">
+    <form
+      method="get"
+      action={basePath}
+      className="console-toolbar rounded-[12px] border border-hairline bg-[var(--claude-canvas)]"
+    >
       <input
         type="search"
         name="q"

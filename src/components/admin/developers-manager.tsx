@@ -139,11 +139,17 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
 
   return (
     <div className="space-y-6">
-      <section className="surface p-5">
-        <h2 className="text-sm font-semibold">新建开发者</h2>
-        <p className="mt-1 text-xs text-ink-muted">
-          开发者账号不开放注册，由管理员在此创建；初始密码至少 8 位，创建后请转交对方并提醒修改。
-        </p>
+      <section className="console-panel">
+        <div className="console-panel__head">
+          <h2>新建开发者</h2>
+          <div className="console-panel__right">
+            <span className="console-toolbar__count">由管理员创建，不开放自助注册</span>
+          </div>
+        </div>
+        <div className="console-panel__body pt-4">
+          <p className="mb-4 text-[12px] leading-5 text-ink-muted">
+            初始密码至少 8 位，创建后请转交对方并提醒修改。
+          </p>
         <form
           onSubmit={handleCreate}
           className="mt-4 grid gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-end"
@@ -201,80 +207,89 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
         </form>
 
         {oneTimePassword ? (
-          <div className="mt-3 rounded-[11px] border border-[#f0d9a8] bg-[#fff9ec] px-3 py-2 text-[13px] text-[#8a6100]">
+          <div className="mt-3 rounded-[8px] border border-[#f0d9a8] bg-[#fdf1e0] px-3 py-2 text-[13px] text-[#94651f]">
             {oneTimePassword.username} 的新密码：{" "}
-            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">
+            <code className="rounded bg-[var(--claude-canvas)] px-1.5 py-0.5 font-mono text-xs">
               {oneTimePassword.password}
             </code>
-            <span className="ml-2 text-xs text-[#8a6100]/90">
-              仅显示一次，请立即转交
-            </span>
+            <span className="ml-2 text-xs text-[#94651f]/90">仅显示一次，请立即转交</span>
           </div>
         ) : null}
+        </div>
       </section>
 
-      <section className="surface overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">
-          <h2 className="text-sm font-semibold">全部开发者</h2>
-          <span className="text-[11px] text-ink-muted">共 {developers.length} 个</span>
+      <section className="console-panel">
+        <div className="console-panel__head">
+          <h2>全部开发者</h2>
+          <div className="console-panel__right">
+            <span className="console-toolbar__count">共 {developers.length} 个</span>
+          </div>
         </div>
         {developers.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
+          <p className="px-5 py-12 text-center text-[13px] text-ink-muted">
             还没有开发者，先在上方创建账号
           </p>
         ) : (
-          <ul className="divide-y divide-hairline">
-            {developers.map((developer) => (
-              <li
-                key={developer.id}
-                className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium">{developer.username}</span>
-                    {developer.displayName ? (
-                      <span className="text-xs text-ink-muted">{developer.displayName}</span>
-                    ) : null}
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                        developer.status === "ACTIVE"
-                          ? "bg-brand-soft text-brand"
-                          : "bg-parchment text-ink-muted"
-                      }`}
-                    >
-                      {developer.status === "ACTIVE" ? "启用" : "停用"}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-muted">
-                    {developer.appCount} 个应用 · 创建于 {formatDateTime(developer.createdAt)}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => void toggleStatus(developer)}
-                    disabled={acting !== null}
-                    className="btn-quiet btn-xs"
-                  >
-                    {acting === `${developer.id}:status`
-                      ? "更新中…"
-                      : developer.status === "ACTIVE"
-                        ? "停用"
-                        : "启用"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void resetPassword(developer)}
-                    disabled={acting !== null}
-                    className="btn-danger btn-xs"
-                  >
-                    {acting === `${developer.id}:reset` ? "重置中…" : "重置密码"}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="console-table-wrap">
+            <table className="console-table">
+              <thead>
+                <tr>
+                  <th>开发者</th>
+                  <th>状态</th>
+                  <th className="is-right">应用</th>
+                  <th>创建时间</th>
+                  <th className="is-right">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {developers.map((developer) => (
+                  <tr key={developer.id}>
+                    <td>
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-medium text-ink">{developer.username}</p>
+                        {developer.displayName ? (
+                          <p className="text-[11.5px] text-ink-muted">{developer.displayName}</p>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="is-nowrap">
+                      {developer.status === "ACTIVE" ? (
+                        <span className="status-pill status-pill--ok">启用</span>
+                      ) : (
+                        <span className="status-pill">停用</span>
+                      )}
+                    </td>
+                    <td className="is-right">{developer.appCount}</td>
+                    <td className="is-nowrap is-muted">{formatDateTime(developer.createdAt)}</td>
+                    <td className="is-nowrap">
+                      <div className="flex justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void toggleStatus(developer)}
+                          disabled={acting !== null}
+                          className="btn-quiet btn-xs"
+                        >
+                          {acting === `${developer.id}:status`
+                            ? "更新中…"
+                            : developer.status === "ACTIVE"
+                              ? "停用"
+                              : "启用"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void resetPassword(developer)}
+                          disabled={acting !== null}
+                          className="btn-danger btn-xs"
+                        >
+                          {acting === `${developer.id}:reset` ? "重置中…" : "重置密码"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

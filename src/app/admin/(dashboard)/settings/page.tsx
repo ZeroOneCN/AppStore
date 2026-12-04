@@ -93,10 +93,10 @@ async function SettingsContent() {
                   width: `${Math.min(100, Math.max(2, disk.usagePercent))}%`,
                   backgroundColor:
                     disk.usagePercent >= 85
-                      ? "#c0392b"
+                      ? "var(--claude-red)"
                       : disk.usagePercent >= 70
-                        ? "#b7791f"
-                        : "#0066cc",
+                        ? "var(--claude-amber)"
+                        : "var(--claude-coral)",
                 }}
               />
             </div>
