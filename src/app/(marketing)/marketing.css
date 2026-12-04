@@ -240,7 +240,7 @@
 .theme-claude .mk-hero__meta {
   margin-top: 18px;
   font-size: 13px;
-  color: var(--claude-muted-soft);
+  color: var(--claude-muted);
 }
 
 /* 深色舞台：宽幅大屏，左产品预览、右接口代码，左右等高 */
@@ -1036,8 +1036,9 @@
 }
 
 /* ================= 珊瑚行动区 ================= */
+/* 行动区用加深的珊瑚底，白色正文才能达到 4.5:1 的对比度 */
 .theme-claude .mk-callout {
-  background: var(--claude-coral);
+  background: var(--claude-coral-active);
   border-radius: 12px;
   padding: 64px;
   display: grid;
@@ -1058,7 +1059,7 @@
   margin-top: 12px;
   font-size: 15px;
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .theme-claude .mk-callout__actions {
@@ -1083,7 +1084,7 @@
   gap: 8px 24px;
   margin-top: 26px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.88);
 }
 
 /* ================= 页脚 ================= */
@@ -1162,13 +1163,6 @@
 }
 
 /* ================= 响应式 ================= */
-@media (min-width: 900px) {
-  /* 桌面端 H1 保持单行，不做强制断行 */
-  .theme-claude .mk-hero h1 {
-    white-space: nowrap;
-  }
-}
-
 @media (max-width: 1024px) {
   .theme-claude .mk-integrate,
   .theme-claude .mk-split {
