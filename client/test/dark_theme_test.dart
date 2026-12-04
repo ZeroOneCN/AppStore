@@ -1,4 +1,5 @@
 import 'package:appstore_client/core/design.dart';
+import 'package:appstore_client/core/glass.dart';
 import 'package:appstore_client/core/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,21 +14,21 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
-  test('深色实心按钮：白字配深一档的蓝，对比度达到 4.5:1', () {
+  test('深色实心按钮：玻璃主色配深墨字，对比度达到 4.5:1', () {
     final theme = buildStoreTheme(Brightness.dark);
     final style = theme.filledButtonTheme.style!;
     final fill = style.backgroundColor!.resolve(<WidgetState>{})!;
 
-    expect(theme.colorScheme.onPrimary, AppColors.onActionFill);
-    expect(fill, AppColors.actionFillOnDark);
+    expect(theme.colorScheme.onPrimary, GlassColors.dark.accentInk);
+    expect(fill, GlassColors.dark.accent);
     expect(
-      _contrast(fill, AppColors.onActionFill),
+      _contrast(fill, GlassColors.dark.accentInk),
       greaterThanOrEqualTo(4.5),
       reason: '深色主按钮的文字必须达到 WCAG AA 正文标准',
     );
   });
 
-  test('浅色实心按钮保持品牌蓝与白字', () {
+  test('浅色实心按钮保持玻璃主色与白字', () {
     final theme = buildStoreTheme(Brightness.light);
     final fill = theme.filledButtonTheme.style!.backgroundColor!.resolve(
       <WidgetState>{},
@@ -38,16 +39,16 @@ void main() {
     expect(_contrast(fill, Colors.white), greaterThanOrEqualTo(4.5));
   });
 
-  test('深色卡片描边收敛到 10% 白，不再是一圈白边', () {
+  test('卡片描边收敛到低透明度，不再是一圈实色白边', () {
     final dark = buildStoreTheme(Brightness.dark);
+    final light = buildStoreTheme(Brightness.light);
     expect(dark.colorScheme.outlineVariant.a, lessThanOrEqualTo(0.12));
-    // 浅色仍是实心发丝线，画布与纸面靠这一道线分界
-    expect(buildStoreTheme(Brightness.light).colorScheme.outlineVariant.a, 1);
+    expect(light.colorScheme.outlineVariant.a, lessThanOrEqualTo(0.12));
   });
 
-  test('深色弹窗与画布不同色，边界可辨', () {
+  test('深色弹窗用抬起的实色，与画布不同色且边界可辨', () {
     final dark = buildStoreTheme(Brightness.dark);
-    expect(dark.dialogTheme.backgroundColor, AppColors.surfaceRaisedOnDark);
+    expect(dark.dialogTheme.backgroundColor, GlassColors.dark.solid);
     expect(
       dark.dialogTheme.backgroundColor,
       isNot(dark.scaffoldBackgroundColor),

@@ -11,6 +11,7 @@ import 'pages/mine_page.dart';
 import 'pages/rank_page.dart';
 import 'pages/updates_page.dart';
 import 'widgets/bottom_fade.dart';
+import 'widgets/glass_kit.dart';
 import 'widgets/glass_nav_bar.dart';
 import 'widgets/self_update_dialog.dart';
 
@@ -144,24 +145,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onNotification: _handleScroll,
         child: Stack(
           children: [
+            // 玻璃底色与光斑：五个一级页的 Scaffold 透明，直接铺在这一层上
+            const Positioned.fill(
+              child: GlassBackdrop(child: SizedBox.shrink()),
+            ),
             Positioned.fill(
-              child: IndexedStack(
-                index: _index,
-                children: [
-                  HomePage(onOpenTab: _openTab),
-                  const RankPage(),
-                  const CategoryPage(),
-                  const UpdatesPage(),
-                  MinePage(onOpenUpdates: () => _openTab(3)),
-                ],
+              child: Theme(
+                data: Theme.of(context)
+                    .copyWith(scaffoldBackgroundColor: Colors.transparent),
+                child: IndexedStack(
+                  index: _index,
+                  children: [
+                    HomePage(onOpenTab: _openTab),
+                    const RankPage(),
+                    const CategoryPage(),
+                    const UpdatesPage(),
+                    MinePage(onOpenUpdates: () => _openTab(3)),
+                  ],
+                ),
               ),
             ),
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: BottomFade(),
-            ),
+            const Positioned(left: 0, right: 0, bottom: 0, child: BottomFade()),
             Positioned(
               left: 18,
               right: 18,

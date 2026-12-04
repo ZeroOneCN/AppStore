@@ -4,12 +4,13 @@ import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
 import '../../core/app_sort.dart';
 import '../../core/design.dart';
+import '../../core/glass.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../services/installed_apps_service.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/feature_carousel.dart';
-import '../widgets/page_title.dart';
+import '../widgets/glass_kit.dart';
 import '../widgets/section_head.dart';
 import '../widgets/state_views.dart';
 import 'search_page.dart';
@@ -170,12 +171,14 @@ class _HomePageState extends State<HomePage> {
         bottomNavInset(context),
       ),
       children: [
-        const PageTitle(text: '推荐'),
+        GlassReveal(
+          child: _HomeHero(total: _apps.length, featured: featured.length),
+        ),
         const SizedBox(height: 12),
         _SearchField(onTap: _openSearch),
         const SizedBox(height: 14),
         if (featured.isNotEmpty) ...[
-          FeatureCarousel(apps: featured),
+          GlassReveal(index: 1, child: FeatureCarousel(apps: featured)),
           const SizedBox(height: 18),
         ],
         SectionHead(
@@ -184,8 +187,142 @@ class _HomePageState extends State<HomePage> {
           onTap: () => widget.onOpenTab(1),
         ),
         const SizedBox(height: 10),
-        for (final app in curated) AppTile(app: app),
+        // 只给首屏前 6 项做入场揭示，长列表其余项直接渲染，避免堆积动画控制器
+        for (var i = 0; i < curated.length; i++)
+          if (i < 6)
+            GlassReveal(
+              index: i + 2,
+              child: AppTile(app: curated[i]),
+            )
+          else
+            AppTile(app: curated[i]),
       ],
+    );
+  }
+}
+
+/// 首页 Hero：玻璃芯片、标题、副文与收录统计，右上角一团主色光斑。
+class _HomeHero extends StatelessWidget {
+  const _HomeHero({required this.total, required this.featured});
+
+  /// 收录应用总数。
+  final int total;
+
+  /// 当前推荐位数量。
+  final int featured;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+
+    return GlassPanel(
+      raised: true,
+      radius: GlassRadius.lg,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -80,
+            right: -60,
+            child: IgnorePointer(
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      c.accent.withValues(alpha: 0.3),
+                      c.accent.withValues(alpha: 0),
+                    ],
+                    stops: const [0, 0.72],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  GlassTag(text: '应用仓库', color: c.accent),
+                  const Spacer(),
+                  Text(
+                    '$total 个作品',
+                    style: TextStyle(fontSize: 12, color: c.textFaint),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                '发现值得安装的应用',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.7,
+                  height: 1.2,
+                  color: c.text,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '精选独立开发者作品，安装后自动检查更新',
+                style: TextStyle(fontSize: 13, height: 1.45, color: c.textDim),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _HeroStat(value: '$total', label: '收录应用'),
+                  const SizedBox(width: 10),
+                  _HeroStat(value: '$featured', label: '今日推荐'),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Hero 内的单个统计块：数值用主色，标签用元信息色。
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.value, required this.label});
+
+  /// 数值文案。
+  final String value;
+
+  /// 说明文案。
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(GlassRadius.sm),
+        border: Border.all(color: c.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: c.accent,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(label, style: TextStyle(fontSize: 11.5, color: c.textFaint)),
+        ],
+      ),
     );
   }
 }
@@ -198,9 +335,7 @@ class _SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final c = GlassColors.of(context);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -209,12 +344,13 @@ class _SearchField extends StatelessWidget {
         height: 38,
         padding: const EdgeInsets.symmetric(horizontal: 13),
         decoration: BoxDecoration(
-          color: const Color(0xFF787880).withValues(alpha: isDark ? 0.2 : 0.1),
+          color: c.surfaceRaised,
           borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(color: c.border),
         ),
         child: Row(
           children: [
-            Icon(Icons.search_rounded, size: 15, color: scheme.outline),
+            Icon(Icons.search_rounded, size: 15, color: c.textFaint),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -224,7 +360,7 @@ class _SearchField extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13.5,
                   letterSpacing: -0.1,
-                  color: scheme.onSurfaceVariant,
+                  color: c.textDim,
                 ),
               ),
             ),

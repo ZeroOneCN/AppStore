@@ -1,60 +1,65 @@
 import 'package:flutter/material.dart';
 
-/// Apple 设计令牌：颜色取自 getdesign.md/apple 规范。
-class AppColors {
-  /// 动作蓝，唯一强调色：只用于主操作与可点击文字，不做背景。
-  static const Color primary = Color(0xFF0066CC);
+import 'glass.dart';
 
-  /// 深色底上的动作蓝。
-  static const Color primaryOnDark = Color(0xFF2997FF);
+/// 设计令牌：颜色取自 compose-glass-kit 的 KitTokens。
+///
+/// 与 `glass.dart` 中的 [GlassColors] 同源，这里保留一层静态常量，
+/// 供未持有 BuildContext 的旧组件继续引用。
+class AppColors {
+  /// 主色，唯一强调色：只用于主操作与可点击文字。
+  static const Color primary = Color(0xFF3D5BFF);
+
+  /// 深色底上的主色文字。
+  static const Color primaryOnDark = Color(0xFF6C8CFF);
 
   /// 默认页面底色。
-  static const Color canvas = Color(0xFFFFFFFF);
+  static const Color canvas = Color(0xFFF6F8FC);
 
-  /// 标志性米白画布。
-  static const Color parchment = Color(0xFFF5F5F7);
+  /// 浅色纸面（弹窗、输入框等需要实色的位置）。
+  static const Color parchment = Color(0xFFFFFFFF);
 
   /// 标题与正文墨色。
-  static const Color ink = Color(0xFF1D1D1F);
+  static const Color ink = Color(0xFF0F1621);
 
-  /// 次级文字与禁用态，白底对比度 5.0:1（原 0xFF7A7A7A 为 4.29:1）。
-  static const Color inkMuted = Color(0xFF6E6E73);
+  /// 次级文字与禁用态，浅底对比度 8:1 级。
+  static const Color inkMuted = Color(0xFF475467);
 
   /// 深色底次级文案。
-  static const Color bodyOnDark = Color(0xFFCCCCCC);
+  static const Color bodyOnDark = Color(0xFFA7B2C6);
 
-  /// 1px 发丝线。
-  static const Color hairline = Color(0xFFE0E0E0);
+  /// 1px 发丝线，对应深蓝 9% 的视觉权重。
+  static const Color hairline = Color(0xFFE7EAF2);
 
   /// 珍珠按钮填充。
-  static const Color surfacePearl = Color(0xFFFAFAFC);
+  static const Color surfacePearl = Color(0xFFF1F4FA);
 
   /// 浅色分隔线。
-  static const Color dividerSoft = Color(0xFFF0F0F0);
+  static const Color dividerSoft = Color(0xFFEFF2F7);
 
   /// 深色 tile 底色。
-  static const Color tileDark = Color(0xFF1D1D1F);
+  static const Color tileDark = Color(0xFF10141C);
 
   /// 次级深色 tile。
-  static const Color tileDark2 = Color(0xFF272729);
+  static const Color tileDark2 = Color(0xFF171C26);
 
   /// 导航选中态药丸（浅色模式：墨色）。
-  static const Color navPill = Color(0xFF1D1D1F);
+  static const Color navPill = Color(0xFF10141C);
 
   /// 导航选中态药丸（深色模式：近白）。
-  static const Color navPillOnDark = Color(0xFFF5F5F7);
+  static const Color navPillOnDark = Color(0xFFE9EEF7);
 
   /// 玻璃胶囊填充，完整档：浅色 45%。
   static const Color glassFill = Color(0x73FFFFFF);
 
   /// 玻璃胶囊填充，完整档：深色 46%。
-  static const Color glassFillOnDark = Color(0x751C1C1E);
+  static const Color glassFillOnDark = Color(0x7510141C);
 
   /// 玻璃胶囊填充，轻玻璃档：浅色 56%。
   static const Color glassFillSoft = Color(0x8FFFFFFF);
 
   /// 玻璃胶囊填充，轻玻璃档：深色 58%。
-  static const Color glassFillSoftOnDark = Color(0x941C1C1E);
+  static const Color glassFillSoftOnDark = Color(0x94171C26);
 
   /// 玻璃 1px 高光边，浅色。
   static const Color glassStroke = Color(0x99FFFFFF);
@@ -64,29 +69,26 @@ class AppColors {
 
   /// 深色模式下实心动作底的蓝。
   ///
-  /// `primaryOnDark`（#2997FF）配白字只有 3.0:1，13px 的白字在上面发虚；
-  /// 换成 #0A6FDB 后白字 4.87:1，达到 WCAG AA 正文标准，观感仍是同一个蓝。
-  static const Color actionFillOnDark = Color(0xFF0A6FDB);
+  /// 与浅色保持一致用 #3D5BFF：白字对比度 5.7:1，达到 WCAG AA；
+  /// 更亮的 #6C8CFF 配白字只有 2.8:1，白字会发虚。
+  static const Color actionFillOnDark = Color(0xFF3D5BFF);
 
-  /// 实心动作上的文字色：浅色深色都用白字，深色下不再出现"蓝底黑字"。
+  /// 实心动作上的文字色：浅色深色都用白字。
   static const Color onActionFill = Color(0xFFFFFFFF);
 
-  /// 实心动作底色：浅色 #0066CC、深色 #0A6FDB，两者都配白字。
+  /// 实心动作底色：明暗两套都用 #3D5BFF，配白字。
   ///
   /// [brightness] 为当前明暗模式。
   static Color actionFill(Brightness brightness) =>
       brightness == Brightness.dark ? actionFillOnDark : primary;
 
-  /// 深色卡片与弹窗表面：比画布 #0B0B0C 亮一级，用来做层次而不是靠描边。
-  static const Color surfaceOnDark = Color(0xFF1C1C1E);
+  /// 深色卡片与弹窗表面：比画布 #07090F 亮一级。
+  static const Color surfaceOnDark = Color(0xFF10141C);
 
   /// 深色下抬起的表面（分段选中、弹层顶部）。
-  static const Color surfaceRaisedOnDark = Color(0xFF2C2C2E);
+  static const Color surfaceRaisedOnDark = Color(0xFF171C26);
 
   /// 深色发丝线：白色 10%。
-  ///
-  /// 主题里原先用 white24，落在纯黑画布上是肉眼可见的"白边"，
-  /// 每条卡片边框都在抢注意力；10% 只留一道若有若无的分界。
   static const Color hairlineOnDark = Color(0x1AFFFFFF);
 
   /// 浅蓝胶囊底的不透明度：浅色 8%，深色 14%（8% 在黑底上等于没有）。
@@ -96,16 +98,16 @@ class AppColors {
       brightness == Brightness.dark ? 0.14 : 0.08;
 }
 
-/// 圆角令牌：tile 0 → 工具 8 → 珍珠 11 → 卡片 18 → 胶囊。
+/// 圆角令牌：工具 10 → 珍珠 12 → 卡片 14 → 胶囊。
 class AppRadius {
   /// 商品/内容卡圆角。
-  static const double card = 18;
+  static const double card = GlassRadius.md;
 
   /// 工具按钮圆角。
-  static const double utility = 8;
+  static const double utility = GlassRadius.sm;
 
   /// 珍珠胶囊圆角。
-  static const double pearl = 11;
+  static const double pearl = 12;
 
   /// 全圆角胶囊。
   static const double pill = 999;

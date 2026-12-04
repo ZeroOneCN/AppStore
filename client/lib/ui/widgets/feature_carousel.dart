@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/design.dart';
 import '../../core/formatters.dart';
+import '../../core/glass.dart';
 import '../../data/models.dart';
 import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
+import 'glass_kit.dart';
 import 'inline_install.dart';
 
 /// 焦点 Banner：纸面卡片 + 发丝线描边，整卡可点，右下角一个实心蓝胶囊。
@@ -182,133 +184,152 @@ class _FeatureBanner extends StatelessWidget {
         formatBytes(version.fileSize),
     ];
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 13),
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: Stack(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        kicker,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1,
-                          color: scheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Padding(
-                        // 右侧给 64 图标留位，标题不压到图标上
-                        padding: const EdgeInsets.only(right: 82),
-                        child: Text(
-                          app.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.53,
-                            height: 1.22,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 82),
-                        child: Text(
-                          app.summary.isEmpty ? '自建应用仓库精选作品' : app.summary,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            letterSpacing: -0.1,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 14),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                meta.isEmpty ? '应用仓库' : meta.join(' · '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  letterSpacing: -0.1,
-                                  color: scheme.outline,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            ValueListenableBuilder<Set<String>>(
-                              valueListenable:
-                                  InstalledAppsService.instance.packages,
-                              builder: (context, installedPackages, _) {
-                                final packageName = app.packageName;
-                                final installed =
-                                    packageName != null &&
-                                    packageName.isNotEmpty &&
-                                    installedPackages.contains(packageName);
-                                final taskKey = appTaskKey(app);
-                                return ValueListenableBuilder<InstallTask?>(
-                                  valueListenable: InstallTaskService.instance
-                                      .watch(taskKey),
-                                  builder: (context, task, _) {
-                                    return _GetPill(
-                                      label: (installed || app.isWeb)
-                                          ? '打开'
-                                          : '获取',
-                                      task: task,
-                                      onPressed: installTapAction(
-                                        task,
-                                        taskKey,
-                                        onAction,
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    top: 14,
-                    right: 0,
-                    child: AppIcon(
-                      name: app.name,
-                      iconUrl: app.iconUrl,
-                      size: 64,
+    return GlassPanel(
+      raised: true,
+      radius: GlassRadius.lg,
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(GlassRadius.lg),
+        child: Stack(
+          children: [
+            // 右上角主色光斑：让半透明表面真的有"透出背景"的层次
+            Positioned(
+              top: -90,
+              right: -60,
+              child: IgnorePointer(
+                child: Container(
+                  width: 240,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        scheme.primary.withValues(alpha: 0.26),
+                        scheme.primary.withValues(alpha: 0),
+                      ],
+                      stops: const [0, 0.72],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 13),
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: Stack(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          kicker,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Padding(
+                          // 右侧给 64 图标留位，标题不压到图标上
+                          padding: const EdgeInsets.only(right: 82),
+                          child: Text(
+                            app.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.53,
+                              height: 1.22,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 82),
+                          child: Text(
+                            app.summary.isEmpty ? '自建应用仓库精选作品' : app.summary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              letterSpacing: -0.1,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 14),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  meta.isEmpty ? '应用仓库' : meta.join(' · '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    letterSpacing: -0.1,
+                                    color: scheme.outline,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              ValueListenableBuilder<Set<String>>(
+                                valueListenable:
+                                    InstalledAppsService.instance.packages,
+                                builder: (context, installedPackages, _) {
+                                  final packageName = app.packageName;
+                                  final installed =
+                                      packageName != null &&
+                                      packageName.isNotEmpty &&
+                                      installedPackages.contains(packageName);
+                                  final taskKey = appTaskKey(app);
+                                  return ValueListenableBuilder<InstallTask?>(
+                                    valueListenable: InstallTaskService.instance
+                                        .watch(taskKey),
+                                    builder: (context, task, _) {
+                                      return _GetPill(
+                                        label: (installed || app.isWeb)
+                                            ? '打开'
+                                            : '获取',
+                                        task: task,
+                                        onPressed: installTapAction(
+                                          task,
+                                          taskKey,
+                                          onAction,
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      top: 14,
+                      right: 0,
+                      child: AppIcon(
+                        name: app.name,
+                        iconUrl: app.iconUrl,
+                        size: 64,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
