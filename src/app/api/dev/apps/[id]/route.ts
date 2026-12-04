@@ -1,5 +1,5 @@
 import { devAppUpdateSchema } from "@/server/http/dev-app-schema";
-import { requireDeveloperApp } from "@/server/http/session";
+import { requireDeveloperApp, requireDeveloperWriteApp } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { updateDeveloperApp } from "@/server/services/developer.service";
@@ -43,7 +43,7 @@ export async function PUT(
 ): Promise<Response> {
   try {
     const { id } = await context.params;
-    const { session } = await requireDeveloperApp(id);
+    const { session } = await requireDeveloperWriteApp(id);
 
     const body: unknown = await request.json().catch(() => null);
     const parsed = devAppUpdateSchema.safeParse(body);

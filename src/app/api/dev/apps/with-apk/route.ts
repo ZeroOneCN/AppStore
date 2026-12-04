@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { devAppCreateSchema } from "@/server/http/dev-app-schema";
 import { assertSameOrigin } from "@/server/http/origin";
-import { requireDeveloper } from "@/server/http/session";
+import { requireDeveloperWrite } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { createAppWithApk } from "@/server/services/create-with-apk.service";
@@ -32,7 +32,7 @@ const stagedCreateSchema = z.object({
 export async function POST(request: Request): Promise<Response> {
   try {
     assertSameOrigin(request);
-    const session = await requireDeveloper();
+    const session = await requireDeveloperWrite();
 
     const body = await request.json().catch(() => null);
     const parsedBody = stagedCreateSchema.safeParse(body);

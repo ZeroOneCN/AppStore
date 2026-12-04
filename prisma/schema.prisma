@@ -55,6 +55,8 @@ model ApiKey {
   keyHash     String    @unique
   developerId String
   developer   Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
+  /// 权限范围：FULL 可读写 | READ 只读，仅可调用查询接口
+  scope       String    @default("FULL")
   /// 吊销时间，非空后立即失效
   revokedAt   DateTime?
   /// 最近一次调用时间

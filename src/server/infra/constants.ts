@@ -55,6 +55,10 @@ export type DeveloperStatus = (typeof DEVELOPER_STATUSES)[number];
 export const REGISTRATION_MODES = ["OFF", "OPEN", "INVITE"] as const;
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
 
+/** API Key 权限范围：FULL 可读写 / READ 只读 */
+export const API_KEY_SCOPES = ["FULL", "READ"] as const;
+export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
+
 /** 注册尝试限流：单 IP 每 15 分钟最多尝试次数 */
 export const REGISTER_RATE_LIMIT = { maxAttempts: 10, windowMs: 15 * 60 * 1000 } as const;
 

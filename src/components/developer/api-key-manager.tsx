@@ -9,6 +9,7 @@ interface ApiKeyItem {
   id: string;
   name: string;
   prefix: string;
+  scope: "FULL" | "READ";
   createdAt: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
@@ -24,6 +25,7 @@ const MAX_KEYS = 10;
 export function ApiKeyManager() {
   const [items, setItems] = useState<ApiKeyItem[]>([]);
   const [name, setName] = useState("");
+  const [scope, setScope] = useState<"FULL" | "READ">("FULL");
   const [issued, setIssued] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
@@ -72,7 +74,7 @@ export function ApiKeyManager() {
       const response = await fetch("/api/dev/api-keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim() || "默认密钥" }),
+        body: JSON.stringify({ name: name.trim() || "默认密钥", scope }),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
@@ -135,7 +137,7 @@ export function ApiKeyManager() {
         <div>
           <h2 className="text-sm font-semibold">API 密钥</h2>
           <p className="mt-1 text-xs leading-5 text-ink-muted">
-            用于脚本调用 /api/dev 接口，请求头携带 Authorization: Bearer ak_xxx；明文只在签发时展示一次，数据库仅保存摘要。
+            用于脚本调用 /api/dev 接口，请求头携带 Authorization: Bearer ak_xxx；只读密钥仅能查询，无法发布或删除；明文只在签发时展示一次，数据库仅保存摘要。
           </p>
         </div>
         <span className="rounded-full bg-parchment px-2.5 py-1 text-[11px] text-ink-muted tabular-nums">
@@ -153,6 +155,17 @@ export function ApiKeyManager() {
             placeholder="例如：CI 发布脚本"
             maxLength={32}
           />
+        </label>
+        <label>
+          <span className="mb-1.5 block text-sm font-medium">权限</span>
+          <select
+            className="input-apple"
+            value={scope}
+            onChange={(event) => setScope(event.target.value === "READ" ? "READ" : "FULL")}
+          >
+            <option value="FULL">完整（读写）</option>
+            <option value="READ">只读（仅查询）</option>
+          </select>
         </label>
         <button
           type="button"
@@ -200,6 +213,15 @@ export function ApiKeyManager() {
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-medium">
                   {item.name}
+                  <span
+                    className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-normal ${
+                      item.scope === "READ"
+                        ? "bg-amber-50 text-amber-700"
+                        : "bg-brand-soft text-brand"
+                    }`}
+                  >
+                    {item.scope === "READ" ? "只读" : "完整"}
+                  </span>
                   {item.revokedAt ? (
                     <span className="ml-2 rounded-full bg-parchment px-2 py-0.5 text-[10px] font-normal text-ink-muted">
                       已吊销

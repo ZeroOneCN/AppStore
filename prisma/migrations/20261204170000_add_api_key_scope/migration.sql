@@ -1,0 +1,2 @@
+-- API Key 权限范围：FULL 可读写，READ 仅可调用查询接口
+ALTER TABLE "ApiKey" ADD COLUMN "scope" TEXT NOT NULL DEFAULT 'FULL';

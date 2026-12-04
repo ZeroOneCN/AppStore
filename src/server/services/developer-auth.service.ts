@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "../db";
-import { LOGIN_RATE_LIMIT, SESSION_TTL_SECONDS } from "../infra/constants";
+import { LOGIN_RATE_LIMIT, SESSION_TTL_SECONDS, type ApiKeyScope } from "../infra/constants";
 import { getEnv } from "../infra/env";
 import { AppError } from "../infra/errors";
 import { verifyPassword } from "./auth.service";
@@ -12,6 +12,8 @@ export type DeveloperSessionPayload = {
   username: string;
   role: "developer";
   ver: number;
+  /** API Key 调用时的权限范围；Cookie 会话不携带，等同 FULL */
+  scope?: ApiKeyScope;
 };
 
 /** 开发者登录失败计数 */

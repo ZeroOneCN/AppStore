@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireDeveloper } from "@/server/http/session";
+import { requireDeveloperWrite } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { updateDeveloperProfile } from "@/server/services/developer.service";
@@ -17,7 +17,7 @@ const profileSchema = z.object({
  */
 export async function PUT(request: Request): Promise<Response> {
   try {
-    const session = await requireDeveloper();
+    const session = await requireDeveloperWrite();
     const body: unknown = await request.json().catch(() => null);
     const parsed = profileSchema.safeParse(body);
     if (!parsed.success) {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireDeveloperApp } from "@/server/http/session";
+import { requireDeveloperWriteApp } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { uploadApkRelease } from "@/server/services/release-upload.service";
@@ -35,7 +35,7 @@ export async function POST(
       );
     }
 
-    const { session, app } = await requireDeveloperApp(id);
+    const { session, app } = await requireDeveloperWriteApp(id);
     const { token, changelog, iconId, overwrite, publish } = parsed.data;
 
     const result = await uploadApkRelease({

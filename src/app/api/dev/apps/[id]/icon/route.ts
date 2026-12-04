@@ -1,4 +1,4 @@
-import { requireDeveloperApp } from "@/server/http/session";
+import { requireDeveloperWriteApp } from "@/server/http/session";
 import { MAX_ICON_BYTES } from "@/server/infra/constants";
 import { AppError, isAppError, toErrorResponse } from "@/server/infra/errors";
 import { updateAppIcon } from "@/server/services/app.service";
@@ -16,7 +16,7 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { id } = await context.params;
-    await requireDeveloperApp(id);
+    await requireDeveloperWriteApp(id);
 
     const form = await request.formData();
     const file = form.get("file");

@@ -1,4 +1,4 @@
-import { requireDeveloper } from "@/server/http/session";
+import { requireDeveloperWrite } from "@/server/http/session";
 import { toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { assertDeveloperRelease } from "@/server/services/developer.service";
@@ -15,7 +15,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const session = await requireDeveloper();
+    const session = await requireDeveloperWrite();
     const { id } = await context.params;
 
     await assertDeveloperRelease(id, session.sub);

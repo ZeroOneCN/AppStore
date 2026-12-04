@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { assertSameOrigin } from "@/server/http/origin";
-import { requireDeveloper } from "@/server/http/session";
+import { requireDeveloperWrite } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { stageApkUpload } from "@/server/services/apk-staging.service";
 import { getSiteSettings } from "@/server/services/settings.service";
@@ -14,7 +14,7 @@ import { getSiteSettings } from "@/server/services/settings.service";
 export async function POST(request: Request): Promise<Response> {
   try {
     assertSameOrigin(request);
-    const session = await requireDeveloper();
+    const session = await requireDeveloperWrite();
     if (!request.body) {
       throw new AppError("VALIDATION_FAILED", "请求体为空，请以二进制流上传 APK");
     }

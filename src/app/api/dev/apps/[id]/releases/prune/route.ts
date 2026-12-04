@@ -1,7 +1,7 @@
-import { requireDeveloper } from "@/server/http/session";
+import { requireDeveloperWrite } from "@/server/http/session";
 import { toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
-import { assertDeveloperApp } from "@/server/services/developer.service";
+import { assertDeveloperAppWrite } from "@/server/services/developer.service";
 import { pruneReleases } from "@/server/services/release.service";
 
 /**
@@ -15,10 +15,10 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const session = await requireDeveloper();
+    const session = await requireDeveloperWrite();
     const { id } = await context.params;
 
-    await assertDeveloperApp(id, session.sub);
+    await assertDeveloperAppWrite(id, session.sub);
     const result = await pruneReleases(id);
     await logAudit(
       `dev:${session.username}`,

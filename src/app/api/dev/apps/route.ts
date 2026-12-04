@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { devAppCreateSchema } from "@/server/http/dev-app-schema";
-import { requireDeveloper } from "@/server/http/session";
+import { requireDeveloper, requireDeveloperWrite } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { createDeveloperApp, listDeveloperApps } from "@/server/services/developer.service";
@@ -30,7 +30,7 @@ export async function GET(): Promise<Response> {
  */
 export async function POST(request: Request): Promise<Response> {
   try {
-    const session = await requireDeveloper();
+    const session = await requireDeveloperWrite();
 
     const body: unknown = await request.json().catch(() => null);
     const parsed = devAppCreateSchema.safeParse(body);

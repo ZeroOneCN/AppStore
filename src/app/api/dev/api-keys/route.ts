@@ -19,7 +19,7 @@ export async function GET(): Promise<Response> {
 
 /**
  * 签发一枚 API Key，明文仅在本响应中返回一次。
- * @param request HTTP 请求，JSON 请求体 { name: string }
+ * @param request HTTP 请求，JSON 请求体 { name: string, scope?: "FULL" | "READ" }
  * @returns 明文 Key 与记录信息
  */
 export async function POST(request: Request): Promise<Response> {
@@ -33,9 +33,18 @@ export async function POST(request: Request): Promise<Response> {
     if (typeof name !== "string") {
       throw new AppError("VALIDATION_FAILED", "name 必须为字符串");
     }
+    const rawScope = (payload as Record<string, unknown>).scope;
+    if (rawScope !== undefined && rawScope !== "FULL" && rawScope !== "READ") {
+      throw new AppError("VALIDATION_FAILED", "scope 仅支持 FULL 或 READ");
+    }
 
-    const { key, record } = await createApiKey(session.sub, name);
-    await logAudit(`dev:${session.username}`, "dev.apikey.create", record.name, record.prefix);
+    const { key, record } = await createApiKey(session.sub, name, rawScope ?? "FULL");
+    await logAudit(
+      `dev:${session.username}`,
+      "dev.apikey.create",
+      record.name,
+      `${record.prefix}，权限 ${record.scope}`,
+    );
 
     return Response.json(
       { key, apiKey: record },

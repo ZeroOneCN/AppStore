@@ -1,4 +1,4 @@
-import { requireDeveloperApp } from "@/server/http/session";
+import { requireDeveloperWriteApp } from "@/server/http/session";
 import { MAX_SCREENSHOT_BYTES } from "@/server/infra/constants";
 import { AppError, isAppError, toErrorResponse } from "@/server/infra/errors";
 import {
@@ -52,7 +52,7 @@ export async function PATCH(
 ): Promise<Response> {
   try {
     const { id } = await context.params;
-    const { session } = await requireDeveloperApp(id);
+    const { session } = await requireDeveloperWriteApp(id);
 
     const order = parseOrderPayload(await request.json().catch(() => null));
     const screenshots = await reorderScreenshots(id, order);
@@ -84,7 +84,7 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { id } = await context.params;
-    await requireDeveloperApp(id);
+    await requireDeveloperWriteApp(id);
 
     const form = await request.formData();
     const file = form.get("file");
@@ -124,7 +124,7 @@ export async function DELETE(
 ): Promise<Response> {
   try {
     const { id } = await context.params;
-    await requireDeveloperApp(id);
+    await requireDeveloperWriteApp(id);
 
     const rawIndex = new URL(request.url).searchParams.get("index");
     const index = rawIndex === null ? Number.NaN : Number(rawIndex);

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ApiKey } from "@prisma/client";
 import { prisma } from "../db";
+import { API_KEY_SCOPES, type ApiKeyScope } from "../infra/constants";
 import { AppError } from "../infra/errors";
 
 /** 明文 Key 前缀，便于在日志与列表中识别 */
@@ -17,6 +18,8 @@ export interface ApiKeyDto {
   id: string;
   name: string;
   prefix: string;
+  /** 权限范围：FULL 可读写 / READ 只读 */
+  scope: ApiKeyScope;
   createdAt: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
@@ -41,6 +44,7 @@ function toDto(record: ApiKey): ApiKeyDto {
     id: record.id,
     name: record.name,
     prefix: record.prefix,
+    scope: record.scope === "READ" ? "READ" : "FULL",
     createdAt: record.createdAt.toISOString(),
     lastUsedAt: record.lastUsedAt?.toISOString() ?? null,
     revokedAt: record.revokedAt?.toISOString() ?? null,
@@ -64,17 +68,22 @@ export async function listApiKeys(developerId: string): Promise<ApiKeyDto[]> {
  * 为开发者签发一枚 API Key，明文仅在本次响应中返回。
  * @param developerId 开发者 ID
  * @param name 备注名
+ * @param scope 权限范围，默认完整读写
  * @returns 明文 Key 与记录条目
- * @throws AppError 备注名非法或有效 Key 数量超限时抛出
+ * @throws AppError 备注名或权限范围非法、有效 Key 数量超限时抛出
  */
 export async function createApiKey(
   developerId: string,
   name: string,
+  scope: ApiKeyScope = "FULL",
 ): Promise<{ key: string; record: ApiKeyDto }> {
   const trimmed = name.trim();
   if (!trimmed) throw new AppError("VALIDATION_FAILED", "请填写 Key 用途备注");
   if (trimmed.length > MAX_NAME_LENGTH) {
     throw new AppError("VALIDATION_FAILED", `备注不能超过 ${MAX_NAME_LENGTH} 字`);
+  }
+  if (!(API_KEY_SCOPES as readonly string[]).includes(scope)) {
+    throw new AppError("VALIDATION_FAILED", "权限范围仅支持 FULL 或 READ");
   }
 
   const active = await prisma.apiKey.count({ where: { developerId, revokedAt: null } });
@@ -91,6 +100,7 @@ export async function createApiKey(
       name: trimmed,
       prefix: key.slice(0, 10),
       keyHash: hashApiKey(key),
+      scope,
       developerId,
     },
   });
@@ -116,11 +126,11 @@ export async function revokeApiKey(developerId: string, id: string): Promise<voi
 /**
  * 校验 Bearer 传入的明文 Key，并刷新最近使用时间。
  * @param key 明文 Key
- * @returns 所属开发者信息；无效、已吊销或账号停用时返回 null
+ * @returns 所属开发者信息与权限范围；无效、已吊销或账号停用时返回 null
  */
 export async function resolveApiKey(
   key: string,
-): Promise<{ id: string; username: string; tokenVersion: number } | null> {
+): Promise<{ id: string; username: string; tokenVersion: number; scope: ApiKeyScope } | null> {
   const record = await prisma.apiKey.findUnique({
     where: { keyHash: hashApiKey(key) },
     include: {
@@ -138,5 +148,6 @@ export async function resolveApiKey(
     id: record.developer.id,
     username: record.developer.username,
     tokenVersion: record.developer.tokenVersion,
+    scope: record.scope === "READ" ? "READ" : "FULL",
   };
 }

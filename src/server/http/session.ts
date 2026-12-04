@@ -6,7 +6,10 @@ import {
   verifyDeveloperSessionToken,
   type DeveloperSessionPayload,
 } from "@/server/services/developer-auth.service";
-import { assertDeveloperApp } from "@/server/services/developer.service";
+import {
+  assertDeveloperApp,
+  assertDeveloperAppWrite,
+} from "@/server/services/developer.service";
 import { resolveApiKey } from "@/server/services/api-key.service";
 import type { App } from "@prisma/client";
 import { prisma } from "@/server/db";
@@ -115,6 +118,7 @@ export async function requireDeveloper(): Promise<DeveloperSessionPayload> {
       username: owner.username,
       role: "developer",
       ver: owner.tokenVersion,
+      scope: owner.scope,
     };
   }
 
@@ -150,6 +154,20 @@ export async function requireDeveloper(): Promise<DeveloperSessionPayload> {
 }
 
 /**
+ * 校验开发者写权限：在 requireDeveloper 基础上拒绝只读 API Key。
+ * Cookie 会话不携带 scope，视为完整权限。
+ * @returns 开发者会话载荷
+ * @throws AppError 只读 Key 调用时抛出 FORBIDDEN
+ */
+export async function requireDeveloperWrite(): Promise<DeveloperSessionPayload> {
+  const session = await requireDeveloper();
+  if (session.scope === "READ") {
+    throw new AppError("FORBIDDEN", "当前 API Key 为只读权限，无法执行写操作");
+  }
+  return session;
+}
+
+/**
  * 校验开发者登录会话，拒绝 API Key 调用。
  * 用于签发/吊销 Key 等账号安全相关接口，避免 Key 自我复制。
  * @returns 开发者会话载荷
@@ -173,6 +191,20 @@ export async function requireDeveloperApp(
 ): Promise<{ session: DeveloperSessionPayload; app: App }> {
   const session = await requireDeveloper();
   const app = await assertDeveloperApp(appId, session.sub);
+  return { session, app };
+}
+
+/**
+ * 校验开发者写权限并确认应用可写（归属本人，或作为可编辑协作者）。
+ * @param appId 应用 ID
+ * @returns 会话载荷与应用记录
+ * @throws AppError 只读 Key、无访问权或只读协作者时抛出
+ */
+export async function requireDeveloperWriteApp(
+  appId: string,
+): Promise<{ session: DeveloperSessionPayload; app: App }> {
+  const session = await requireDeveloperWrite();
+  const app = await assertDeveloperAppWrite(appId, session.sub);
   return { session, app };
 }
 
@@ -204,7 +236,7 @@ export async function requireUploadActor(): Promise<UploadActor> {
   }
 
   // 浏览器 Cookie 不可用时，允许开发者用 Bearer API Key 走脚本上传
-  const developer = await requireDeveloper();
+  const developer = await requireDeveloperWrite();
   return { role: "developer", actor: `dev:${developer.username}` };
 }
 

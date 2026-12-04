@@ -295,6 +295,17 @@ export async function assertDeveloperApp(appId: string, developerId: string): Pr
 }
 
 /**
+ * 校验应用写权限：当前实现要求应用归属该开发者。
+ * @param appId 应用 ID
+ * @param developerId 开发者 ID
+ * @returns 应用记录
+ * @throws AppError 应用不存在或不属于该开发者时抛出 FORBIDDEN
+ */
+export async function assertDeveloperAppWrite(appId: string, developerId: string): Promise<App> {
+  return assertDeveloperApp(appId, developerId);
+}
+
+/**
  * 校验版本归属：版本所属应用必须归属该开发者。
  * @param releaseId 版本 ID
  * @param developerId 开发者 ID

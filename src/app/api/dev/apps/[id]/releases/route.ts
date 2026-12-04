@@ -1,4 +1,4 @@
-import { requireDeveloperApp } from "@/server/http/session";
+import { requireDeveloperApp, requireDeveloperWriteApp } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { listAllReleases, toReleaseDto } from "@/server/services/release.service";
@@ -71,7 +71,7 @@ export async function POST(
   const { id } = await context.params;
 
   try {
-    const { session, app } = await requireDeveloperApp(id);
+    const { session, app } = await requireDeveloperWriteApp(id);
     if (!request.body) {
       throw new AppError("VALIDATION_FAILED", "请求体为空，请以二进制流上传 APK");
     }
