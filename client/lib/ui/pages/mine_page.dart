@@ -60,7 +60,15 @@ class _MinePageState extends State<MinePage> {
       setState(() {
         _packageInfo = info;
         _canInstall = allowed;
-        _deviceModel = (device['model'] ?? device['device'] ?? '').trim();
+        // 优先用厂商市场名称（如 Xiaomi 14），缺失时回退内部型号
+        _deviceModel = [
+          device['marketName'],
+          device['model'],
+          device['device'],
+        ].map((value) => value?.trim() ?? '').firstWhere(
+          (value) => value.isNotEmpty,
+          orElse: () => '',
+        );
       });
     } catch (_) {
       // 读取失败时保持占位状态，不影响其他功能
@@ -96,8 +104,9 @@ class _MinePageState extends State<MinePage> {
         content: Text(
           bytes <= 0
               ? '当前没有可清理的安装包。'
-              : '将删除全部安装包与增量补丁临时文件，释放约 ${formatBytes(bytes)}。'
-                    '清理后下次更新会重新下载完整安装包。',
+              : '将删除全部安装包与增量补丁临时文件\n'
+                    '预计释放 ${formatBytes(bytes)}\n'
+                    '清理后下次更新会重新下载完整安装包',
         ),
         actions: [
           TextButton(

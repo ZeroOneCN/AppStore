@@ -293,7 +293,8 @@ class _UpdatesPageState extends State<UpdatesPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        content: const Text('停止后，尚未开始的更新会被取消'),
+        title: const Text('停止更新'),
+        content: const Text('正在下载与排队中的应用会被取消\n已完成的更新不受影响'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -316,39 +317,51 @@ class _UpdatesPageState extends State<UpdatesPage>
 
     final action = await showModalBottomSheet<String>(
       context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '忽略「${item.appName}」的更新',
-                  style: const TextStyle(
-                    fontSize: 15,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final c = GlassColors.of(sheetContext);
+        final scheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '忽略更新',
+                  style: TextStyle(
+                    fontSize: 17,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                    color: scheme.onSurface,
                   ),
                 ),
-              ),
+                const SizedBox(height: 4),
+                Text(
+                  '「${item.appName}」v${latest.versionName}',
+                  style: TextStyle(fontSize: 12, color: c.textFaint),
+                ),
+                const SizedBox(height: 16),
+                _IgnoreAction(
+                  icon: Icons.snooze_rounded,
+                  title: '忽略本次版本',
+                  subtitle: 'v${latest.versionName} 不再提示，下个版本照常提醒',
+                  onTap: () => Navigator.of(sheetContext).pop('once'),
+                ),
+                const SizedBox(height: 8),
+                _IgnoreAction(
+                  icon: Icons.block_rounded,
+                  title: '永久忽略',
+                  subtitle: '除非在忽略列表恢复，否则不再检测',
+                  onTap: () => Navigator.of(sheetContext).pop('forever'),
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.snooze_rounded),
-              title: const Text('忽略本次版本'),
-              subtitle: Text('v${latest.versionName} 不再提示，下个版本照常提醒'),
-              onTap: () => Navigator.of(sheetContext).pop('once'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.block_rounded),
-              title: const Text('永久忽略'),
-              subtitle: const Text('除非在忽略列表恢复，否则不再检测'),
-              onTap: () => Navigator.of(sheetContext).pop('forever'),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
     if (action == null) return;
 
@@ -637,6 +650,92 @@ class _AllUpdateCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 忽略弹窗里的单个操作：图标、标题、说明与右侧箭头。
+class _IgnoreAction extends StatelessWidget {
+  const _IgnoreAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  /// 左侧图标。
+  final IconData icon;
+
+  /// 操作标题。
+  final String title;
+
+  /// 操作说明。
+  final String subtitle;
+
+  /// 点击回调。
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Material(
+      // 弹层本身是实色，操作卡用抬起实色才拉得开层次
+      color: c.solidRaised,
+      borderRadius: BorderRadius.circular(GlassRadius.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: c.solid,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.border),
+                ),
+                child: Icon(icon, size: 18, color: scheme.onSurface),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.14,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.35,
+                        color: c.textFaint,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: c.textFaint,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

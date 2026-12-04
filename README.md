@@ -210,6 +210,8 @@
 
 | B148 | 细节打磨与回归自然：① 导航图标按指定 Lucide 路径微调——我的 `user`（肩线 + 半径 4 圆头）、更新 `cloud-download`（云弧 + 向下箭头）、推荐 `house`（圆角外墙 + 门洞），排行/分类保留柱状与四宫格；② 推荐页 Banner 关闭投影（`GlassPanel(shadow: false)`），标题到搜索、搜索到 Banner 的间距收紧为 8 / 14；③ 全局移除品牌蓝——`GlassColors.accent` 改中性墨黑 `#101828`（深色近白 `#E9EEF7`），`PrimaryGradient` 改墨色/近白渐变，删除未使用的 `actionFillOnDark` 等蓝色令牌，文字与图标统一走中性色；④ 「我的」问候语读取本机型号，显示「尊敬的 {型号} 用户」，读取失败回退「尊敬的用户」；⑤ 详情页按设计稿重排——居中图标头 + 名称/开发者 + 版本/大小/下载三格、126×226 截图、这次更新玻璃卡、应用介绍、历史版本列表与底部浮动操作条（左包大小 + SHA-256，右 128 宽主按钮）；⑥ 更新页四段 TAB 改用与排行/分类一致的 `StoreTabBar` + `TabBarView`，点击与左右滑动共用同一 `TabController`；⑦ 深色模式次级文字提亮：`textDim` `#C3CCDB`、`textFaint` `#9AA6BA`，主题 `onSurfaceVariant` 统一指向 `textDim`；`flutter analyze` 无问题，48 项测试通过，release APK 真机覆盖安装核对；版本升至 1.9.0(68) | 已完成 |
 
+| B149 | 稳定性与细节修复：① 导航玻璃透明忽有忽无——移除滚动时挂起 `BackdropFilter` 的逻辑（原实现滚动中提高填充不透明度、停下再恢复），模糊档位只随设备与帧耗时变化；② 体积收敛——Gradle 增加 `abiFilters` 与 `packaging.jniLibs.excludes`，剔除插件自带的 armeabi-v7a / x86_64 SO，APK 19.1 → 18.8MB，包内仅剩 arm64-v8a；③ 详情页顶部返回/更多改为 36 圆形玻璃按钮，弹层统一 `popupMenuTheme` 圆角与描边，底部操作条删除「SHA-256 已校验」；④ 设备问候改读系统 `ro.product.marketname`（小米 14 等市场名），缺失才回退 `Build.MODEL`；⑤ 推荐页标题去掉 `GlassReveal` 与双重 6dp 顶部留白，与排行/分类/更新/我的统一从 6dp 起排，切换页签不再抖动；⑥ 导航更新角标改自绘红底白字、固定 10sp 不随字号缩放，深色模式对比度正常；⑦ 全局 `dialogTheme` / `popupMenuTheme` / `bottomSheetTheme` 统一圆角、描边与文字层级；清理缓存弹窗改为一行一句；更新页忽略弹窗改为拖拽条 + 标题 + 两张操作卡；`flutter analyze` 无问题，48 项测试通过，真机深浅色核对；版本升至 1.9.1(69) | 已完成 |
+
 ## 四、约定
 
 - 密钥与配置只放 `.env`，不提交仓库

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -28,12 +26,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   bool _selfPrompted = false;
 
-  /// 是否正在滚动：滚动期间挂起玻璃模糊，避免每帧重采样背景。
-  final ValueNotifier<bool> _scrolling = ValueNotifier<bool>(false);
-
-  /// 停止滚动后的恢复计时器，留出 160ms 让惯性滚动彻底结束。
-  Timer? _scrollIdle;
-
   @override
   void initState() {
     super.initState();
@@ -46,26 +38,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _scrollIdle?.cancel();
-    _scrolling.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
-  }
-
-  /// 监听页面滚动：滚动开始挂起模糊，结束后延迟恢复。
-  ///
-  /// 用 ValueNotifier 而不是 setState，避免滚动时重建五个页面。
-  bool _handleScroll(ScrollNotification notification) {
-    if (notification is ScrollEndNotification) {
-      _scrollIdle?.cancel();
-      _scrollIdle = Timer(const Duration(milliseconds: 160), () {
-        if (mounted) _scrolling.value = false;
-      });
-    } else {
-      _scrollIdle?.cancel();
-      if (!_scrolling.value) _scrolling.value = true;
-    }
-    return false;
   }
 
   @override
@@ -141,53 +115,46 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
     return Scaffold(
       extendBody: true,
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _handleScroll,
-        child: Stack(
-          children: [
-            // 玻璃底色与光斑：五个一级页的 Scaffold 透明，直接铺在这一层上
-            const Positioned.fill(
-              child: GlassBackdrop(child: SizedBox.shrink()),
+      body: Stack(
+        children: [
+          // 玻璃底色与光斑：五个一级页的 Scaffold 透明，直接铺在这一层上
+          const Positioned.fill(
+            child: GlassBackdrop(child: SizedBox.shrink()),
+          ),
+          Positioned.fill(
+            child: Theme(
+              data: Theme.of(context)
+                  .copyWith(scaffoldBackgroundColor: Colors.transparent),
+              child: IndexedStack(
+                index: _index,
+                children: [
+                  HomePage(onOpenTab: _openTab),
+                  const RankPage(),
+                  const CategoryPage(),
+                  const UpdatesPage(),
+                  MinePage(onOpenUpdates: () => _openTab(3)),
+                ],
+              ),
             ),
-            Positioned.fill(
-              child: Theme(
-                data: Theme.of(context)
-                    .copyWith(scaffoldBackgroundColor: Colors.transparent),
-                child: IndexedStack(
+          ),
+          const Positioned(left: 0, right: 0, bottom: 0, child: BottomFade()),
+          Positioned(
+            left: 18,
+            right: 18,
+            bottom: 12 + safeBottom,
+            // 只监听角标，模糊档位保持稳定，避免滚动时透明度忽有忽无
+            child: ValueListenableBuilder<int>(
+              valueListenable: UpdateScanner.updateCount,
+              builder: (context, count, _) {
+                return GlassNavBar(
                   index: _index,
-                  children: [
-                    HomePage(onOpenTab: _openTab),
-                    const RankPage(),
-                    const CategoryPage(),
-                    const UpdatesPage(),
-                    MinePage(onOpenUpdates: () => _openTab(3)),
-                  ],
-                ),
-              ),
+                  updateCount: count,
+                  onSelected: _openTab,
+                );
+              },
             ),
-            const Positioned(left: 0, right: 0, bottom: 0, child: BottomFade()),
-            Positioned(
-              left: 18,
-              right: 18,
-              bottom: 12 + safeBottom,
-              // 角标与滚动状态各自监听，互不牵连，滚动时不重建 5 个页面
-              child: ListenableBuilder(
-                listenable: Listenable.merge([
-                  UpdateScanner.updateCount,
-                  _scrolling,
-                ]),
-                builder: (context, _) {
-                  return GlassNavBar(
-                    index: _index,
-                    updateCount: UpdateScanner.updateCount.value,
-                    suspendBlur: _scrolling.value,
-                    onSelected: _openTab,
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

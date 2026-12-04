@@ -190,19 +190,41 @@ ThemeData buildStoreTheme(Brightness brightness) {
       // 弹窗没有采样模糊托底，用实色保证可读
       backgroundColor: glass.solid,
       surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(GlassRadius.lg),
         side: BorderSide(color: glass.borderStrong),
       ),
       titleTextStyle: textTheme.titleMedium?.copyWith(
+        fontSize: 17,
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
         color: glass.text,
       ),
+      contentTextStyle: TextStyle(
+        fontSize: 13.5,
+        height: 1.55,
+        color: glass.textDim,
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: glass.solidRaised,
+      surfaceTintColor: Colors.transparent,
+      elevation: 10,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(GlassRadius.md),
+        side: BorderSide(color: glass.border),
+      ),
+      textStyle: TextStyle(fontSize: 13, color: glass.text),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: glass.solid,
       surfaceTintColor: Colors.transparent,
       modalBarrierColor: Colors.black.withValues(alpha: isDark ? 0.6 : 0.32),
+      showDragHandle: true,
+      dragHandleColor: glass.textFaint.withValues(alpha: 0.6),
+      dragHandleSize: const Size(32, 4),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(GlassRadius.lg),

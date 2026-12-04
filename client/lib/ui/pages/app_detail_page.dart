@@ -171,7 +171,6 @@ class _AppDetailPageState extends State<AppDetailPage> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: theme.colorScheme.surface,
       builder: (sheetContext) {
         return SafeArea(
           top: false,
@@ -305,17 +304,52 @@ class _AppDetailPageState extends State<AppDetailPage> {
       appBar: AppBar(
         centerTitle: true,
         title: const Text('详\u2002情'),
+        leadingWidth: 56,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: _RoundGlassButton(
+            icon: Icons.arrow_back_ios_new_rounded,
+            tooltip: '返回',
+            onTap: () => Navigator.of(context).maybePop(),
+          ),
+        ),
         actions: [
           if (detail != null)
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_horiz_rounded),
-              tooltip: '更多',
-              onSelected: (value) {
-                if (value == 'share') _copyShareLink(detail);
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'share', child: Text('复制链接')),
-              ],
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: PopupMenuButton<String>(
+                tooltip: '更多',
+                offset: const Offset(0, 42),
+                color: GlassColors.of(context).solidRaised,
+                elevation: 10,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(GlassRadius.md),
+                  side: BorderSide(color: GlassColors.of(context).border),
+                ),
+                onSelected: (value) {
+                  if (value == 'share') _copyShareLink(detail);
+                },
+                itemBuilder: (menuContext) => [
+                  PopupMenuItem<String>(
+                    value: 'share',
+                    height: 44,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.link_rounded,
+                          size: 18,
+                          color: Theme.of(menuContext).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 10),
+                        const Text('复制链接', style: TextStyle(fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                ],
+                child: const _RoundGlassButton(
+                  icon: Icons.more_horiz_rounded,
+                ),
+              ),
             ),
         ],
       ),
@@ -547,25 +581,16 @@ class _AppDetailPageState extends State<AppDetailPage> {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                sizeText ?? '安装包',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.13,
-                  color: c.text,
-                ),
-              ),
-              const SizedBox(height: 1),
-              Text(
-                'SHA-256 已校验',
-                style: TextStyle(fontSize: 10, color: c.textFaint),
-              ),
-            ],
+          child: Text(
+            sizeText ?? '安装包',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.13,
+              color: c.text,
+            ),
           ),
         ),
         SizedBox(width: 128, child: _buildPrimaryAction(detail)),
@@ -769,6 +794,49 @@ class _DetailStat extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// 顶部圆形玻璃按钮：返回与更多共用，直径 36、发丝描边。
+class _RoundGlassButton extends StatelessWidget {
+  const _RoundGlassButton({
+    required this.icon,
+    this.onTap,
+    this.tooltip,
+  });
+
+  /// 图标。
+  final IconData icon;
+
+  /// 点击回调，为空时只作视觉容器（供 PopupMenuButton 包裹）。
+  final VoidCallback? onTap;
+
+  /// 无障碍提示。
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final body = Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: c.surfaceRaised,
+        shape: BoxShape.circle,
+        border: Border.all(color: c.border),
+      ),
+      child: Icon(icon, size: 17, color: scheme.onSurface),
+    );
+    final child = onTap == null
+        ? body
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: body,
+          );
+    final message = tooltip;
+    return message == null ? child : Tooltip(message: message, child: child);
   }
 }
 

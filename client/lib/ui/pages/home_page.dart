@@ -11,7 +11,6 @@ import '../../data/models.dart';
 import '../../services/installed_apps_service.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/feature_carousel.dart';
-import '../widgets/glass_kit.dart';
 import '../widgets/page_title.dart';
 import '../widgets/section_head.dart';
 import '../widgets/state_views.dart';
@@ -191,16 +190,15 @@ class _HomePageState extends State<HomePage> {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
+      // 顶部留白与排行/分类一致：标题统一从 6 起排，切换页签不跳动
       padding: EdgeInsets.fromLTRB(
         pageInset,
-        6,
+        0,
         pageInset,
         bottomNavInset(context),
       ),
       children: [
-        GlassReveal(
-          child: _HomeHero(total: _apps.length, featured: featured.length),
-        ),
+        _HomeHero(total: _apps.length, featured: featured.length),
         const SizedBox(height: 8),
         _SearchField(onTap: _openSearch),
         const SizedBox(height: 14),
@@ -247,7 +245,7 @@ class _HomeHero extends StatelessWidget {
     final c = GlassColors.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
+      padding: const EdgeInsets.fromLTRB(0, 6, 0, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -95,11 +95,12 @@ class GlassQuality {
 
 /// 悬浮胶囊玻璃导航：内容从它下方穿过，5 个一级入口常驻。
 ///
-/// 性能上做了四件事：
+/// 性能上做了三件事：
 /// 1. 玻璃层与图标层分离，药丸动画不会触发背景重模糊；
 /// 2. ImageFilter 静态复用，避免每次 build 新建滤镜导致图层失效；
-/// 3. 滚动过程中挂起模糊（提高不透明度补偿），停止滚动后恢复；
-/// 4. 120Hz 及以上默认轻玻璃，并按实测帧耗时继续降档。
+/// 3. 120Hz 及以上默认轻玻璃，并按实测帧耗时继续降档。
+///
+/// 模糊档位只随设备与帧耗时变化，不随滚动开关，避免导航透明度忽有忽无。
 class GlassNavBar extends StatefulWidget {
   /// 创建玻璃胶囊导航。
   const GlassNavBar({
@@ -107,7 +108,6 @@ class GlassNavBar extends StatefulWidget {
     required this.index,
     required this.onSelected,
     this.updateCount = 0,
-    this.suspendBlur = false,
   });
 
   /// 当前选中的一级页序号。
@@ -118,9 +118,6 @@ class GlassNavBar extends StatefulWidget {
 
   /// 可更新数量，大于 0 时在「更新」上显示角标。
   final int updateCount;
-
-  /// 是否为挂起模糊状态（滚动中），挂起时用更高不透明度补偿。
-  final bool suspendBlur;
 
   /// 胶囊高度。
   static const double _height = 72;
@@ -274,8 +271,7 @@ class _GlassNavBarState extends State<GlassNavBar> {
           GlassNavBar.resolveTier(context),
           steps,
         );
-        final blurring =
-            tier != GlassTier.opaque && !widget.suspendBlur;
+        final blurring = tier != GlassTier.opaque;
 
         // 阴影放在外层，避免被后续的圆角裁剪吃掉
         return RepaintBoundary(
@@ -643,17 +639,65 @@ class _NavItem extends StatelessWidget {
                   : null,
               child: Center(
                 child: badge > 0
-                    ? Badge(
-                        label: Text(badge > 99 ? '99+' : '$badge'),
-                        backgroundColor: const Color(0xFFD70015),
-                        child: icon,
-                      )
+                    ? _NavBadge(count: badge, child: icon)
                     : icon,
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 更新角标：固定白字红底，深色模式下也不依赖主题的 onError 颜色。
+///
+/// 用自绘容器而不是 Material `Badge`，避免深色主题把文字算成黑色、
+/// 以及大字号无障碍设置把角标文字挤小。
+class _NavBadge extends StatelessWidget {
+  const _NavBadge({required this.count, required this.child});
+
+  /// 数量，超过 99 显示 99+。
+  final int count;
+
+  /// 角标下方的图标。
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          right: -7,
+          top: -6,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD70015),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35),
+                width: 0.6,
+              ),
+            ),
+            child: Text(
+              count > 99 ? '99+' : '$count',
+              maxLines: 1,
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(
+                fontSize: 10,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -37,6 +37,20 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        ndk {
+            // 发布包只保留 arm64：同时剔除插件自带的 armeabi-v7a / x86_64 SO，
+            // 避免 --target-platform 仅过滤 Flutter 产物时把兼容库一并打进 APK
+            abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // 某些插件以 AAR 形式携带多 ABI 预编译库，abiFilters 不会处理，
+            // 这里在打包阶段按路径直接剔除，保证安装包只留 arm64
+            excludes += listOf("lib/armeabi-v7a/**", "lib/x86_64/**")
+        }
     }
 
     signingConfigs {

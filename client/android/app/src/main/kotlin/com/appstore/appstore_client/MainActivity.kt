@@ -583,14 +583,56 @@ class MainActivity : FlutterActivity() {
 
     /**
      * 读取设备基础信息，供安装上报记录设备型号与系统版本。
-     * @return 厂商、型号、系统版本与 SDK 版本
+     * @return 厂商、市场名称、型号、系统版本与 SDK 版本
      */
     private fun deviceInfo(): Map<String, String> {
         return mapOf(
             "manufacturer" to Build.MANUFACTURER.orEmpty(),
+            "marketName" to readMarketingName(),
             "model" to Build.MODEL.orEmpty(),
             "osVersion" to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
         )
+    }
+
+    /**
+     * 读取厂商设置的市场名称，例如 Xiaomi 14。
+     *
+     * 各家 ROM 把对外名称放在不同的系统属性里：小米/红米用 ro.product.marketname，
+     * 部分机型放在 odm/vendor/system 命名空间，另有厂商用 ro.config.marketing_name。
+     * 依次尝试，全部缺失时返回空串，由 Dart 侧回退到 Build.MODEL。
+     *
+     * @return 市场名称，读取失败时为空字符串
+     */
+    private fun readMarketingName(): String {
+        val keys = listOf(
+            "ro.product.marketname",
+            "ro.product.odm.marketname",
+            "ro.product.vendor.marketname",
+            "ro.product.system.marketname",
+            "ro.product.model.marketname",
+            "ro.config.marketing_name",
+        )
+        for (key in keys) {
+            val value = systemProperty(key)
+            if (value.isNotEmpty()) return value
+        }
+        return ""
+    }
+
+    /**
+     * 通过反射读取 android.os.SystemProperties，避免依赖隐藏 API 编译。
+     *
+     * @param key 系统属性名
+     * @return 属性值，读取失败时为空字符串
+     */
+    private fun systemProperty(key: String): String {
+        return try {
+            val clazz = Class.forName("android.os.SystemProperties")
+            val get = clazz.getMethod("get", String::class.java)
+            (get.invoke(null, key) as? String)?.trim().orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }
     }
 
     /**
