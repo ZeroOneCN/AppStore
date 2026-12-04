@@ -94,7 +94,7 @@ export function FilterBar({
     Boolean(currentQuery) || Boolean(activeType) || Boolean(activeCategory) || Boolean(activeTag);
 
   return (
-    <div className="surface p-4">
+    <div className="surface rounded-[12px] p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
           <span className="sr-only">搜索应用</span>
@@ -111,7 +111,7 @@ export function FilterBar({
         </label>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-full bg-[rgba(118,118,128,0.12)] p-1 shadow-[inset_0_0_0_1px_rgba(29,29,31,0.05)] backdrop-blur-md">
+          <div className="inline-flex rounded-full bg-[var(--claude-soft)] p-1 shadow-[inset_0_0_0_1px_var(--claude-hair)]">
             {typeOptions.map((option) => (
               <button
                 key={option.label}
@@ -119,7 +119,7 @@ export function FilterBar({
                 onClick={() => applyPatch({ type: option.value })}
                 className={`rounded-full px-3 py-1.5 text-[12px] whitespace-nowrap transition ${
                   activeType === option.value
-                    ? "bg-white/90 font-medium text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_1px_2px_rgba(22,32,64,0.08)]"
+                    ? "bg-[var(--claude-canvas)] font-medium text-ink shadow-[inset_0_0_0_1px_var(--claude-hair)]"
                     : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -217,8 +217,8 @@ function Chip({
       onClick={onClick}
       className={`rounded-full px-3 py-1.5 text-[12px] whitespace-nowrap transition duration-200 ${
         active
-          ? "bg-[rgba(0,102,204,0.86)] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.42),inset_0_1.5px_0_rgba(255,255,255,0.55),0_1px_1px_rgba(0,52,116,0.16)] backdrop-blur-md"
-          : "bg-white/40 text-ink-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.65)] transition hover:bg-white/70 hover:text-ink"
+          ? "bg-brand font-medium text-white"
+          : "bg-[var(--claude-soft)] text-ink-muted shadow-[inset_0_0_0_1px_var(--claude-hair)] hover:text-ink"
       }`}
     >
       {children}

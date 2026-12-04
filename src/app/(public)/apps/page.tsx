@@ -93,7 +93,9 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
           <p className="mb-2 text-[11px] font-medium tracking-[0.16em] text-brand uppercase">
             {filtered ? "筛选结果" : "应用广场"}
           </p>
-          <h1 className="page-title">{filtered ? "符合条件的应用" : "发现值得一试的作品"}</h1>
+          <h1 className="page-title text-[38px] leading-[1.08] sm:text-[46px]">
+            {filtered ? "符合条件的应用" : "发现值得一试的作品"}
+          </h1>
           <p className="page-desc">
             {filtered
               ? `共 ${items.length} 个符合条件的作品，可继续调整筛选条件`
@@ -101,7 +103,7 @@ async function AppsContent({ searchParams }: { searchParams: SearchParams }) {
           </p>
         </div>
 
-        <dl className="grid w-full grid-cols-3 gap-2.5 sm:w-auto sm:min-w-[340px]">
+        <dl className="console-metrics console-metrics--3 w-full sm:w-auto sm:min-w-[360px]">
           <StatCard label={filtered ? "符合条件" : "作品"} value={statBase.length} />
           {sectionStats.map((item) => (
             <StatCard key={item.label} label={item.label} value={item.value} />

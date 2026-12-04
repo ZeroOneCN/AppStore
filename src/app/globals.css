@@ -150,11 +150,10 @@ body {
 }
 
 /*
- * 后台与宣传首页都有自己的实心底色，继续绘制 body 的 6 层固定渐变
+ * 采用 Claude 主题的页面都自带实心底色，继续绘制 body 的 6 层固定渐变
  * 会让每次滚动都整页重绘，是控制台滚动手感发闷的主要来源，直接关掉。
  */
-body:has(.console-shell),
-body:has(.mk-page) {
+body:has(.theme-claude) {
   background-image: none;
   background-color: var(--claude-canvas);
 }
@@ -1025,6 +1024,16 @@ textarea:focus-visible {
 .theme-claude :focus-visible {
   outline: 2px solid var(--claude-coral);
   outline-offset: 2px;
+}
+
+/* 前台空态：与奶油面一致，去掉玻璃质感 */
+.theme-claude .empty-state {
+  border: 1px dashed var(--claude-hair);
+  border-radius: 12px;
+  background-color: var(--claude-soft);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 
 /* 后台公告跑马灯 */
