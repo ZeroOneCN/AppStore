@@ -136,6 +136,10 @@ model Release {
   minSdk                 Int?
   forceUpdate            Boolean   @default(false)
   minSupportedVersionCode Int?
+  /// 发布通道：stable 正式 | beta 测试，客户端按通道取最新版本
+  channel                String    @default("stable")
+  /// 灰度放量百分比 0-100，100 表示全量；小于 100 时按设备哈希分桶
+  rolloutPercent         Int       @default(100)
   /// 上传者标记：admin 或 dev:<username>
   uploadedBy             String?
   /// DRAFT | PUBLISHED | ARCHIVED

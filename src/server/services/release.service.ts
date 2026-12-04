@@ -70,6 +70,36 @@ export interface UpdateReleaseMetaInput {
   changelog?: string;
   forceUpdate?: boolean;
   minSupportedVersionCode?: number | null;
+  /** 发布通道：stable | beta */
+  channel?: ReleaseChannel;
+  /** 灰度放量百分比 0-100 */
+  rolloutPercent?: number;
+}
+
+/** 发布通道 */
+export type ReleaseChannel = "stable" | "beta";
+
+/** 支持的发布通道 */
+export const RELEASE_CHANNELS: readonly ReleaseChannel[] = ["stable", "beta"] as const;
+
+/**
+ * 判断设备是否命中灰度放量。
+ * 以应用 ID 与设备标识做稳定哈希，同一设备在同一版本上的结果恒定。
+ * @param appId 应用 ID
+ * @param deviceId 设备标识，缺失时按未命中处理
+ * @param percent 放量百分比 0-100
+ * @returns 是否推送该版本
+ */
+export function isInRollout(appId: string, deviceId: string | undefined, percent: number): boolean {
+  if (percent >= 100) return true;
+  if (percent <= 0 || !deviceId) return false;
+  const seed = `${appId}:${deviceId}`;
+  let hash = 2166136261;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % 100 < percent;
 }
 
 /** 更新日志最大长度（字符） */
@@ -86,6 +116,8 @@ export interface ReleaseDto {
   minSdk: number | null;
   forceUpdate: boolean;
   minSupportedVersionCode: number | null;
+  channel: ReleaseChannel;
+  rolloutPercent: number;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   isCurrent: boolean;
   downloadCount: number;
@@ -110,6 +142,8 @@ export function toReleaseDto(release: Release): ReleaseDto {
     minSdk: release.minSdk,
     forceUpdate: release.forceUpdate,
     minSupportedVersionCode: release.minSupportedVersionCode,
+    channel: release.channel === "beta" ? "beta" : "stable",
+    rolloutPercent: release.rolloutPercent,
     status:
       release.status === "PUBLISHED" || release.status === "ARCHIVED" ? release.status : "DRAFT",
     isCurrent: release.isCurrent,
@@ -300,6 +334,21 @@ export async function updateReleaseMeta(
     data.minSupportedVersionCode = min;
   }
 
+  if (input.channel !== undefined) {
+    if (!RELEASE_CHANNELS.includes(input.channel)) {
+      throw new AppError("VALIDATION_FAILED", "channel 仅支持 stable 或 beta");
+    }
+    data.channel = input.channel;
+  }
+
+  if (input.rolloutPercent !== undefined) {
+    const percent = input.rolloutPercent;
+    if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
+      throw new AppError("VALIDATION_FAILED", "rolloutPercent 必须为 0-100 的整数");
+    }
+    data.rolloutPercent = percent;
+  }
+
   if (Object.keys(data).length === 0) {
     throw new AppError("VALIDATION_FAILED", "请至少提供一个待更新字段");
   }
@@ -324,7 +373,7 @@ export async function publish(id: string): Promise<Release> {
     }
 
     await tx.release.updateMany({
-      where: { appId: release.appId, isCurrent: true },
+      where: { appId: release.appId, channel: release.channel, isCurrent: true },
       data: { isCurrent: false },
     });
 
@@ -357,7 +406,7 @@ export async function setCurrent(id: string): Promise<Release> {
     }
 
     await tx.release.updateMany({
-      where: { appId: release.appId, isCurrent: true },
+      where: { appId: release.appId, channel: release.channel, isCurrent: true },
       data: { isCurrent: false },
     });
 
@@ -567,16 +616,19 @@ export async function listDownloadableReleases(appId: string, limit = 20): Promi
 
 /**
  * 判断某包名是否存在可用更新。
- * 更新基准取 versionCode 最大的已发布版本，与当前展示版本解耦，回滚不会导致客户端降级。
+ * 更新基准取指定通道下 versionCode 最大的已发布版本，与当前展示版本解耦，回滚不会导致客户端降级。
+ * 灰度版本按设备哈希分桶，未命中的设备本次不推送更新。
  * @param packageName 应用包名
  * @param currentVersionCode 客户端已安装的版本号
  * @param origin 当前部署的站点根地址
+ * @param options 通道与设备标识
  * @returns 更新检查结果
  */
 export async function evaluateUpdate(
   packageName: string,
   currentVersionCode: number,
   origin?: string,
+  options: { channel?: string; deviceId?: string } = {},
 ): Promise<UpdateCheckResult> {
   const app = await prisma.app.findFirst({
     // 私有应用同样参与更新检查（不进入前台列表），便于上传者自行分发更新
@@ -586,11 +638,19 @@ export async function evaluateUpdate(
     return { hasUpdate: false, forceUpdate: false, reason: "NOT_FOUND", latest: null };
   }
 
-  const latest = await prisma.release.findFirst({
-    where: { appId: app.id, status: "PUBLISHED" },
-    orderBy: { versionCode: "desc" },
-  });
+  const channel = options.channel === "beta" ? "beta" : "stable";
+  const findLatest = async (target: string) =>
+    prisma.release.findFirst({
+      where: { appId: app.id, status: "PUBLISHED", channel: target },
+      orderBy: { versionCode: "desc" },
+    });
+
+  // beta 通道没有可用版本时回落到 stable，避免测试用户完全收不到更新
+  const latest = (await findLatest(channel)) ?? (channel === "beta" ? await findLatest("stable") : null);
   if (!latest || latest.versionCode <= currentVersionCode) {
+    return { hasUpdate: false, forceUpdate: false, reason: null, latest: null };
+  }
+  if (!isInRollout(app.id, options.deviceId, latest.rolloutPercent)) {
     return { hasUpdate: false, forceUpdate: false, reason: null, latest: null };
   }
 

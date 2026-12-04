@@ -45,6 +45,26 @@ function parseMetaPayload(payload: unknown): UpdateReleaseMetaInput {
     input.minSupportedVersionCode = value as number | null;
   }
 
+  if (body.channel !== undefined) {
+    if (body.channel !== "stable" && body.channel !== "beta") {
+      throw new AppError("VALIDATION_FAILED", "channel 仅支持 stable 或 beta");
+    }
+    input.channel = body.channel;
+  }
+
+  if (body.rolloutPercent !== undefined) {
+    const percent = body.rolloutPercent;
+    if (
+      typeof percent !== "number" ||
+      !Number.isInteger(percent) ||
+      percent < 0 ||
+      percent > 100
+    ) {
+      throw new AppError("VALIDATION_FAILED", "rolloutPercent 必须为 0-100 的整数");
+    }
+    input.rolloutPercent = percent;
+  }
+
   return input;
 }
 

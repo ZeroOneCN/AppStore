@@ -147,6 +147,15 @@ export async function GET(request: Request): Promise<Response> {
               type: ["integer", "null"],
               description: "低于该版本号的客户端视为必须升级",
             },
+            channel: {
+              type: "string",
+              enum: ["stable", "beta"],
+              description: "发布通道，客户端按通道取最新版本",
+            },
+            rolloutPercent: {
+              type: "integer",
+              description: "灰度放量百分比 0-100，100 表示全量",
+            },
             status: { type: "string", enum: ["DRAFT", "PUBLISHED", "ARCHIVED"] },
             isCurrent: { type: "boolean", description: "是否为当前线上版本" },
             downloadCount: { type: "integer" },
@@ -380,10 +389,24 @@ export async function GET(request: Request): Promise<Response> {
           tags: ["update"],
           summary: "按包名与版本号检查更新",
           description:
-            "公开接口，供应用内置检查更新；返回最新的已发布版本（私有应用不进入前台列表但仍可更新）。latest.id 可用于查询增量补丁（GET /api/public/releases/{id}/patch?from=当前版本号）。单 IP 每分钟最多 120 次，超出返回 429。downloadUrl 为 30 分钟有效的签名直链。",
+            "公开接口，供应用内置检查更新；返回最新的已发布版本（私有应用不进入前台列表但仍可更新）。latest.id 可用于查询增量补丁（GET /api/public/releases/{id}/patch?from=当前版本号）。单 IP 每分钟最多 120 次，超出返回 429。downloadUrl 为 30 分钟有效的签名直链。channel 缺省为 stable；灰度版本按 deviceId 稳定分桶，未带 deviceId 时不推送灰度版本。",
           parameters: [
             { name: "packageName", in: "query", required: true, schema: { type: "string" } },
             { name: "versionCode", in: "query", required: true, schema: { type: "integer" } },
+            {
+              name: "channel",
+              in: "query",
+              required: false,
+              schema: { type: "string", enum: ["stable", "beta"] },
+              description: "发布通道，缺省 stable；beta 无版本时回落到 stable",
+            },
+            {
+              name: "deviceId",
+              in: "query",
+              required: false,
+              schema: { type: "string" },
+              description: "设备唯一标识，用于灰度分桶，建议传稳定的安装 ID",
+            },
           ],
           responses: {
             "200": {
@@ -996,9 +1019,9 @@ export async function GET(request: Request): Promise<Response> {
       "/api/admin/releases/{id}": {
         patch: {
           tags: ["admin"],
-          summary: "修改版本更新日志 / 强制更新 / 最低支持版本",
+          summary: "修改版本更新日志 / 强制更新 / 最低支持版本 / 通道与放量",
           description:
-            "只改元信息，不动安装包与发布状态；字段缺省表示保持原值，minSupportedVersionCode 传 null 表示清除限制，且不能高于该版本自身版本号。",
+            "只改元信息，不动安装包与发布状态；字段缺省表示保持原值，minSupportedVersionCode 传 null 表示清除限制，且不能高于该版本自身版本号。channel 支持 stable 与 beta，rolloutPercent 为 0-100 的整数。",
           security: [{ sessionCookie: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
           requestBody: {
@@ -1011,6 +1034,8 @@ export async function GET(request: Request): Promise<Response> {
                     changelog: { type: "string", maxLength: 4000 },
                     forceUpdate: { type: "boolean" },
                     minSupportedVersionCode: { type: ["integer", "null"], minimum: 1 },
+                    channel: { type: "string", enum: ["stable", "beta"] },
+                    rolloutPercent: { type: "integer", minimum: 0, maximum: 100 },
                   },
                 },
               },

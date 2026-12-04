@@ -109,6 +109,8 @@ async function DeveloperAppContent({
     minSdk: release.minSdk,
     forceUpdate: release.forceUpdate,
     minSupportedVersionCode: release.minSupportedVersionCode,
+    channel: release.channel === "beta" ? "beta" : "stable",
+    rolloutPercent: release.rolloutPercent,
     status:
       release.status === "PUBLISHED" || release.status === "ARCHIVED" ? release.status : "DRAFT",
     isCurrent: release.isCurrent,

@@ -183,6 +183,37 @@ export function ReleaseManager({
   }
 
   /**
+   * 调整版本的发布通道与灰度放量。
+   * @param releaseId 版本 ID
+   * @param patch 需要更新的字段
+   * @returns 无
+   */
+  async function updateStrategy(
+    releaseId: string,
+    patch: { channel?: "stable" | "beta"; rolloutPercent?: number },
+  ): Promise<void> {
+    setActing(`${releaseId}:strategy`);
+    try {
+      const response = await fetch(`${apiBase}/releases/${releaseId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        toast.error(errorMessageOf(data, "更新发布策略失败"));
+        return;
+      }
+      toast.success("发布策略已更新");
+      router.refresh();
+    } catch {
+      toast.error("网络异常，操作失败");
+    } finally {
+      setActing(null);
+    }
+  }
+
+  /**
    * 一键清理历史版本：保留最新 10 个与当前版本，其余记录及服务器文件永久删除。
    * @returns 无
    */
@@ -265,6 +296,51 @@ export function ReleaseManager({
                   发布于 {formatDateTime(currentRelease.publishedAt)}
                 </p>
               ) : null}
+
+              <div className="mt-3 border-t border-white/20 pt-3">
+                <p className="text-[10px] text-white/60">发布策略</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {(["stable", "beta"] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => void updateStrategy(currentRelease.id, { channel: item })}
+                      disabled={acting === `${currentRelease.id}:strategy`}
+                      className={`rounded-full px-2.5 py-1 text-[11px] transition ${
+                        currentRelease.channel === item
+                          ? "bg-white text-ink"
+                          : "bg-white/10 text-white/75 hover:bg-white/20"
+                      }`}
+                    >
+                      {item === "stable" ? "正式通道" : "测试通道"}
+                    </button>
+                  ))}
+                  <span className="mx-0.5 h-4 w-px bg-white/20" />
+                  {[10, 50, 100].map((percent) => (
+                    <button
+                      key={percent}
+                      type="button"
+                      onClick={() =>
+                        void updateStrategy(currentRelease.id, { rolloutPercent: percent })
+                      }
+                      disabled={acting === `${currentRelease.id}:strategy`}
+                      className={`rounded-full px-2.5 py-1 text-[11px] transition ${
+                        currentRelease.rolloutPercent === percent
+                          ? "bg-white text-ink"
+                          : "bg-white/10 text-white/75 hover:bg-white/20"
+                      }`}
+                    >
+                      {percent === 100 ? "全量" : `${percent}%`}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[10px] leading-4 text-white/50">
+                  {currentRelease.channel === "beta" ? "测试通道" : "正式通道"} ·{" "}
+                  {currentRelease.rolloutPercent >= 100
+                    ? "全量推送"
+                    : `灰度 ${currentRelease.rolloutPercent}%`}
+                </p>
+              </div>
 
               {currentRelease.changelog ? (
                 <div className="mt-3 border-t border-white/20 pt-3">

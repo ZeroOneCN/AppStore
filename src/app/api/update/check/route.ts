@@ -9,6 +9,10 @@ import { evaluateUpdate } from "@/server/services/release.service";
 const querySchema = z.object({
   packageName: z.string().trim().min(3).max(128),
   versionCode: z.coerce.number().int().min(0),
+  /** 发布通道，缺省按 stable 处理 */
+  channel: z.string().trim().max(16).optional(),
+  /** 设备标识，用于灰度分桶；缺失时灰度版本不推送 */
+  deviceId: z.string().trim().min(8).max(64).optional(),
 });
 
 /** 单 IP 请求计数（进程内内存实现，多实例部署需换成共享存储） */
@@ -57,6 +61,8 @@ export async function GET(request: Request): Promise<Response> {
     const parsed = querySchema.safeParse({
       packageName: params.get("packageName") ?? undefined,
       versionCode: params.get("versionCode") ?? undefined,
+      channel: params.get("channel") ?? undefined,
+      deviceId: params.get("deviceId") ?? undefined,
     });
 
     if (!parsed.success) {
@@ -67,6 +73,7 @@ export async function GET(request: Request): Promise<Response> {
       parsed.data.packageName,
       parsed.data.versionCode,
       originFromRequest(request),
+      { channel: parsed.data.channel, deviceId: parsed.data.deviceId },
     );
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

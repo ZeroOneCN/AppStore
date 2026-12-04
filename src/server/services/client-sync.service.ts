@@ -3,6 +3,7 @@ import { logger } from "../infra/logger";
 import { recordInstall } from "./analytics.service";
 import { MAX_SCAN_APPS, recordDeviceApps, type ScannedApp } from "./device-version.service";
 import { normalizeDeviceMac, resolveDeviceKey } from "./device-identity";
+import { isInRollout } from "./release.service";
 import { listApkSectionKeys } from "./section.service";
 import { signDownloadPath } from "./signing.service";
 
@@ -64,6 +65,8 @@ interface LatestRelease {
   minSdk: number | null;
   minSupportedVersionCode: number | null;
   forceUpdate: boolean;
+  channel: string;
+  rolloutPercent: number;
   publishedAt: Date | null;
 }
 
@@ -88,6 +91,7 @@ function normalizeInstalled(apps: SyncInstalledApp[]): ScannedApp[] {
  * @param app 应用精简信息与已安装版本号
  * @param latest 当前最新已发布版本，可为空
  * @param origin 站点根地址
+ * @param deviceId 设备标识，用于灰度分桶
  * @returns 更新项
  */
 function buildUpdateItem(
@@ -100,6 +104,7 @@ function buildUpdateItem(
   },
   latest: LatestRelease | undefined,
   origin?: string,
+  deviceId?: string,
 ): SyncUpdateItem {
   const base = {
     packageName: app.packageName,
@@ -110,6 +115,9 @@ function buildUpdateItem(
   };
 
   if (!latest || latest.versionCode <= app.installedVersionCode) {
+    return { ...base, hasUpdate: false, forceUpdate: false, reason: null, latest: null };
+  }
+  if (!isInRollout(latest.appId, deviceId, latest.rolloutPercent)) {
     return { ...base, hasUpdate: false, forceUpdate: false, reason: null, latest: null };
   }
 
@@ -186,10 +194,16 @@ export async function syncClient(
   );
 
   // 最新版本一次查全，避免逐包调用检查接口
+  const channel = input.channel === "beta" ? "beta" : "stable";
   const appIds = apps.map((app) => app.id);
   const releases = appIds.length
     ? ((await prisma.release.findMany({
-        where: { appId: { in: appIds }, status: "PUBLISHED" },
+        where: {
+          appId: { in: appIds },
+          status: "PUBLISHED",
+          // beta 客户端同时取 stable，作为 beta 为空时的回落
+          channel: channel === "beta" ? { in: ["stable", "beta"] } : "stable",
+        },
         select: {
           id: true,
           appId: true,
@@ -201,6 +215,8 @@ export async function syncClient(
           minSdk: true,
           minSupportedVersionCode: true,
           forceUpdate: true,
+          channel: true,
+          rolloutPercent: true,
           publishedAt: true,
         },
       })) as LatestRelease[])
@@ -208,7 +224,18 @@ export async function syncClient(
   const latestByApp = new Map<string, LatestRelease>();
   for (const release of releases) {
     const current = latestByApp.get(release.appId);
-    if (!current || release.versionCode > current.versionCode) {
+    if (!current) {
+      latestByApp.set(release.appId, release);
+      continue;
+    }
+    // beta 客户端优先取 beta 版本，两个通道都没有更高版本时保留已有记录
+    const releasePreferred = release.channel === channel;
+    const currentPreferred = current.channel === channel;
+    if (releasePreferred !== currentPreferred) {
+      if (releasePreferred) latestByApp.set(release.appId, release);
+      continue;
+    }
+    if (release.versionCode > current.versionCode) {
       latestByApp.set(release.appId, release);
     }
   }
@@ -239,6 +266,7 @@ export async function syncClient(
       },
       latestByApp.get(app.id),
       origin,
+      deviceId,
     );
     if (result.hasUpdate) updates.push(result);
   }
@@ -263,6 +291,7 @@ export async function syncClient(
           },
           latestByApp.get(selfApp.id),
           origin,
+          deviceId,
         )
       : {
           packageName: selfPackage,

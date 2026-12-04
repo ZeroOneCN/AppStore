@@ -33,6 +33,10 @@ export interface AdminReleaseData {
   minSdk: number | null;
   forceUpdate: boolean;
   minSupportedVersionCode: number | null;
+  /** 发布通道：stable 正式 | beta 测试 */
+  channel: "stable" | "beta";
+  /** 灰度放量百分比 0-100 */
+  rolloutPercent: number;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   isCurrent: boolean;
   publishedAt: string | null;
