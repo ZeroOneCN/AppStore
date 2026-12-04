@@ -386,7 +386,7 @@ Content-Type: application/json
                   ["installed[].versionCode", "integer", "是", "本机当前安装版本号，需大于 0"],
                   ["deviceModel", "string", "否", "设备型号，用于设备分布统计"],
                   ["osVersion", "string", "否", "系统版本，用于系统分布统计"],
-                  ["channel", "string", "否", "分发渠道标识，如 appstore-client"],
+                  ["channel", "string", "否", "发布通道，stable 或 beta，缺省 stable；同时作为统计里的分发渠道标识"],
                 ].map(([field, type, required, desc]) => (
                   <tr key={field} className="border-b border-black/[0.04] last:border-0 dark:border-white/[0.06]">
                     <td className="py-2 pr-4 font-mono text-xs">{field}</td>
@@ -474,8 +474,28 @@ Content-Type: application/json
                   <td className="py-2.5 pr-4">是</td>
                   <td className="py-2.5">当前安装包的 versionCode（不是 versionName）</td>
                 </tr>
+                <tr>
+                  <td className="py-2.5 pr-4 font-mono text-[12px]">channel</td>
+                  <td className="py-2.5 pr-4">string</td>
+                  <td className="py-2.5 pr-4">否</td>
+                  <td className="py-2.5">
+                    <code>stable</code> 或 <code>beta</code>，缺省 stable；beta 通道没有版本时自动回落到 stable
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 pr-4 font-mono text-[12px]">deviceId</td>
+                  <td className="py-2.5 pr-4">string</td>
+                  <td className="py-2.5 pr-4">否</td>
+                  <td className="py-2.5">
+                    设备持久标识，用于灰度放量分桶；未传时不推送灰度版本
+                  </td>
+                </tr>
               </tbody>
             </table>
+            <p className="mt-3 text-[12px] leading-5 text-neutral-500 dark:text-neutral-400">
+              灰度发布时，服务端按 <code>hash(应用 ID + deviceId) % 100</code> 分桶，
+              同一台设备的结果恒定；放量比例由后台版本管理里的「发布策略」控制。
+            </p>
           </div>
         </section>
 

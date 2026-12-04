@@ -43,24 +43,25 @@ async function OverviewContent() {
   await connection();
   const session = await requireAdminPage();
 
-  const [stats, week, fortnight, month, diagnostics, apps, audit, invites, versions] =
-    await Promise.all([
-      getAdminStats(),
-      getAnalyticsOverview({ days: 7 }),
-      getAnalyticsOverview({ days: 14 }),
-      getAnalyticsOverview({ days: 30 }),
-      getServerDiagnostics(),
-      listAdminApps(),
-      listAuditLogs({ pageSize: 4 }),
-      countInviteCodes(),
-      getVersionInsights({ days: 30, rowLimit: 0 }),
-    ]);
+  // 概览只需要 7/14/30 天的下载走势，用一次 30 天查询在内存里切片，避免三次重型聚合
+  const [stats, month, diagnostics, apps, audit, invites, versions] = await Promise.all([
+    getAdminStats(),
+    getAnalyticsOverview({ days: 30 }),
+    getServerDiagnostics(),
+    listAdminApps(),
+    listAuditLogs({ pageSize: 4 }),
+    countInviteCodes(),
+    getVersionInsights({ days: 30, rowLimit: 0 }),
+  ]);
 
-  const todayDownloads = week.series.at(-1)?.downloads ?? 0;
-  const weekDownloads = week.series.reduce((sum, point) => sum + point.downloads, 0);
-  const previousWeekDownloads = fortnight.series
-    .slice(0, 7)
-    .reduce((sum, point) => sum + point.downloads, 0);
+  const weekSeries = month.series.slice(-7);
+  const previousWeekSeries = month.series.slice(-14, -7);
+  const todayDownloads = weekSeries.at(-1)?.downloads ?? 0;
+  const weekDownloads = weekSeries.reduce((sum, point) => sum + point.downloads, 0);
+  const previousWeekDownloads = previousWeekSeries.reduce(
+    (sum, point) => sum + point.downloads,
+    0,
+  );
   const weekChange = changePercent(weekDownloads, previousWeekDownloads);
 
   const drafts = apps.filter((app) => !app.currentVersion && hoursSince(app.updatedAt) >= 24);
@@ -108,9 +109,9 @@ async function OverviewContent() {
       : `近 7 天下载比上周${weekChange >= 0 ? "高" : "低"} ${Math.abs(weekChange).toFixed(0)}%`,
   );
 
-  const maxDownloads = Math.max(...week.series.map((point) => point.downloads), 1);
+  const maxDownloads = Math.max(...weekSeries.map((point) => point.downloads), 1);
   const peak =
-    week.series.reduce<{ label: string; downloads: number } | null>(
+    weekSeries.reduce<{ label: string; downloads: number } | null>(
       (best, point) => (!best || point.downloads > best.downloads ? point : best),
       null,
     ) ?? { label: "—", downloads: 0 };
@@ -234,7 +235,7 @@ async function OverviewContent() {
         </div>
 
         <div className="mt-6 flex h-40 items-end gap-2" aria-hidden>
-          {week.series.map((point) => (
+          {weekSeries.map((point) => (
             <div key={point.date} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-2">
               <div
                 className="w-full rounded-t-[3px] bg-[var(--claude-coral)]/80"
