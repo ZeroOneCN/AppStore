@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>应用仓库 · 把应用分发做成自己的商店</title>
+<meta name="description" content="应用仓库：自托管的应用分发与更新通道。上传 APK 自动解析，提供版本回滚、签名下载、更新检查接口与客户端自动更新。数据留在自己的服务器。" />
+<meta name="theme-color" content="#07090f" />
+
+<!-- ① 首帧主题恢复 + js 门控：必须在样式表之前 -->
+<script>
+(function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  try {
+    var t = localStorage.getItem('kit-theme');
+    if (t !== 'light' && t !== 'dark') {
+      t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    d.setAttribute('data-theme', t);
+  } catch (e) { d.setAttribute('data-theme', 'dark'); }
+
+  function ungate() { d.classList.remove('js'); }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target.tagName === 'SCRIPT') ungate();
+  }, true);
+  setTimeout(function () { if (!window.LandingKit) ungate(); }, 1500);
+})();
+</script>
+
+<link rel="stylesheet" href="tokens.css" />
+<link rel="stylesheet" href="components.css" />
+
+<style>
+  /* ---------- 品牌覆盖：白底渐变蓝标记，不跟随 kit 默认橙 ---------- */
+  :root {
+    --kit-accent: #3f7dff;
+    --kit-accent-alt: #6a5bff;
+    --kit-accent-2: #a6c8ff;
+  }
+  html[data-theme="light"] {
+    --kit-accent: #0066cc;
+    --kit-accent-alt: #5b5bd6;
+    --kit-accent-2: #0b63d8;
+  }
+  .kit-brand__mark,
+  .kit-hero__logo-mark {
+    background: #fff;
+    color: #0b57d0;
+    background-image: none;
+    box-shadow:
+      0 10px 24px -12px rgba(0, 80, 208, .55),
+      inset 0 0 0 1px rgba(11, 87, 208, .14);
+  }
+  .kit-brand__mark { font-size: 14px; }
+  .kit-brand > span:last-child { white-space: nowrap; }
+  .kit-hero__logo-mark { font-size: 46px; letter-spacing: -.02em; }
+  .kit-hero__logo-glow {
+    background: radial-gradient(closest-side, rgba(63, 125, 255, .34), rgba(63, 125, 255, 0) 72%);
+  }
+  html[data-theme="light"] .kit-hero__logo-glow {
+    background: radial-gradient(closest-side, rgba(0, 102, 204, .16), rgba(0, 102, 204, 0) 72%);
+  }
+
+  /* ---------- 通用小件 ---------- */
+  .kit-btn--sm { padding: 8px 16px; font-size: .84rem; }
+  .kit-hero h1 .grad {
+    background: linear-gradient(115deg, var(--kit-accent-2), var(--kit-accent-alt));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-meta {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px;
+    margin-top: 18px;
+  }
+  .hero-meta span {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: .78rem; color: var(--kit-text-faint);
+  }
+  .hero-meta span::before {
+    content: ""; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--kit-accent);
+  }
+
+  /* ---------- Hero 双面板：客户端预览 + 接口响应 ---------- */
+  .hero-panels {
+    display: grid; gap: 14px; grid-template-columns: 1fr 1fr;
+    margin: 44px auto 0; text-align: left;
+  }
+  .hero-panels .kit-shot { margin: 0; max-width: none; }
+  .code-panel {
+    border-radius: var(--kit-radius-lg);
+    border: 1px solid var(--kit-border);
+    background: linear-gradient(170deg, var(--kit-surface-2), var(--kit-surface));
+    box-shadow: var(--kit-shadow);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .code-panel__bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--kit-border);
+    background: var(--kit-surface);
+    font-size: .76rem; color: var(--kit-text-faint);
+  }
+  .code-panel__bar .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--kit-border);
+  }
+  .code-panel__bar em { font-style: normal; margin-left: 8px; }
+  .code-panel pre {
+    margin: 0; padding: 14px 16px 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .76rem; line-height: 1.8;
+    color: var(--kit-text-dim);
+    overflow: auto;
+  }
+  .code-panel .m { color: var(--kit-text-faint); }
+  .code-panel .k { color: var(--kit-accent-2); }
+  .code-panel .s { color: #74d68f; }
+  .code-panel .n { color: #ffc46b; }
+  html[data-theme="light"] .code-panel .s { color: #0a7f3f; }
+  html[data-theme="light"] .code-panel .n { color: #9a5b00; }
+
+  /* ---------- 三步接入 ---------- */
+  .kit-steps {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .kit-step {
+    padding: 24px;
+    border-radius: var(--kit-radius);
+    border: 1px solid var(--kit-border);
+    background: linear-gradient(170deg, var(--kit-surface-2), var(--kit-surface));
+  }
+  .kit-step__no {
+    display: block;
+    font-size: 2rem; font-weight: 800; letter-spacing: -.045em; line-height: 1;
+    color: var(--kit-text-faint);
+    margin-bottom: 14px;
+  }
+  .kit-step h3 { margin-bottom: 8px; }
+  .kit-step p { color: var(--kit-text-dim); font-size: .9rem; }
+  .kit-steps + .kit-note {
+    margin-top: 14px;
+    font-size: .82rem;
+    color: var(--kit-text-faint);
+  }
+
+  /* ---------- FAQ 折叠 ---------- */
+  .kit-faq { display: grid; gap: 10px; }
+  .kit-faq__item {
+    padding: 18px 20px;
+    border-radius: var(--kit-radius);
+    border: 1px solid var(--kit-border);
+    background: var(--kit-surface);
+  }
+  .kit-faq__item h3 { font-size: .98rem; margin-bottom: 6px; }
+  .kit-faq__item p { color: var(--kit-text-dim); font-size: .9rem; }
+  .kit-faq__toggle { margin-top: 16px; }
+
+  /* ---------- 页脚 ---------- */
+  .kit-footer__links {
+    display: flex; flex-wrap: wrap; gap: 8px 20px;
+    font-size: .84rem; color: var(--kit-text-dim);
+  }
+  .kit-footer__links a {
+    transition: color var(--kit-dur-1) var(--kit-ease);
+  }
+  .kit-footer__links a:hover { color: var(--kit-text); }
+
+  @media (max-width: 820px) {
+    .hero-panels { grid-template-columns: 1fr; }
+    .kit-steps { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .kit-header__inner { gap: 10px; padding: 10px 12px; }
+    .kit-header__actions .kit-btn--ghost { display: none; }
+    .kit-step { padding: 18px; }
+    .hero-panels { margin-top: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ② 吸顶玻璃导航：桌面锚点 + 右侧动作 -->
+<header class="kit-header">
+  <div class="kit-header__inner">
+    <a class="kit-brand" href="#top">
+      <span class="kit-brand__mark" aria-hidden="true">仓</span>
+      <span>应用仓库</span>
+    </a>
+    <nav class="kit-nav" aria-label="主导航">
+      <a href="#what">是什么</a>
+      <a href="#features">能力</a>
+      <a href="#integrate">接入</a>
+      <a href="#compare">对比</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="kit-header__actions">
+      <a class="kit-btn kit-btn--ghost kit-btn--sm" href="/apps">浏览应用</a>
+      <a class="kit-btn kit-btn--primary kit-btn--sm" href="/login">登录控制台</a>
+      <button class="kit-icon-btn" type="button" data-theme-toggle aria-label="切换深色 / 浅色">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z" /></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ③ Hero：只讲「是什么 + 给谁 + 凭什么」，不展示已发布内容 -->
+  <section class="kit-hero">
+    <div class="kit-hero__glow" aria-hidden="true"></div>
+    <div class="kit-hero__inner">
+      <div class="kit-hero__logo" data-reveal>
+        <span class="kit-hero__logo-glow" aria-hidden="true"></span>
+        <span class="kit-hero__logo-mark" aria-hidden="true">仓</span>
+      </div>
+      <p class="kit-badge" data-reveal data-reveal-delay="60">
+        <span class="kit-badge__dot" aria-hidden="true"></span>
+        自托管应用分发 · 为独立开发者设计
+      </p>
+      <h1 data-reveal data-reveal-delay="120">把应用分发<br /><span class="grad">做成自己的商店</span></h1>
+      <p class="kit-hero__sub" data-reveal data-reveal-delay="180">
+        应用仓库托管安装包与网页作品，提供版本管理、历史回滚、签名下载与客户端更新检查。
+        应用与数据都放在自己的服务器，不依赖第三方应用市场。
+      </p>
+      <div class="kit-hero__actions" data-reveal data-reveal-delay="240">
+        <a class="kit-btn kit-btn--primary" href="#download">下载 Android 客户端</a>
+        <a class="kit-btn kit-btn--ghost" href="/docs">阅读接入文档</a>
+      </div>
+      <div class="hero-meta" data-reveal data-reveal-delay="300">
+        <span>无需接入 SDK</span>
+        <span>一次请求完成更新检查</span>
+        <span>下载链接默认 30 分钟签名有效</span>
+      </div>
+
+      <!-- 双面板：左侧客户端更新列表，右侧接口响应；纯 CSS，随主题自适应 -->
+      <div class="hero-panels">
+        <div class="kit-shot" data-reveal data-reveal-delay="340" aria-hidden="true">
+          <div class="kit-shot__bar">
+            <span class="kit-shot__dot"></span><span class="kit-shot__dot"></span><span class="kit-shot__dot"></span>
+            <span class="kit-shot__title">应用仓库 · 更新</span>
+          </div>
+          <div class="kit-shot__body">
+            <div class="kit-shot__row">
+              <span class="kit-shot__icon i1"></span>
+              <span class="kit-shot__lines"><i></i><i class="short"></i></span>
+              <span class="kit-shot__btn">更新</span>
+            </div>
+            <div class="kit-shot__row">
+              <span class="kit-shot__icon i2"></span>
+              <span class="kit-shot__lines"><i></i><i class="short"></i></span>
+              <span class="kit-shot__btn">更新</span>
+            </div>
+            <div class="kit-shot__row">
+              <span class="kit-shot__icon i3"></span>
+              <span class="kit-shot__lines"><i></i><i class="short"></i></span>
+              <span class="kit-shot__btn ghost">已是最新</span>
+            </div>
+            <div class="kit-shot__tabs">
+              <span class="kit-shot__tab active">更新</span>
+              <span class="kit-shot__tab">排行</span>
+              <span class="kit-shot__tab">分类</span>
+              <span class="kit-shot__tab">我的</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-panel" data-reveal data-reveal-delay="400" aria-label="更新检查接口示例">
+          <div class="code-panel__bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <em>sync-response.json</em>
+          </div>
+<pre><span class="m">GET</span> /api/client/sync?deviceId=…&amp;packageName=…
+
+{
+  <span class="k">"updates"</span>: [{
+    <span class="k">"appName"</span>: <span class="s">"示例应用"</span>,
+    <span class="k">"versionName"</span>: <span class="s">"1.2.0"</span>,
+    <span class="k">"versionCode"</span>: <span class="n">13</span>,
+    <span class="k">"size"</span>: <span class="n">18874368</span>,
+    <span class="k">"sha256"</span>: <span class="s">"9f2c…"</span>,
+    <span class="k">"downloadUrl"</span>: <span class="s">"https://…/dl/…?sig=…"</span>
+  }]
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 是什么：三张卡讲清定位 -->
+  <section id="what" class="kit-section">
+    <div class="kit-section__head">
+      <h2>它是什么</h2>
+      <p>不是一个公开应用市场，而是一套放在自己服务器上的分发基础设施：应用、版本、安装包和更新通道都由自己掌握。</p>
+    </div>
+    <div class="kit-grid">
+      <article class="kit-card" data-reveal>
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4v10l-8 4-8-4z" /><path d="M4 7l8 4 8-4M12 11v10" /></svg>
+        </div>
+        <h3>自托管的应用仓库</h3>
+        <p>应用信息、历史版本、安装包与截图都存放在自己的磁盘，不受第三方市场审核与下架规则影响。</p>
+      </article>
+      <article class="kit-card" data-reveal data-reveal-delay="60">
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>
+        </div>
+        <h3>给应用装上更新通道</h3>
+        <p>客户端启动时调用一次接口，就能拿到新版本、更新日志与带签名的下载地址，自动完成升级。</p>
+      </article>
+      <article class="kit-card" data-reveal data-reveal-delay="120">
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V7z" /><path d="M9.5 12.5l1.8 1.8 3.4-3.6" /></svg>
+        </div>
+        <h3>分权控制台</h3>
+        <p>管理员与开发者共用登录入口，按角色进入各自控制台；应用归属、可见性与操作记录都有据可查。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ⑤ 能力：6 张，auto-fit 网格 -->
+  <section id="features" class="kit-section">
+    <div class="kit-section__head">
+      <h2>核心能力</h2>
+      <p>覆盖从上传解析到客户端更新的完整链路，每一项都可以单独使用。</p>
+    </div>
+    <div class="kit-grid">
+      <article class="kit-card" data-reveal>
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
+        </div>
+        <h3>上传即解析</h3>
+        <p>读取包名、版本号、最低系统、图标与截图，人工只填文案，减少发布时的重复录入与手误。</p>
+      </article>
+      <article class="kit-card" data-reveal data-reveal-delay="60">
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /></svg>
+        </div>
+        <h3>版本与回滚</h3>
+        <p>保留历史版本，当前线上版本随时切换；回滚只改指向，不需要让用户重装。</p>
+      </article>
+      <article class="kit-card" data-reveal data-reveal-delay="120">
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4m6-8 4 4-4 4" /></svg>
+        </div>
+        <h3>更新检查接口</h3>
+        <p>一个 GET 请求返回是否有更新、最低支持版本与签名直链；也能一次同步全部已装应用。</p>
+      </article>
+      <article class="kit-card" data-reveal data-reveal-delay="180">
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 1 0-5.7l2.3-2.3a4 4 0 0 1 5.7 5.7L16.7 13M14 10a4 4 0 0 1 0 5.7l-2.3 2.3a4 4 0 0 1-5.7-5.7L7.3 11" /></svg>
+        </div>
+        <h3>签名下载</h3>
+        <p>下载地址带时效签名，防止被长期外链；客户端支持断点续传，并以 SHA-256 校验完整性。</p>
+      </article>
+      <article class="kit-card" data-reveal data-reveal-delay="240">
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5V11Z" /></svg>
+        </div>
+        <h3>私有分发</h3>
+        <p>按应用设置可见性：私有应用不进公开列表，只有归属开发者与管理员可以访问与更新。</p>
+      </article>
+      <article class="kit-card" data-reveal data-reveal-delay="300">
+        <div class="kit-card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10m5 10V4m5 16v-7m5 7V8" /></svg>
+        </div>
+        <h3>数据与洞察</h3>
+        <p>访问、下载、安装、设备与版本分布一并统计；哪些旧版本还有人在用，一眼可见。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ⑥ 接入：三步 + 说明 -->
+  <section id="integrate" class="kit-section">
+    <div class="kit-section__head">
+      <h2>三步接入</h2>
+      <p>控制台完成发布，客户端只需要一次请求；不引入 SDK，也不改动构建流程。</p>
+    </div>
+    <div class="kit-steps">
+      <article class="kit-step" data-reveal>
+        <span class="kit-step__no">01</span>
+        <h3>上传安装包</h3>
+        <p>在控制台选择 APK，自动解析包名、版本、图标与截图，并暂存为一次待发布版本。</p>
+      </article>
+      <article class="kit-step" data-reveal data-reveal-delay="80">
+        <span class="kit-step__no">02</span>
+        <h3>确认并发布</h3>
+        <p>补充名称、简介与可见性，保存后立即成为当前版本；需要时可以随时回滚到旧版本。</p>
+      </article>
+      <article class="kit-step" data-reveal data-reveal-delay="160">
+        <span class="kit-step__no">03</span>
+        <h3>客户端接入</h3>
+        <p>调用 <code>/api/client/sync</code> 获取更新，按返回的签名地址下载并按 SHA-256 校验。</p>
+      </article>
+    </div>
+    <p class="kit-note">脚本发布也可以走接口：使用 API Key（Bearer）调用上传与版本元信息接口，适合自动化流水线。</p>
+  </section>
+
+  <!-- ⑦ 对比：给犹豫的人一个判断依据 -->
+  <section id="compare" class="kit-section">
+    <div class="kit-section__head">
+      <h2>和第三方应用市场比</h2>
+      <p>如果应用只发给固定用户、内部团队或自己的多台设备，自建仓库通常更省事。</p>
+    </div>
+    <div class="kit-table-wrap" data-reveal>
+      <table class="kit-table">
+        <thead>
+          <tr><th>维度</th><th>第三方应用市场</th><th>应用仓库（自建）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>上架流程</td><td>提交审核，受平台规则约束</td><td><span class="kit-tag">上传即发布</span></td></tr>
+          <tr><td>数据归属</td><td>统计与用户数据留在平台</td><td>全部保存在自己的服务器</td></tr>
+          <tr><td>更新通道</td><td>使用平台更新机制</td><td>一次请求，返回内容自己定义</td></tr>
+          <tr><td>安装包托管</td><td>平台托管，容量与格式受限</td><td>本地磁盘托管，大小自定</td></tr>
+          <tr><td>私有分发</td><td>通常不支持或需企业资质</td><td><span class="kit-tag">按应用开关</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ⑧ 客户端下载 -->
+  <section id="download" class="kit-section">
+    <div class="kit-download" data-reveal>
+      <h2>下载 Android 客户端</h2>
+      <p>在手机上浏览、安装与更新；已安装的应用会直接显示「打开」。客户端自身也通过同一套更新通道升级。</p>
+      <div class="kit-download__actions">
+        <a class="kit-btn kit-btn--primary kit-btn--lg" href="/apps">获取最新客户端</a>
+        <a class="kit-btn kit-btn--ghost" href="/docs">查看安装说明</a>
+      </div>
+      <p class="kit-meta">支持 Android 8.0 及以上 · 内置增量更新与断点续传</p>
+      <p class="kit-meta">安装包与版本信息由应用仓库统一分发</p>
+    </div>
+  </section>
+
+  <!-- ⑨ 常见问题：折叠演示 -->
+  <section id="faq" class="kit-section" data-collapse-root>
+    <div class="kit-section__head">
+      <h2>常见问题</h2>
+      <p>接入前最常被问到的几个问题；更细的字段说明在接入文档里。</p>
+    </div>
+
+    <div class="kit-faq" data-collapse data-open-label="展开全部问题（{n}）" data-close-label="收起">
+      <article class="kit-faq__item">
+        <h3>和第三方应用市场有什么区别？</h3>
+        <p>它不做公开分发，也不参与平台审核。定位是把应用、版本与更新通道放到自己的服务器上，面向固定用户、内部团队或自己的设备。</p>
+      </article>
+      <article class="kit-faq__item">
+        <h3>接入需要引入 SDK 吗？</h3>
+        <p>不需要。更新检查是一个标准 HTTP 接口，任何能发请求的客户端都可以接入；Flutter、Kotlin、React Native 等示例在文档里都有。</p>
+      </article>
+      <article class="kit-faq__item">
+        <h3>下载链接会过期吗？</h3>
+        <p>会。签名链接默认 30 分钟有效，避免安装包被长期外链；客户端续传失败时会自动重新换取地址再继续下载。</p>
+      </article>
+      <article class="kit-faq__item" data-collapse-item>
+        <h3>安装包存放在哪里？</h3>
+        <p>存放在服务器本地磁盘的存储目录，由后台统一管理；数据库只保存元信息，迁移时打包存储目录即可。</p>
+      </article>
+      <article class="kit-faq__item" data-collapse-item>
+        <h3>私有应用怎么分发？</h3>
+        <p>把应用可见性设为私有即可。私有应用不会出现在公开列表与公开接口，只有归属开发者和管理员能访问与获取更新。</p>
+      </article>
+      <article class="kit-faq__item" data-collapse-item>
+        <h3>能统计安装与设备吗？</h3>
+        <p>可以。客户端按设备标识上报安装与版本快照，后台按设备维度去重，并提供访问、下载、安装与版本分布统计。</p>
+      </article>
+      <article class="kit-faq__item" data-collapse-item>
+        <h3>支持脚本或流水线发布吗？</h3>
+        <p>支持。开发者可以自助签发 API Key，通过 Bearer 鉴权调用上传与版本接口，把发布接进 CI。</p>
+      </article>
+    </div>
+
+    <p class="kit-faq__toggle">
+      <button class="kit-btn kit-btn--ghost" type="button" data-collapse-toggle>展开全部问题</button>
+    </p>
+  </section>
+
+</main>
+
+<footer class="kit-footer">
+  <div class="kit-footer__inner">
+    <div class="kit-footer__brand">
+      <span class="kit-brand__mark" aria-hidden="true" style="width:26px;height:26px;font-size:13px;border-radius:8px;">仓</span>
+      <div>
+        <strong>应用仓库</strong>
+        <p>自托管应用分发与更新通道 · © <span data-year>2026</span></p>
+      </div>
+    </div>
+    <nav class="kit-footer__links" aria-label="页脚导航">
+      <a href="/apps">浏览应用</a>
+      <a href="/docs">接入文档</a>
+      <a href="/login">登录控制台</a>
+      <a href="mailto:service@01iot.top">service@01iot.top</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="landing.js"></script>
+</body>
+</html>
