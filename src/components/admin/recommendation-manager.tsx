@@ -134,16 +134,16 @@ export function RecommendationManager({
               })}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+              <p className="text-[11px] text-ink-muted">保存后不影响应用管理里的上传与更新时间排序。</p>
               <button
                 type="button"
                 onClick={() => void handleSave(list)}
                 disabled={saving}
-                className="btn-primary btn-sm"
+                className="btn-primary btn-sm ml-auto"
               >
                 {saving ? "保存中…" : `保存${list.title}`}
               </button>
-              <p className="text-[11px] text-ink-muted">保存后不影响应用管理里的上传与更新时间排序。</p>
             </div>
           </section>
         );
