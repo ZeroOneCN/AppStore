@@ -805,6 +805,217 @@ textarea:focus-visible {
   }
 }
 
+/* =========================================================
+   Claude 设计语言（v8 改版）
+   仅作用于 .theme-claude 作用域：宣传首页与控制台。
+   /apps、/docs、详情与登录页继续使用上面的 Apple / 玻璃令牌。
+   ========================================================= */
+:root {
+  --claude-canvas: #faf9f5;
+  --claude-soft: #f5f0e8;
+  --claude-card: #efe9de;
+  --claude-strong: #e8e0d2;
+
+  --claude-ink: #141413;
+  --claude-body: #3d3d3a;
+  --claude-muted: #6c6a64;
+  --claude-muted-soft: #8e8b82;
+
+  --claude-hair: #e6dfd8;
+  --claude-hair-soft: #ebe6df;
+
+  --claude-coral: #cc785c;
+  --claude-coral-active: #a9583e;
+
+  --claude-dark: #181715;
+  --claude-dark-soft: #1f1e1b;
+  --claude-dark-elev: #252320;
+  --claude-on-dark: #faf9f5;
+  --claude-on-dark-soft: #a09d96;
+
+  --claude-teal: #5db8a6;
+  --claude-amber: #e8a55a;
+  --claude-green: #5db872;
+  --claude-red: #c64545;
+
+  /* 不加载外部字体：Windows 回落到宋体，保持衬线气质 */
+  --claude-serif: "Cormorant Garamond", "Tiempos Headline", "Songti SC", "Noto Serif SC",
+    "Source Han Serif SC", SimSun, serif;
+}
+
+.theme-claude {
+  --background: var(--claude-canvas);
+  --foreground: var(--claude-ink);
+  --surface: var(--claude-card);
+  --surface-muted: var(--claude-soft);
+  --hairline: var(--claude-hair);
+  --divider-soft: var(--claude-hair-soft);
+  --ink-muted: var(--claude-body);
+  --ink-faint: var(--claude-muted);
+
+  --color-canvas: var(--claude-canvas);
+  --color-parchment: var(--claude-soft);
+  --color-pearl: var(--claude-canvas);
+  --color-tile: var(--claude-dark);
+  --color-ink: var(--claude-ink);
+  --color-ink-muted: var(--claude-body);
+
+  --color-brand: var(--claude-coral);
+  --color-brand-deep: var(--claude-coral-active);
+  --color-brand-soft: #f4e6df;
+
+  --color-hairline: var(--claude-hair);
+  --radius-card: 12px;
+  --radius-utility: 8px;
+
+  /* 根容器自行铺底色：body 仍是旧极光画布 */
+  background-color: var(--claude-canvas);
+  color: var(--claude-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+
+/* 控制台内衬线标题：与宣传首页同一语言 */
+.theme-claude .page-title,
+.theme-claude .section-title {
+  font-family: var(--claude-serif);
+  font-weight: 400;
+  letter-spacing: -0.5px;
+}
+
+/* 后台不继续使用玻璃：改为实心奶油面 + 1px 发丝线 */
+.theme-claude .glass,
+.theme-claude .surface,
+.theme-claude .card-apple,
+.theme-claude .table-shell {
+  background-color: var(--claude-canvas);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.theme-claude .glass::before,
+.theme-claude .surface::before,
+.theme-claude .card-apple::before,
+.theme-claude .table-shell::before {
+  display: none;
+}
+
+/* 控制台按钮：8px 圆角实心珊瑚，与宣传页一致（仅限 theme-claude 作用域） */
+.theme-claude .btn-primary,
+.theme-claude .btn-secondary,
+.theme-claude .btn-quiet,
+.theme-claude .btn-danger,
+.theme-claude .btn-danger-solid,
+.theme-claude .btn-on-dark,
+.theme-claude .btn-light,
+.theme-claude .btn-ghost {
+  border-radius: var(--radius-utility);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.theme-claude .btn-primary {
+  background-color: var(--claude-coral);
+  background-image: none;
+  box-shadow: none;
+}
+
+.theme-claude .btn-primary:hover {
+  background-color: var(--claude-coral-active);
+  background-image: none;
+}
+
+.theme-claude .btn-secondary {
+  background-color: var(--claude-canvas);
+  background-image: none;
+  color: var(--claude-ink);
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.theme-claude .btn-secondary:hover {
+  background-color: var(--claude-soft);
+}
+
+.theme-claude .btn-quiet {
+  background-color: var(--claude-canvas);
+  background-image: none;
+  color: var(--claude-ink);
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.theme-claude .btn-quiet:hover {
+  background-color: var(--claude-soft);
+}
+
+/* 顶栏、输入、下拉与分段控件同步为奶油面 */
+.theme-claude .console-topbar {
+  background-color: var(--claude-canvas);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 -1px 0 var(--claude-hair);
+}
+
+.theme-claude .input-apple,
+.theme-claude .select-trigger {
+  background-color: var(--claude-canvas);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: var(--radius-utility);
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.theme-claude .input-apple:focus,
+.theme-claude .select-trigger[data-open="true"] {
+  box-shadow: inset 0 0 0 1px var(--claude-coral);
+}
+
+.theme-claude .menu-panel {
+  background-color: var(--claude-canvas);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 1px var(--claude-hair),
+    0 18px 40px -24px rgba(20, 20, 19, 0.35);
+}
+
+.theme-claude .menu-item {
+  border-radius: var(--radius-utility);
+}
+
+.theme-claude .menu-item:hover {
+  background-color: var(--claude-soft);
+}
+
+.theme-claude .chip {
+  background-color: var(--claude-soft);
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.theme-claude .segmented {
+  background-color: var(--claude-soft);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.theme-claude .segmented-item {
+  border-radius: var(--radius-utility);
+}
+
+.theme-claude :focus-visible {
+  outline: 2px solid var(--claude-coral);
+  outline-offset: 2px;
+}
+
 /* 后台公告跑马灯 */
 .announcement-marquee {
   display: inline-flex;
