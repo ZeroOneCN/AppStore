@@ -150,52 +150,54 @@ export function InviteCodeManager({
         </div>
       </div>
 
-      <form onSubmit={handleCreate} className="mt-4 grid gap-3 sm:grid-cols-[90px_1fr_110px_auto]">
-        <div>
-          <label htmlFor="inviteCount" className="mb-1.5 block text-[12px] font-medium">
-            数量
-          </label>
-          <input
-            id="inviteCount"
-            type="number"
-            min={1}
-            max={20}
-            value={count}
-            onChange={(event) => setCount(event.target.value)}
-            className="input-apple"
-            required
-          />
+      <form onSubmit={handleCreate} className="mt-4">
+        <div className="grid gap-3 sm:grid-cols-[100px_minmax(0,1fr)_140px]">
+          <div>
+            <label htmlFor="inviteCount" className="mb-1.5 block text-[12px] font-medium">
+              数量
+            </label>
+            <input
+              id="inviteCount"
+              type="number"
+              min={1}
+              max={20}
+              value={count}
+              onChange={(event) => setCount(event.target.value)}
+              className="input-apple"
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="inviteNote" className="mb-1.5 block text-[12px] font-medium">
+              备注
+            </label>
+            <input
+              id="inviteNote"
+              value={note}
+              maxLength={60}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="例如：11 月批次"
+              className="input-apple"
+            />
+          </div>
+          <div>
+            <label htmlFor="inviteDays" className="mb-1.5 block text-[12px] font-medium">
+              有效期（天）
+            </label>
+            <input
+              id="inviteDays"
+              type="number"
+              min={0}
+              max={365}
+              value={days}
+              onChange={(event) => setDays(event.target.value)}
+              className="input-apple"
+            />
+            <p className="mt-1 text-[10px] text-ink-muted">0 表示长期有效</p>
+          </div>
         </div>
-        <div>
-          <label htmlFor="inviteNote" className="mb-1.5 block text-[12px] font-medium">
-            备注
-          </label>
-          <input
-            id="inviteNote"
-            value={note}
-            maxLength={60}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="例如：11 月批次"
-            className="input-apple"
-          />
-        </div>
-        <div>
-          <label htmlFor="inviteDays" className="mb-1.5 block text-[12px] font-medium">
-            有效期（天）
-          </label>
-          <input
-            id="inviteDays"
-            type="number"
-            min={0}
-            max={365}
-            value={days}
-            onChange={(event) => setDays(event.target.value)}
-            className="input-apple"
-          />
-          <p className="mt-1 text-[10px] text-ink-muted">0 表示长期有效</p>
-        </div>
-        <div className="flex items-end">
-          <button type="submit" disabled={creating} className="btn-primary btn-sm w-full sm:w-auto">
+        <div className="mt-3 flex justify-end">
+          <button type="submit" disabled={creating} className="btn-primary btn-sm">
             {creating ? "生成中…" : "生成邀请码"}
           </button>
         </div>

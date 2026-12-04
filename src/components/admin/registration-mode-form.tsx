@@ -74,41 +74,38 @@ export function RegistrationModeForm({ mode }: { mode: RegistrationMode }) {
         该配置保存在数据库中，后台设置优先，修改后立即生效，无需重启服务
       </p>
 
-      {/* 三种模式与保存按钮同一行，选完直接保存 */}
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-center">
+      {/* 三张卡片等宽纵向排布，描述不再与单选框挤在同一行 */}
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {OPTIONS.map((option) => {
           const active = value === option.value;
           return (
             <label
               key={option.value}
-              className={`flex cursor-pointer items-start gap-2.5 rounded-[14px] border px-3.5 py-3 transition ${
+              className={`flex h-full cursor-pointer flex-col gap-2 rounded-[12px] border p-4 transition ${
                 active
                   ? "border-brand bg-brand-soft"
-                  : "border-hairline bg-white hover:border-brand/25"
+                  : "border-hairline bg-white hover:border-brand/30"
               }`}
             >
-              <input
-                type="radio"
-                name="registrationMode"
-                value={option.value}
-                checked={active}
-                onChange={() => setValue(option.value)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-brand)]"
-              />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{option.label}</span>
-                <span className="mt-0.5 block text-xs leading-6 text-ink-muted">
-                  {option.description}
-                </span>
+              <span className="flex items-center gap-2.5">
+                <input
+                  type="radio"
+                  name="registrationMode"
+                  value={option.value}
+                  checked={active}
+                  onChange={() => setValue(option.value)}
+                  className="h-4 w-4 shrink-0 accent-[var(--color-brand)]"
+                />
+                <span className="text-sm font-medium">{option.label}</span>
               </span>
+              <span className="text-xs leading-5 text-ink-muted">{option.description}</span>
             </label>
           );
         })}
-        <button
-          type="submit"
-          disabled={saving}
-          className="btn-primary w-full whitespace-nowrap sm:w-auto"
-        >
+      </div>
+
+      <div className="mt-4 flex justify-end">
+        <button type="submit" disabled={saving} className="btn-primary whitespace-nowrap">
           {saving ? "保存中…" : "保存模式"}
         </button>
       </div>
