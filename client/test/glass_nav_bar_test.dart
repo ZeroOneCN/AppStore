@@ -53,7 +53,7 @@ void main() {
     expect(find.text('排行'), findsNothing);
   });
 
-  testWidgets('大字体下药丸不溢出且不丢失选中态', (tester) async {
+  testWidgets('大字体下玻璃选中块不溢出且不丢失选中态', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -62,10 +62,35 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
-    final pill = tester.getSize(find.byType(AnimatedContainer).first);
-    // 选中底固定 56×46 圆角，字号放大也不会撑破胶囊
-    expect(pill.width, lessThanOrEqualTo(56));
-    expect(pill.height, greaterThan(40));
+    final tile = tester.getSize(find.byType(AnimatedScale).first);
+    // 选中底固定 56×56 玻璃块，字号放大也不会撑破胶囊
+    expect(tile.width, lessThanOrEqualTo(56));
+    expect(tile.height, greaterThanOrEqualTo(56));
+  });
+
+  testWidgets('长按后横向拖动按距离放大，松手复位', (tester) async {
+    await pumpNav(tester);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(GlassNavBar)),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveBy(const Offset(80, 0));
+    await tester.pump();
+
+    final scales = tester
+        .widgetList<AnimatedScale>(find.byType(AnimatedScale))
+        .map((item) => item.scale)
+        .toList();
+    expect(scales.any((scale) => scale > 1.05), isTrue);
+
+    await gesture.up();
+    await tester.pump();
+    final reset = tester
+        .widgetList<AnimatedScale>(find.byType(AnimatedScale))
+        .map((item) => item.scale)
+        .toList();
+    expect(reset.every((scale) => scale == 1), isTrue);
   });
 
   testWidgets('高对比模式下退回不透明底，不使用实时模糊', (tester) async {

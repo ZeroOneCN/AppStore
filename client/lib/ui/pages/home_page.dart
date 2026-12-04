@@ -12,6 +12,7 @@ import '../../services/installed_apps_service.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/feature_carousel.dart';
 import '../widgets/glass_kit.dart';
+import '../widgets/page_title.dart';
 import '../widgets/section_head.dart';
 import '../widgets/state_views.dart';
 import 'app_detail_page.dart';
@@ -250,45 +251,8 @@ class _HomeHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: c.accent,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Text(
-                '应用仓库',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.4,
-                  color: c.accent,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            '发现值得安装的应用',
-            style: TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.9,
-              height: 1.16,
-              color: c.text,
-            ),
-          ),
+          const PageTitle(text: '推 荐'),
           const SizedBox(height: 8),
-          Text(
-            '精选独立开发者作品，安装后自动检查更新',
-            style: TextStyle(fontSize: 13.5, height: 1.45, color: c.textDim),
-          ),
-          const SizedBox(height: 12),
           Text(
             '$featured 个今日推荐 · $total 个作品在架',
             style: TextStyle(fontSize: 11.5, color: c.textFaint),

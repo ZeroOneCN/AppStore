@@ -136,7 +136,7 @@ class _CategoryPageState extends State<CategoryPage>
               padding: const EdgeInsets.fromLTRB(pageInset, 6, pageInset, 0),
               child: Column(
                 children: [
-                  const PageTitle(text: '分类'),
+                  const PageTitle(text: '分 类'),
                   const SizedBox(height: 14),
                   StoreTabBar(
                     controller: _tabs,

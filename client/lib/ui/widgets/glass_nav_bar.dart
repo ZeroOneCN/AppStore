@@ -122,9 +122,9 @@ class GlassNavBar extends StatefulWidget {
   final bool suspendBlur;
 
   /// 胶囊高度。
-  static const double _height = 60;
+  static const double _height = 72;
 
-  /// 内边距，使 44 高的命中区正好填满胶囊。
+  /// 内边距，56 高的玻璃选中块上下各留 8。
   static const double _inset = 8;
 
   /// 完整玻璃滤镜，静态复用。
@@ -222,10 +222,55 @@ class GlassNavBar extends StatefulWidget {
 }
 
 class _GlassNavBarState extends State<GlassNavBar> {
+  /// 内容行 Key，用于把长按指针位置换算成行内坐标。
+  final GlobalKey _rowKey = GlobalKey();
+
+  /// 是否处于长按拖动放大状态。
+  bool _dragging = false;
+
+  /// 长按拖动时指针在内容行内的横坐标。
+  double? _dragDx;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     GlassQuality.instance.start(GlassNavBar.refreshRateOf(context));
+  }
+
+  /// 长按开始：记录指针横坐标，进入放大状态。
+  void _handleDragStart(LongPressStartDetails details) {
+    final box = _rowKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    setState(() {
+      _dragging = true;
+      _dragDx = box.globalToLocal(details.globalPosition).dx;
+    });
+  }
+
+  /// 长按拖动：指针横坐标变化时刷新各项放大倍数。
+  void _handleDragMove(LongPressMoveUpdateDetails details) {
+    if (!_dragging) return;
+    final box = _rowKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    setState(() => _dragDx = box.globalToLocal(details.globalPosition).dx);
+  }
+
+  /// 结束拖动：所有按钮回到原尺寸。
+  void _endDrag() {
+    if (!_dragging) return;
+    setState(() {
+      _dragging = false;
+      _dragDx = null;
+    });
+  }
+
+  /// 计算某一项的放大倍数：距指针越近越大，最大 1.18 倍。
+  double _scaleFor(int index, double itemWidth) {
+    final dx = _dragDx;
+    if (!_dragging || dx == null) return 1;
+    final center = itemWidth * (index + 0.5);
+    final proximity = (1 - (dx - center).abs() / 120).clamp(0.0, 1.0);
+    return 1 + 0.18 * proximity;
   }
 
   @override
@@ -269,23 +314,42 @@ class _GlassNavBarState extends State<GlassNavBar> {
                     isDark: isDark,
                     blurring: blurring,
                   )),
-                  // 内容层：图标与药丸在滤镜之上，动画不触发背景重模糊
+                  // 内容层：五个纯图标项；长按后横向拖动，按指针距离放大
                   Positioned.fill(
                     child: Padding(
                       padding: const EdgeInsets.all(GlassNavBar._inset),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < GlassNavBar._items.length; i++)
-                            Expanded(
-                              child: _NavItem(
-                                item: GlassNavBar._items[i],
-                                selected: i == widget.index,
-                                badge: i == 3 ? widget.updateCount : 0,
-                                isDark: isDark,
-                                onTap: () => widget.onSelected(i),
-                              ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final itemWidth =
+                              constraints.maxWidth / GlassNavBar._items.length;
+                          return GestureDetector(
+                            key: _rowKey,
+                            behavior: HitTestBehavior.deferToChild,
+                            onLongPressStart: _handleDragStart,
+                            onLongPressMoveUpdate: _handleDragMove,
+                            onLongPressEnd: (_) => _endDrag(),
+                            onLongPressCancel: _endDrag,
+                            child: Row(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < GlassNavBar._items.length;
+                                  i++
+                                )
+                                  Expanded(
+                                    child: _NavItem(
+                                      item: GlassNavBar._items[i],
+                                      selected: i == widget.index,
+                                      badge: i == 3 ? widget.updateCount : 0,
+                                      isDark: isDark,
+                                      scale: _scaleFor(i, itemWidth),
+                                      onTap: () => widget.onSelected(i),
+                                    ),
+                                  ),
+                              ],
                             ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -500,17 +564,18 @@ class _LensEdgePainter extends CustomPainter {
   }
 }
 
-/// 单个导航项：始终只显示图标，选中项用浅蓝圆底标识，点击时播放一次绽放光环。
-class _NavItem extends StatefulWidget {
+/// 单个导航项：纯图标，选中项为玻璃拟态方块，长按拖动时按距离放大。
+class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.item,
     required this.selected,
     required this.badge,
     required this.isDark,
+    required this.scale,
     required this.onTap,
   });
 
-  /// 图标与文案。
+  /// 图标与无障碍文案。
   final ({IconData icon, IconData activeIcon, String label}) item;
 
   /// 是否为当前页。
@@ -522,169 +587,82 @@ class _NavItem extends StatefulWidget {
   /// 是否为深色模式。
   final bool isDark;
 
+  /// 长按拖动时的放大倍数。
+  final double scale;
+
   /// 点击回调。
   final VoidCallback onTap;
 
   @override
-  State<_NavItem> createState() => _NavItemState();
-}
-
-class _NavItemState extends State<_NavItem>
-    with SingleTickerProviderStateMixin {
-  /// 绽放动画：点击图标或切到该页时播放一次，560ms 结束。
-  late final AnimationController _bloom = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 620),
-  );
-
-  @override
-  void didUpdateWidget(covariant _NavItem oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // 滑动切页或其他入口切换时也放一次，保持反馈一致
-    if (widget.selected && !oldWidget.selected) _bloom.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _bloom.dispose();
-    super.dispose();
-  }
-
-  /// 点击：先起绽放，再通知外层切换页面。
-  void _handleTap() {
-    _bloom.forward(from: 0);
-    widget.onTap();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = scheme.primary;
-    final ink = accent.withValues(alpha: widget.isDark ? 0.22 : 0.12);
-
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      label: widget.item.label,
-      // 用 GestureDetector 而不是 InkWell：导航是玻璃层，Material 的矩形
-      // 按压高亮会在切换时露出直角阴影，这里只保留绽放与颜色过渡
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _handleTap,
-        child: Center(
-          child: AnimatedBuilder(
-            animation: _bloom,
-            builder: (context, _) {
-              final t = _bloom.value;
-              final eased = Curves.easeOutCubic.transform(t);
-              // 内环跑得更快，两层错开才有「绽开」的层次
-              final inner = Curves.easeOutCubic.transform(
-                (t * 1.4).clamp(0.0, 1.0),
-              );
-              // 图标先放大 20% 再回落，形成呼吸感
-              final pop = t < 0.34
-                  ? Curves.easeOutCubic.transform(t / 0.34)
-                  : 1 - Curves.easeInCubic.transform((t - 0.34) / 0.66);
-
-              return Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  if (t > 0 && t < 1) ...[
-                    _Ring(
-                      diameter: 96 * (0.32 + eased * 0.95),
-                      color: accent.withValues(alpha: (1 - eased) * 0.18),
-                      edge: accent.withValues(alpha: (1 - eased) * 0.42),
-                    ),
-                    _Ring(
-                      diameter: 64 * (0.4 + inner),
-                      color: accent.withValues(alpha: (1 - inner) * 0.28),
-                      edge: accent.withValues(alpha: (1 - inner) * 0.62),
-                    ),
-                  ],
-                  Transform.scale(
-                    scale: 1 + 0.2 * pop,
-                    child: _buildPill(scheme, ink, accent),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 选中底与图标：选中为 56×46 浅蓝圆角底，未选中完全透明。
-  Widget _buildPill(ColorScheme scheme, Color ink, Color accent) {
-    final iconColor = widget.selected
-        ? accent
-        : scheme.onSurface.withValues(alpha: 0.55);
+    final iconColor = selected
+        ? scheme.onSurface
+        : scheme.onSurface.withValues(alpha: 0.68);
     final icon = Icon(
-      widget.selected ? widget.item.activeIcon : widget.item.icon,
-      size: 22,
+      selected ? item.activeIcon : item.icon,
+      size: 23,
       color: iconColor,
     );
 
-    return AnimatedContainer(
-      duration: AppMotion.navSwitch,
-      curve: Curves.easeOutCubic,
-      width: 56,
-      height: 46,
-      decoration: BoxDecoration(
-        color: widget.selected ? ink : Colors.transparent,
-        borderRadius: BorderRadius.circular(23),
-      ),
-      child: Center(
-        child: widget.badge > 0
-            ? Badge(
-                label: Text(widget.badge > 99 ? '99+' : '${widget.badge}'),
-                backgroundColor: const Color(0xFFD70015),
-                child: icon,
-              )
-            : icon,
-      ),
-    );
-  }
-}
-
-/// 绽放光环：中心径向柔光 + 1.4px 描边，尺寸由外层按动画进度放大。
-class _Ring extends StatelessWidget {
-  const _Ring({
-    required this.diameter,
-    required this.color,
-    required this.edge,
-  });
-
-  /// 圆的直径。
-  final double diameter;
-
-  /// 径向填充色，透明度已带衰减。
-  final Color color;
-
-  /// 描边色，比填充更实，形成清晰的扩散边界。
-  final Color edge;
-
-  @override
-  Widget build(BuildContext context) {
-    // Stack 会给非定位子组件施加父级约束（56×46），光环必须先放宽再画，
-    // 否则大直径会被压缩成椭圆甚至矩形。
-    return IgnorePointer(
-      child: OverflowBox(
-        maxWidth: diameter,
-        maxHeight: diameter,
-        minWidth: diameter,
-        minHeight: diameter,
-        child: Container(
-          width: diameter,
-          height: diameter,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [color, color.withValues(alpha: 0)],
-              stops: const [0, 0.72],
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Center(
+          child: AnimatedScale(
+            scale: scale,
+            alignment: Alignment.bottomCenter,
+            duration: const Duration(milliseconds: 90),
+            curve: Curves.easeOut,
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: selected
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: isDark
+                            ? [
+                                Colors.white.withValues(alpha: 0.20),
+                                Colors.white.withValues(alpha: 0.07),
+                              ]
+                            : [
+                                Colors.white.withValues(alpha: 0.90),
+                                Colors.white.withValues(alpha: 0.52),
+                              ],
+                      ),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.24)
+                            : Colors.white.withValues(alpha: 0.78),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.42 : 0.14,
+                          ),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    )
+                  : null,
+              child: Center(
+                child: badge > 0
+                    ? Badge(
+                        label: Text(badge > 99 ? '99+' : '$badge'),
+                        backgroundColor: const Color(0xFFD70015),
+                        child: icon,
+                      )
+                    : icon,
+              ),
             ),
-            border: Border.all(color: edge, width: 1.4),
           ),
         ),
       ),

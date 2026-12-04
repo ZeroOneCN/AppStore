@@ -302,7 +302,8 @@ class _AppDetailPageState extends State<AppDetailPage> {
       // 内容从底部操作条下方穿过，靠底部渐隐过渡，而不是被硬边切断
       extendBody: true,
       appBar: AppBar(
-        title: Text(detail?.app.name ?? widget.initialName ?? '应用详情'),
+        centerTitle: true,
+        title: const Text('详 情'),
       ),
       body: Stack(
         children: [

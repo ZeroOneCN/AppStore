@@ -98,7 +98,7 @@ class _RankPageState extends State<RankPage>
               padding: const EdgeInsets.fromLTRB(pageInset, 6, pageInset, 0),
               child: Column(
                 children: [
-                  const PageTitle(text: '排行'),
+                  const PageTitle(text: '排 行'),
                   const SizedBox(height: 14),
                   StoreTabBar(
                     controller: _tabs,
