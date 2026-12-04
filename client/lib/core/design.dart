@@ -98,10 +98,10 @@ class AppColors {
       brightness == Brightness.dark ? 0.14 : 0.08;
 }
 
-/// 圆角令牌：工具 10 → 珍珠 12 → 卡片 14 → 胶囊。
+/// 圆角令牌：工具 10 → 珍珠 12 → 卡片 20 → 胶囊。
 class AppRadius {
-  /// 商品/内容卡圆角。
-  static const double card = GlassRadius.md;
+  /// 商品/内容卡圆角，与设计稿 20px 对齐。
+  static const double card = GlassRadius.lg;
 
   /// 工具按钮圆角。
   static const double utility = GlassRadius.sm;

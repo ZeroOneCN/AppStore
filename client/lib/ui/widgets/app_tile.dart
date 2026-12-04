@@ -8,6 +8,7 @@ import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
+import 'glass_kit.dart';
 import 'inline_install.dart';
 
 /// 商店列表行：无卡片、无底色，直接铺在画布上。
@@ -255,32 +256,35 @@ class _ActionPill extends StatelessWidget {
         task?.phase == InstallPhase.needPermission ||
         task?.phase == InstallPhase.failed;
 
-    return SizedBox(
-      height: 27,
-      child: FilledButton(
-        onPressed: busy ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: background,
-          foregroundColor: foreground,
-          disabledBackgroundColor: background,
-          disabledForegroundColor: foreground,
-          padding: EdgeInsets.symmetric(horizontal: active ? 9 : 13),
-          minimumSize: Size(active ? 66 : 0, 27),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          elevation: 0,
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
-          ),
-        ),
-        child: InstallPillContent(
-          task: task,
-          idleLabel: label,
-          color: foreground,
+    final button = FilledButton(
+      onPressed: busy ? null : onPressed,
+      style: FilledButton.styleFrom(
+        // 实心态交给外层渐变底，按钮自身保持透明
+        backgroundColor: solid ? Colors.transparent : background,
+        foregroundColor: foreground,
+        disabledBackgroundColor: solid ? Colors.transparent : background,
+        disabledForegroundColor: foreground,
+        padding: EdgeInsets.symmetric(horizontal: active ? 9 : 13),
+        minimumSize: Size(active ? 66 : 0, 27),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        elevation: 0,
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
         ),
       ),
+      child: InstallPillContent(
+        task: task,
+        idleLabel: label,
+        color: foreground,
+      ),
+    );
+
+    return SizedBox(
+      height: 27,
+      child: solid ? PrimaryGradient(child: button) : button,
     );
   }
 }

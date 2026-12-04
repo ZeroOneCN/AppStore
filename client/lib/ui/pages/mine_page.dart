@@ -6,12 +6,14 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../core/app_config.dart';
 import '../../core/design.dart';
 import '../../core/formatters.dart';
+import '../../core/glass.dart';
 import '../../data/app_repository.dart';
 import '../../services/download_service.dart';
 import '../../services/install_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/glass_kit.dart';
 import '../widgets/page_title.dart';
 
 /// 我的页：品牌 profile 卡、三格统计与设置分组卡。
@@ -202,7 +204,7 @@ class _MinePageState extends State<MinePage> {
             bottomNavInset(context),
           ),
           children: [
-            const PageTitle(text: '我 的'),
+            const PageTitle(text: '我\u2002的'),
             const SizedBox(height: 14),
             _ProfileCard(info: info),
             const SizedBox(height: 9),
@@ -255,28 +257,16 @@ class _ProfileCard extends StatelessWidget {
         ? '版本读取中…'
         : 'v${info!.version}（${info!.buildNumber}）';
 
-    return Container(
+    return GlassPanel(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
       child: ValueListenableBuilder<Map<String, int>>(
         valueListenable: InstalledAppsService.instance.versions,
         builder: (context, versions, _) {
           return Row(
             children: [
-              ClipOval(
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  color: scheme.onSurface.withValues(alpha: 0.05),
-                  alignment: Alignment.center,
-                  child: const BrandMark(size: 32),
-                ),
-              ),
-              const SizedBox(width: 12),
+              // 本机用户直接用商店自己的应用图标，放大展示，不再套圆形头像
+              const BrandMark(size: 56),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,17 +313,23 @@ class _StatsRow extends StatelessWidget {
         return ValueListenableBuilder<int>(
           valueListenable: UpdateScanner.updateCount,
           builder: (context, updates, _) {
-            return Row(
-              children: [
-                _StatCell(value: '${versions.length}', label: '已安装'),
-                const SizedBox(width: 9),
-                _StatCell(value: '$updates', label: '可更新'),
-                const SizedBox(width: 9),
-                _StatCell(
-                  value: storeCount == null ? '—' : '$storeCount',
-                  label: '已上架',
+            return GlassPanel(
+              padding: EdgeInsets.zero,
+              child: SizedBox(
+                height: 64,
+                child: Row(
+                  children: [
+                    _StatCell(value: '${versions.length}', label: '已安装'),
+                    _StatDivider(),
+                    _StatCell(value: '$updates', label: '可更新'),
+                    _StatDivider(),
+                    _StatCell(
+                      value: storeCount == null ? '—' : '$storeCount',
+                      label: '已上架',
+                    ),
+                  ],
                 ),
-              ],
+              ),
             );
           },
         );
@@ -354,35 +350,39 @@ class _StatCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final c = GlassColors.of(context);
 
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.32,
-                color: scheme.onSurface,
-              ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.32,
+              color: c.text,
             ),
-            const SizedBox(height: 1),
-            Text(label, style: TextStyle(fontSize: 10, color: scheme.outline)),
-          ],
-        ),
+          ),
+          const SizedBox(height: 1),
+          Text(label, style: TextStyle(fontSize: 10, color: c.textFaint)),
+        ],
       ),
     );
+  }
+}
+
+/// 统计卡内部的竖向发丝分隔线。
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    return Container(width: 1, height: 28, color: c.border);
   }
 }
 
@@ -396,12 +396,13 @@ class _SettingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final c = GlassColors.of(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
+        color: c.surfaceRaised,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: c.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -446,7 +447,7 @@ class _SettingsCard extends StatelessWidget {
               Container(
                 height: 1,
                 margin: const EdgeInsets.only(left: 13),
-                color: scheme.outlineVariant,
+                color: c.border,
               ),
           ],
         ],

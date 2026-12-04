@@ -303,7 +303,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
       extendBody: true,
       appBar: AppBar(
         centerTitle: true,
-        title: const Text('详 情'),
+        title: const Text('详\u2002情'),
       ),
       body: Stack(
         children: [

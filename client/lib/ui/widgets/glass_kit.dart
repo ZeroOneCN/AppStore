@@ -20,18 +20,65 @@ class GlassBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = GlassColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Stack(
       children: [
-        Positioned.fill(child: ColoredBox(color: c.background)),
-        if (glow)
-          // 只保留右上角一团光斑：底部再来一团会与列表抢注意力
-          Positioned(
-            top: -240,
-            right: -180,
-            child: _GlowBlob(color: c.glow, size: 560),
+        // 三色渐变底：蓝、杏、青三段径向柔光，与设计稿一致
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                stops: const [0, 0.46, 1],
+                colors: isDark
+                    ? const [
+                        Color(0xFF070D17),
+                        Color(0xFF05080F),
+                        Color(0xFF0A0D13),
+                      ]
+                    : const [
+                        Color(0xFFF7F9FF),
+                        Color(0xFFEEF5FF),
+                        Color(0xFFFDF6F2),
+                      ],
+              ),
+            ),
           ),
+        ),
+        if (glow) ...[
+          Positioned(
+            top: -200,
+            left: -160,
+            child: _GlowBlob(
+              color: isDark
+                  ? const Color(0x6B1C4AA0)
+                  : const Color(0x5274AAFF),
+              size: 620,
+            ),
+          ),
+          Positioned(
+            top: -140,
+            right: -160,
+            child: _GlowBlob(
+              color: isDark
+                  ? const Color(0x4D782C60)
+                  : const Color(0x3DFFB69E),
+              size: 520,
+            ),
+          ),
+          Positioned(
+            bottom: -200,
+            right: 40,
+            child: _GlowBlob(
+              color: isDark
+                  ? const Color(0x42166E7A)
+                  : const Color(0x3378E0D6),
+              size: 600,
+            ),
+          ),
+        ],
         Positioned.fill(child: child),
       ],
     );
@@ -78,7 +125,7 @@ class GlassPanel extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
-    this.radius = GlassRadius.md,
+    this.radius = GlassRadius.lg,
     this.color,
     this.borderColor,
     this.onTap,
@@ -109,16 +156,147 @@ class GlassPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = GlassColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final radiusValue = BorderRadius.circular(radius);
+    final customColor = color;
     final panel = DecoratedBox(
       decoration: BoxDecoration(
-        color: color ?? (raised ? c.surfaceRaised : c.surface),
-        borderRadius: BorderRadius.circular(radius),
+        // 设计稿的玻璃是白色渐变叠层，不是单一半透明色
+        gradient: customColor == null
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? const [Color(0x9E243042), Color(0x85182232)]
+                    : const [Color(0xBDFFFFFF), Color(0x85FFFFFF)],
+              )
+            : null,
+        color: customColor,
+        borderRadius: radiusValue,
         border: Border.all(color: borderColor ?? c.border),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? const Color(0x59000000)
+                : const Color(0x1A1F3A69),
+            blurRadius: isDark ? 28 : 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Padding(padding: padding, child: child),
     );
 
-    return onTap == null ? panel : PressScale(onTap: onTap, child: panel);
+    return onTap == null
+        ? _withRim(panel, radius, isDark)
+        : PressScale(
+            onTap: onTap,
+            child: _withRim(panel, radius, isDark),
+          );
+  }
+
+  /// 叠一层 1dp 渐变轮廓光，模拟 COUI 的 rim 高光。
+  Widget _withRim(Widget child, double radius, bool isDark) {
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _GlassRimPainter(radius: radius, isDark: isDark),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 玻璃卡片轮廓光：左上白光、右下蓝光的 1dp 渐变描边。
+class _GlassRimPainter extends CustomPainter {
+  const _GlassRimPainter({required this.radius, required this.isDark});
+
+  /// 卡片圆角。
+  final double radius;
+
+  /// 是否深色模式。
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(0.5),
+      Radius.circular(radius),
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        stops: const [0, 0.32, 0.72, 1],
+        colors: isDark
+            ? const [
+                Color(0x6BFFFFFF),
+                Color(0x0AFFFFFF),
+                Color(0x805EA4FF),
+                Color(0x2EFFFFFF),
+              ]
+            : const [
+                Color(0xF2FFFFFF),
+                Color(0x1FFFFFFF),
+                Color(0x6B5EA4FF),
+                Color(0x8CFFFFFF),
+              ],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlassRimPainter oldDelegate) =>
+      oldDelegate.radius != radius || oldDelegate.isDark != isDark;
+}
+
+/// 主按钮渐变底：品牌蓝渐变 + 柔和外发光。
+///
+/// 设计稿的实心主按钮不是单色，而是 [6C8CFF → 3D5BFF] 的斜向渐变；
+/// 包住透明底的 FilledButton 即可复用现有按压与禁用逻辑。
+class PrimaryGradient extends StatelessWidget {
+  /// 创建渐变主按钮底。
+  const PrimaryGradient({
+    super.key,
+    required this.child,
+    this.radius = GlassRadius.pill,
+  });
+
+  /// 按钮内容。
+  final Widget child;
+
+  /// 圆角半径。
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [const Color(0xFF6C8CFF), scheme.primary],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.24),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: child,
+    );
   }
 }
 

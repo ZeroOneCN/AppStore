@@ -388,7 +388,7 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
           bottomNavInset(context),
         ),
         children: [
-          const PageTitle(text: '更 新'),
+          const PageTitle(text: '更\u2002新'),
           const SizedBox(height: 14),
           _UpdateTabs(
             index: _tab,

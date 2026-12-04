@@ -114,7 +114,7 @@ ThemeData buildStoreTheme(Brightness brightness) {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(GlassRadius.md),
+        borderRadius: BorderRadius.circular(GlassRadius.lg),
         side: BorderSide(color: glass.border),
       ),
     ),

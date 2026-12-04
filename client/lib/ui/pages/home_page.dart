@@ -251,7 +251,7 @@ class _HomeHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PageTitle(text: '推 荐'),
+          const PageTitle(text: '推\u2002荐'),
           const SizedBox(height: 8),
           Text(
             '$featured 个今日推荐 · $total 个作品在架',
@@ -330,24 +330,31 @@ class _SearchField extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 13),
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: c.surfaceRaised,
+          color: c.surface,
           borderRadius: BorderRadius.circular(AppRadius.pill),
           border: Border.all(color: c.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A1F3A69),
+              blurRadius: 24,
+              offset: Offset(0, 10),
+            ),
+          ],
         ),
         child: Row(
           children: [
-            Icon(Icons.search_rounded, size: 15, color: c.textFaint),
-            const SizedBox(width: 8),
+            Icon(Icons.search_rounded, size: 16, color: c.textFaint),
+            const SizedBox(width: 9),
             Expanded(
               child: Text(
                 '搜索应用、开发者',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 12.5,
                   letterSpacing: -0.1,
                   color: c.textDim,
                 ),

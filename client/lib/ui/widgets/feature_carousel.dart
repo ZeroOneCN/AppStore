@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -320,42 +320,43 @@ class _GetPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final fill = AppColors.actionFill(theme.brightness);
     final busy = (task?.busy ?? false) || (task?.pending ?? false);
     final active =
         busy ||
         task?.phase == InstallPhase.needPermission ||
         task?.phase == InstallPhase.failed;
 
-    return SizedBox(
-      height: 30,
-      child: FilledButton(
-        onPressed: busy ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: fill,
-          foregroundColor: AppColors.onActionFill,
-          disabledBackgroundColor: fill,
-          disabledForegroundColor: AppColors.onActionFill,
-          padding: EdgeInsets.symmetric(horizontal: active ? 10 : 15),
-          minimumSize: Size(active ? 72 : 0, 30),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          elevation: 0,
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
-          ),
-        ),
-        child: InstallPillContent(
-          task: task,
-          idleLabel: label,
-          color: AppColors.onActionFill,
+    final button = FilledButton(
+      onPressed: busy ? null : onPressed,
+      style: FilledButton.styleFrom(
+        // 渐变由外层负责，按钮自身透明以露出渐变
+        backgroundColor: Colors.transparent,
+        foregroundColor: AppColors.onActionFill,
+        disabledBackgroundColor: Colors.transparent,
+        disabledForegroundColor: AppColors.onActionFill,
+        padding: EdgeInsets.symmetric(horizontal: active ? 10 : 15),
+        minimumSize: Size(active ? 72 : 0, 30),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        elevation: 0,
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(
           fontSize: 12.5,
-          ringSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
         ),
       ),
+      child: InstallPillContent(
+        task: task,
+        idleLabel: label,
+        color: AppColors.onActionFill,
+        fontSize: 12.5,
+        ringSize: 12,
+      ),
+    );
+
+    return SizedBox(
+      height: 30,
+      child: PrimaryGradient(child: button),
     );
   }
 }

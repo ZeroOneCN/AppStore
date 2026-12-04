@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../core/design.dart';
+import 'lucide_icon.dart';
 
 /// 玻璃档位：按刷新率、设备能力与无障碍设置自动选择。
 ///
@@ -141,26 +142,13 @@ class GlassNavBar extends StatefulWidget {
     tileMode: TileMode.clamp,
   );
 
-  /// 五个一级入口的图标与文案。
-  static const List<({IconData icon, IconData activeIcon, String label})>
-  _items = [
-    (icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded, label: '推荐'),
-    (
-      icon: Icons.leaderboard_outlined,
-      activeIcon: Icons.leaderboard_rounded,
-      label: '排行',
-    ),
-    (
-      icon: Icons.grid_view_outlined,
-      activeIcon: Icons.grid_view_rounded,
-      label: '分类',
-    ),
-    (
-      icon: Icons.system_update_alt_outlined,
-      activeIcon: Icons.system_update_alt_rounded,
-      label: '更新',
-    ),
-    (icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: '我的'),
+  /// 五个一级入口的 Lucide 图标与无障碍文案。
+  static const List<({LucideGlyph glyph, String label})> _items = [
+    (glyph: LucideGlyph.home, label: '推荐'),
+    (glyph: LucideGlyph.ranking, label: '排行'),
+    (glyph: LucideGlyph.category, label: '分类'),
+    (glyph: LucideGlyph.refresh, label: '更新'),
+    (glyph: LucideGlyph.user, label: '我的'),
   ];
 
   /// 安卓 API 等级，解析失败时返回 null，按完整玻璃处理。
@@ -576,7 +564,7 @@ class _NavItem extends StatelessWidget {
   });
 
   /// 图标与无障碍文案。
-  final ({IconData icon, IconData activeIcon, String label}) item;
+  final ({LucideGlyph glyph, String label}) item;
 
   /// 是否为当前页。
   final bool selected;
@@ -599,8 +587,8 @@ class _NavItem extends StatelessWidget {
     final iconColor = selected
         ? scheme.onSurface
         : scheme.onSurface.withValues(alpha: 0.68);
-    final icon = Icon(
-      selected ? item.activeIcon : item.icon,
+    final icon = LucideIcon(
+      glyph: item.glyph,
       size: 23,
       color: iconColor,
     );

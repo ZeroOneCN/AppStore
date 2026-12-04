@@ -25,12 +25,12 @@ class GlassColors {
 
   /// 深色令牌：近黑蓝底，表面用白色低透明度叠加。
   static const GlassColors dark = GlassColors(
-    background: Color(0xFF07090F),
-    // white 4.5%
-    surface: Color(0x0BFFFFFF),
-    // white 7.5%
-    surfaceRaised: Color(0x13FFFFFF),
-    border: Color(0x1AFFFFFF),
+    background: Color(0xFF070B14),
+    // 与设计稿 --glass 对齐：深蓝 52%
+    surface: Color(0x85182232),
+    // --glass-strong：62%
+    surfaceRaised: Color(0x9E243042),
+    border: Color(0x14FFFFFF),
     borderStrong: Color(0x2EFFFFFF),
     text: Color(0xFFE9EEF7),
     textDim: Color(0xFFA7B2C6),
@@ -44,20 +44,20 @@ class GlassColors {
     solidRaised: Color(0xFF171C26),
   );
 
-  /// 浅色令牌：米白底，表面用深蓝低透明度叠加。
+  /// 浅色令牌：米白底，表面用白色玻璃叠加。
   static const GlassColors light = GlassColors(
-    background: Color(0xFFF6F8FC),
-    // #101828 3.5%
-    surface: Color(0x09101828),
-    // #101828 6%
-    surfaceRaised: Color(0x0F101828),
-    border: Color(0x17101828),
-    borderStrong: Color(0x29101828),
-    text: Color(0xFF0F1621),
-    textDim: Color(0xFF475467),
-    textFaint: Color(0xFF667085),
+    background: Color(0xFFF5F8FF),
+    // 与设计稿 --glass 对齐：白色 52%
+    surface: Color(0x85FFFFFF),
+    // --glass-strong：74%
+    surfaceRaised: Color(0xBDFFFFFF),
+    border: Color(0x14102038),
+    borderStrong: Color(0x24102038),
+    text: Color(0xFF0B1220),
+    textDim: Color(0xFF4D5B6E),
+    textFaint: Color(0xFF8593A6),
     accent: Color(0xFF3D5BFF),
-    accentSoft: Color(0xFF2B48D8),
+    accentSoft: Color(0xFF6C8CFF),
     accentInk: Color(0xFFFFFFFF),
     glow: Color(0x243D5BFF),
     solid: Color(0xFFFFFFFF),
@@ -113,7 +113,7 @@ class GlassColors {
   final Color solidRaised;
 }
 
-/// 圆角令牌：小容器 10、卡片 14、下载卡 20、胶囊 999。
+/// 圆角令牌：小容器 10、图标块 14、卡片 20、胶囊 999。
 class GlassRadius {
   /// 小图标容器与内嵌块。
   static const double sm = 10;

@@ -1,4 +1,5 @@
 import 'package:appstore_client/ui/widgets/glass_nav_bar.dart';
+import 'package:appstore_client/ui/widgets/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,9 +46,8 @@ void main() {
     await pumpNav(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.leaderboard_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
+    // 五个入口全部使用 Lucide 自绘图标
+    expect(find.byType(LucideIcon), findsNWidgets(5));
     // 页面顶部已有大标题，导航不再重复文字
     expect(find.text('推荐'), findsNothing);
     expect(find.text('排行'), findsNothing);
@@ -61,7 +61,7 @@ void main() {
     await pumpNav(tester, textScale: 1.6);
 
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
+    expect(find.byType(LucideIcon), findsNWidgets(5));
     final tile = tester.getSize(find.byType(AnimatedScale).first);
     // 选中底固定 56×56 玻璃块，字号放大也不会撑破胶囊
     expect(tile.width, lessThanOrEqualTo(56));
@@ -104,7 +104,7 @@ void main() {
     int? tapped;
     await pumpNav(tester, onSelected: (index) => tapped = index);
 
-    await tester.tap(find.byIcon(Icons.leaderboard_outlined));
+    await tester.tap(find.byType(LucideIcon).at(1));
     await tester.pump();
 
     expect(tapped, 1);
