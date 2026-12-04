@@ -152,11 +152,15 @@ class InstallFailure implements Exception {
   }
 
   /// 该失败是否值得换下一个后端重试。
+  ///
+  /// 未知失败也继续尝试：Shizuku 等高级后端可能因系统限制失败，
+  /// 回退系统安装通常仍能完成，最终失败由最后一个后端决定。
   bool get retryableOnOtherBackend =>
       code == InstallFailureCode.rootUnavailable ||
       code == InstallFailureCode.shizukuPermissionDenied ||
       code == InstallFailureCode.dhizukuUnavailable ||
-      code == InstallFailureCode.noHandler;
+      code == InstallFailureCode.noHandler ||
+      code == InstallFailureCode.unknown;
 
   @override
   String toString() => message;

@@ -198,6 +198,7 @@
 | B139 | 客户端 UI 减法重构与真机验收：首页 Hero 去掉卡片容器与重复统计，列表与更新页回归无底色行 + 发丝线；焦点卡降为普通表面，光斑收敛为右上单团；详情页移除多余光斑；版本升至 1.8.1(59)；真机（23127PN0CC）用历史版本制造更新场景，验证「永久忽略 → 已忽略入口 → 恢复」全链路与深色/浅色渲染 | 已完成 |
 | B140 | 下载提速（P1 分段并发）：`DownloadService` 新增 `DownloadTuning`（分片数 4 / 最小分片 2MB / 分片重试 3 次可调）与 `planSegments`；全新安装包按 `Range` 请求分片并发写入 `{key}.partN`，`.segments.json` 记录总大小与分片数用于断点续传，分片数或大小变化自动重置；任一分支失败即叫停其余分片并回退单连接全量续传，服务端忽略 Range（返回 200）或缺少 Content-Range 时同样回退；合并后复用现有大小与 SHA-256 校验；`cachedBytes` 汇总分片体积用于续传进度，`pruneCache` 清理非当前任务的分片残渣；新增 `test/segment_download_test.dart`（本地 HttpServer 覆盖并发合并、Range 回退、分片清理）；版本升至 1.8.2(60)；真机（fe990217）下载 23.2MB 应用并完成安装 | 已完成 |
 | B141 | 下载任务通知：新增 `DownloadNotificationService` 与原生 `com.appstore.client/notifications` 通道，`InstallTaskService` 把所有进行中任务汇总成一条常驻通知（下载中显示聚合百分比、安装中提示等待系统安装、排队中提示即将开始），内容不变不重复刷新，任务全部结束自动移除；原生侧注册低优先级「下载任务」渠道、`setOngoing/onlyAlertOnce`、点击回到应用，Android 13 起首次展示前申请 `POST_NOTIFICATIONS`，拒绝后静默降级为应用内进度；真机（fe990217）下载 101MB 应用，通知栏实测「正在下载 包裹管家 35%」进度条，完成后通知自动消失、列表切为「打开」；版本升至 1.8.3(61) | 已完成 |
+| B142 | Shizuku 安装通道：接入 `dev.rikka.shizuku:api/provider 13.1.5`，原生在 Shizuku 服务在线时上报 `shizuku` 能力并优先尝试——已授权时经反射调用私有 `newProcess`，把 APK 管道复制到 `/data/local/tmp` 后执行 `pm install -r -d`，结束删除临时文件；未授权时发起权限请求并返回 `SHIZUKU_PERMISSION_DENIED`，Dart 侧 `unknown` 失败码也纳入可回退集合，自动转系统安装；Dhizuku 需要设备所有者（Device Owner）托管，当前构建未启用，保持能力表与失败码、回退系统安装；真机（fe990217，未启动 Shizuku）1.8.4 启动正常、能力表回退标准安装；版本升至 1.8.4(62) | 已完成 |
 
 ## 四、约定
 

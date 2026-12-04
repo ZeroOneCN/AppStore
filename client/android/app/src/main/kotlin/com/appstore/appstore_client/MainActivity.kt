@@ -19,6 +19,7 @@ import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import rikka.shizuku.Shizuku
 import java.io.File
 import java.net.NetworkInterface
 
@@ -42,6 +43,9 @@ class MainActivity : FlutterActivity() {
 
         /** 下载进度通知 ID，同一时刻只维护一条汇总通知。 */
         const val DOWNLOAD_NOTIFICATION_ID = 9101
+
+        /** Shizuku 权限请求码。 */
+        const val SHIZUKU_PERMISSION_REQUEST = 9102
     }
 
     /** 等待系统通知权限对话框返回的 Flutter 回调。 */
@@ -69,21 +73,27 @@ class MainActivity : FlutterActivity() {
                             val backend = call.argument<String>("backend") ?: "standard"
                             if (path.isNullOrBlank()) {
                                 result.error("INVALID_PATH", "安装包路径为空", null)
-                            } else if (backend.lowercase() != "standard") {
-                                // 当前构建只集成系统安装；其余后端由 Dart 侧按能力表跳过
-                                result.error("UNKNOWN", "当前构建未集成该安装后端", null)
                             } else {
-                                try {
-                                    installApk(path)
-                                    result.success(true)
-                                } catch (error: ActivityNotFoundException) {
-                                    result.error("NO_HANDLER", "系统没有可用的安装程序", null)
-                                } catch (error: SecurityException) {
-                                    result.error("UNKNOWN_SOURCES_PERMISSION", error.message, null)
-                                } catch (error: IllegalStateException) {
-                                    result.error("STORAGE", error.message, null)
-                                } catch (error: Exception) {
-                                    result.error("UNKNOWN", error.message, null)
+                                when (backend.lowercase()) {
+                                    "shizuku" -> installApkWithShizuku(path, result)
+                                    "standard" -> {
+                                        try {
+                                            installApk(path)
+                                            result.success(true)
+                                        } catch (error: ActivityNotFoundException) {
+                                            result.error("NO_HANDLER", "系统没有可用的安装程序", null)
+                                        } catch (error: SecurityException) {
+                                            result.error("UNKNOWN_SOURCES_PERMISSION", error.message, null)
+                                        } catch (error: IllegalStateException) {
+                                            result.error("STORAGE", error.message, null)
+                                        } catch (error: Exception) {
+                                            result.error("UNKNOWN", error.message, null)
+                                        }
+                                    }
+                                    else -> {
+                                        // 当前构建未集成的后端由 Dart 侧按能力表跳过
+                                        result.error("UNKNOWN", "当前构建未集成该安装后端", null)
+                                    }
                                 }
                             }
                         }
@@ -285,12 +295,138 @@ class MainActivity : FlutterActivity() {
     /**
      * 上报当前构建支持的安装后端。
      *
-     * 系统 Intent 安装始终可用；Shizuku / Dhizuku / Root 需要额外原生依赖
-     * 与运行时授权，未集成时不上报，Dart 侧会按能力表回退到系统安装。
+     * 系统 Intent 安装始终可用；Shizuku 服务在线时一并上报，
+     * 授权失败或安装失败时 Dart 侧按失败码回退系统安装。
      *
      * @return 后端名称列表，小写，与 Dart 侧 InstallerBackend.name 对应
      */
-    private fun installerCapabilities(): List<String> = listOf("standard")
+    private fun installerCapabilities(): List<String> {
+        val capabilities = mutableListOf<String>()
+        if (shizukuAvailable()) capabilities.add("shizuku")
+        capabilities.add("standard")
+        return capabilities
+    }
+
+    /**
+     * 判断 Shizuku 服务是否在线。
+     *
+     * 未安装 Shizuku、服务未启动或版本过低时返回 false。
+     *
+     * @return 服务可用返回 true
+     */
+    private fun shizukuAvailable(): Boolean {
+        return try {
+            Shizuku.pingBinder() && Shizuku.getVersion() >= 11
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * 判断本应用是否已获得 Shizuku 授权。
+     *
+     * @return 已授权返回 true
+     */
+    private fun shizukuPermissionGranted(): Boolean {
+        return try {
+            if (!Shizuku.pingBinder()) return false
+            if (Shizuku.isPreV11()) return true
+            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * 通过 Shizuku 的 shell 权限安装 APK（免系统安装确认）。
+     *
+     * 私有目录中的安装包先经 `cat >` 管道复制到 `/data/local/tmp`（shell 可读），
+     * 再执行 `pm install -r -d`，结束后删除临时文件。复制与安装都在后台线程执行，
+     * 结果切回主线程回调。
+     *
+     * @param path 本地 APK 绝对路径
+     * @param result Flutter 方法通道结果回调
+     */
+    private fun installApkWithShizuku(path: String, result: MethodChannel.Result) {
+        if (!shizukuAvailable()) {
+            result.error("SHIZUKU_PERMISSION_DENIED", "Shizuku 未运行", null)
+            return
+        }
+        if (!shizukuPermissionGranted()) {
+            try {
+                Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST)
+            } catch (_: Throwable) {
+                // 请求失败同样按未授权处理，由 Dart 侧回退系统安装
+            }
+            result.error("SHIZUKU_PERMISSION_DENIED", "Shizuku 未授权", null)
+            return
+        }
+
+        Thread {
+            var remote: String? = null
+            var process: Process? = null
+            try {
+                val source = File(path)
+                if (!source.isFile) throw IllegalStateException("安装包不存在")
+                remote = "/data/local/tmp/appstore-install-${System.currentTimeMillis()}.apk"
+
+                val copy = shizukuProcess("sh", "-c", "cat > $remote")
+                copy.outputStream.use { output ->
+                    source.inputStream().use { input -> input.copyTo(output, 256 * 1024) }
+                }
+                if (copy.waitFor() != 0) throw IllegalStateException("复制安装包失败")
+
+                process = shizukuProcess("pm", "install", "-r", "-d", remote)
+                val output = process.inputStream.bufferedReader().use { it.readText() }
+                val code = process.waitFor()
+                if (code != 0) {
+                    throw IllegalStateException(
+                        output.lineSequence().firstOrNull { it.isNotBlank() }
+                            ?: "pm install 返回 $code",
+                    )
+                }
+                runOnUiThread { result.success(true) }
+            } catch (error: Throwable) {
+                val message = error.message?.takeIf { it.isNotBlank() }
+                    ?: error.javaClass.simpleName
+                runOnUiThread { result.error("UNKNOWN", message, null) }
+            } finally {
+                try {
+                    process?.destroy()
+                } catch (_: Exception) {
+                    // 进程已退出时忽略
+                }
+                val temp = remote
+                if (temp != null) {
+                    try {
+                        shizukuProcess("rm", "-f", temp).waitFor()
+                    } catch (_: Throwable) {
+                        // 临时文件清理失败不阻断结果
+                    }
+                }
+            }
+        }.start()
+    }
+
+    /**
+     * 通过 Shizuku 创建远程 shell 进程。
+     *
+     * Shizuku 13 只把 `newProcess` 保留为私有入口，这里用反射调用；
+     * 反射失败按未知错误抛出，由调用方回退系统安装。
+     *
+     * @param command 要执行的命令与参数
+     * @return 可读写 stdin/stdout 的远程进程
+     */
+    private fun shizukuProcess(vararg command: String): Process {
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java,
+        )
+        method.isAccessible = true
+        return method.invoke(null, command, null, null) as Process
+    }
 
     /**
      * 判断当前应用是否被允许安装未知来源应用。

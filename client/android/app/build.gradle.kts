@@ -71,6 +71,9 @@ kotlin {
 dependencies {
     // FileProvider 用于向系统安装程序安全共享下载目录中的 APK
     implementation("androidx.core:core:1.13.1")
+    // Shizuku：通过已授权的 shell 权限执行 pm install，实现免确认安装
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
 
 flutter {
