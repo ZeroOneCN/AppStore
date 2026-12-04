@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
+import '../../services/analytics_service.dart';
 import '../../services/install_task_service.dart';
+import '../../services/release_channel.dart';
 
 /// 商店自身更新弹窗：完整展示更新日志，确认后直接在弹窗内下载并显示进度。
 ///
@@ -74,10 +76,13 @@ class _SelfUpdateDialogState extends State<SelfUpdateDialog> {
       packageName: widget.packageName,
       fileKey: '${widget.packageName}-${widget.latest.versionCode}',
       loadRelease: () async {
-        // 重新检查以获取最新的签名下载地址
+        // 重新检查以获取最新的签名下载地址；通道与设备标识决定灰度结果
+        await ReleaseChannelService.instance.ensureLoaded();
         final check = await UpdateRepository.instance.check(
           widget.packageName,
           widget.installedVersionCode,
+          channel: ReleaseChannelService.instance.channel,
+          deviceId: await AnalyticsService.instance.deviceId(),
         );
         return check.latest ?? widget.latest;
       },

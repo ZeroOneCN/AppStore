@@ -9,6 +9,7 @@ import '../data/update_repository.dart';
 import 'analytics_service.dart';
 import 'install_service.dart';
 import 'local_install_registry.dart';
+import 'release_channel.dart';
 import 'update_preferences.dart';
 
 /// 一次更新扫描的结果。
@@ -85,6 +86,11 @@ class UpdateScanner {
     final ownCode = int.tryParse(info.buildNumber.split('.').first) ?? 0;
     final items = <UpdateItem>[];
 
+    // 发布通道与设备标识：通道决定取 stable/beta，设备标识用于灰度分桶
+    await ReleaseChannelService.instance.ensureLoaded();
+    final channel = ReleaseChannelService.instance.channel;
+    final deviceId = await AnalyticsService.instance.deviceId();
+
     // 仓库内全部安装包应用：只要本机已安装且版本更低就提示更新
     final apps = await AppRepository.instance.listApps();
 
@@ -123,7 +129,7 @@ class UpdateScanner {
       ...extras.map((item) => item.packageName),
     ]);
 
-    final synced = await _syncAll(info, ownCode, installed);
+    final synced = await _syncAll(info, ownCode, installed, channel, deviceId);
 
     if (synced != null) {
       // 一站式同步：更新结果与设备版本快照一次拿到
@@ -171,6 +177,8 @@ class UpdateScanner {
         final ownCheck = await UpdateRepository.instance.check(
           info.packageName,
           ownCode,
+          channel: channel,
+          deviceId: deviceId,
         );
         if (ownCheck.hasUpdate) {
           items.add(
@@ -197,6 +205,8 @@ class UpdateScanner {
         final check = await UpdateRepository.instance.check(
           app.packageName!,
           installedCode,
+          channel: channel,
+          deviceId: deviceId,
         );
         if (check.hasUpdate) {
           items.add(
@@ -221,6 +231,8 @@ class UpdateScanner {
         final check = await UpdateRepository.instance.check(
           record.packageName,
           installedCode,
+          channel: channel,
+          deviceId: deviceId,
         );
         if (check.hasUpdate) {
           items.add(
@@ -275,14 +287,16 @@ class UpdateScanner {
 
   /// 调用一站式同步接口；网络或服务端异常时返回 null，交由调用方回退。
   ///
-  /// [installed] 中的商店自身包名会被剔除，自身更新单独通过 self 字段检查。
+  /// [installed] 中的商店自身包名会被剔除，自身更新单独通过 self 字段检查；
+  /// [channel] 为发布通道，[deviceId] 用于灰度分桶。
   Future<SyncResult?> _syncAll(
     PackageInfo info,
     int ownCode,
     Map<String, int> installed,
+    String channel,
+    String deviceId,
   ) async {
     try {
-      final deviceId = await AnalyticsService.instance.deviceId();
       final deviceMac = await AnalyticsService.instance.deviceMac();
       final device = await AnalyticsService.instance.deviceInfo();
       final payload = Map<String, int>.from(installed)
@@ -295,7 +309,7 @@ class UpdateScanner {
         deviceModel: device['deviceModel'],
         deviceMac: deviceMac,
         osVersion: device['osVersion'],
-        channel: 'appstore-client',
+        channel: channel,
       );
     } catch (_) {
       return null;

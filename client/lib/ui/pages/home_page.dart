@@ -4,6 +4,7 @@ import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
 import '../../core/app_sort.dart';
 import '../../core/design.dart';
+import '../../core/formatters.dart';
 import '../../core/glass.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
@@ -13,6 +14,7 @@ import '../widgets/feature_carousel.dart';
 import '../widgets/glass_kit.dart';
 import '../widgets/section_head.dart';
 import '../widgets/state_views.dart';
+import 'app_detail_page.dart';
 import 'search_page.dart';
 
 /// 推荐首页：大标题、搜索入口、焦点 Banner 与编辑精选行列表。
@@ -105,6 +107,29 @@ class _HomePageState extends State<HomePage> {
   /// 编辑精选：置顶优先，其余按下载量。
   List<AppSummary> get _curated => sortApps(_apps, 'downloads');
 
+  /// 今日更新：近 24 小时发布过新版本的应用，按发布时间倒序。
+  List<AppSummary> get _todayUpdates {
+    final now = DateTime.now();
+    final items = _apps.where((app) {
+      final published = DateTime.tryParse(
+        app.currentVersion?.publishedAt ?? '',
+      )?.toLocal();
+      if (published == null) return false;
+      final diff = now.difference(published);
+      return !diff.isNegative && diff < const Duration(hours: 24);
+    }).toList();
+    items.sort((a, b) {
+      final left =
+          DateTime.tryParse(a.currentVersion?.publishedAt ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      final right =
+          DateTime.tryParse(b.currentVersion?.publishedAt ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      return right.compareTo(left);
+    });
+    return items;
+  }
+
   /// 打开搜索页。
   void _openSearch() {
     Navigator.of(context)
@@ -161,6 +186,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildRecommend() {
     final featured = _featured;
     final curated = _curated;
+    final today = _todayUpdates;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -180,6 +206,15 @@ class _HomePageState extends State<HomePage> {
         if (featured.isNotEmpty) ...[
           FeatureCarousel(apps: featured),
           const SizedBox(height: 16),
+        ],
+        if (today.isNotEmpty) ...[
+          SectionHead(
+            title: '今日更新',
+            trailing: '近 24 小时 ${today.length} 个',
+          ),
+          const SizedBox(height: 4),
+          for (final app in today.take(3)) _TodayRow(app: app),
+          const SizedBox(height: 14),
         ],
         SectionHead(
           title: '编辑精选',
@@ -259,6 +294,59 @@ class _HomeHero extends StatelessWidget {
             style: TextStyle(fontSize: 11.5, color: c.textFaint),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 今日更新一行：应用名 + 新版本 + 发布时间，点击进入详情。
+///
+/// 不套卡片、不加底色，与「编辑精选」共用同一套列表语言。
+class _TodayRow extends StatelessWidget {
+  const _TodayRow({required this.app});
+
+  /// 今日发布过新版本的应用。
+  final AppSummary app;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    final version = app.currentVersion;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AppDetailPage(slug: app.slug, initialName: app.name),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          children: [
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: c.accent),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '${app.name} 更新到 v${version?.versionName ?? ''}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: c.text),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              formatDateTime(version?.publishedAt),
+              style: TextStyle(fontSize: 11, color: c.textFaint),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -11,13 +11,22 @@ class UpdateRepository {
 
   /// 按包名与已安装版本号检查更新。
   ///
+  /// [channel] 为发布通道（stable / beta），[deviceId] 用于灰度分桶；
+  /// 两者缺省时服务端按正式通道与「未命中灰度」处理。
   /// 应用不存在时接口仍返回 200 与 `hasUpdate=false`，由 [UpdateCheck.reason] 标记。
-  Future<UpdateCheck> check(String packageName, int versionCode) async {
+  Future<UpdateCheck> check(
+    String packageName,
+    int versionCode, {
+    String? channel,
+    String? deviceId,
+  }) async {
     final data = await ApiClient.instance.getJson(
       '/api/update/check',
       query: {
         'packageName': packageName,
         'versionCode': '$versionCode',
+        if (channel != null && channel.isNotEmpty) 'channel': channel,
+        if (deviceId != null && deviceId.isNotEmpty) 'deviceId': deviceId,
       },
     );
     if (data is! Map<String, dynamic>) {

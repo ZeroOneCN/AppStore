@@ -1,4 +1,5 @@
 import 'package:appstore_client/services/install_failure.dart';
+import 'package:appstore_client/services/source_capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -44,5 +45,29 @@ void main() {
 
     expect(shizuku.retryableOnOtherBackend, isTrue);
     expect(storage.retryableOnOtherBackend, isFalse);
+  });
+
+  test('能力位按安装后端推导静默安装与回退状态', () {
+    const withShizuku = SourceCapabilities(
+      segmentedDownload: true,
+      resumeDownload: true,
+      incrementalPatch: true,
+      sha256Verify: true,
+      notifications: true,
+      installBackends: [InstallerBackend.shizuku, InstallerBackend.standard],
+    );
+    const standardOnly = SourceCapabilities(
+      segmentedDownload: true,
+      resumeDownload: true,
+      incrementalPatch: true,
+      sha256Verify: true,
+      notifications: true,
+      installBackends: [InstallerBackend.standard],
+    );
+
+    expect(withShizuku.silentInstall, isTrue);
+    expect(withShizuku.silentBackendLabel, 'Shizuku');
+    expect(standardOnly.silentInstall, isFalse);
+    expect(standardOnly.silentBackendLabel, isNull);
   });
 }

@@ -6,7 +6,9 @@ import '../../core/design.dart';
 import '../../core/glass.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
+import '../../services/analytics_service.dart';
 import '../../services/install_task_service.dart';
+import '../../services/release_channel.dart';
 import '../../services/update_preferences.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
@@ -100,6 +102,13 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
     }
   }
 
+  /// 读取当前发布通道与设备标识，重新换取下载票据时一并带上。
+  Future<({String channel, String deviceId})> _releaseContext() async {
+    await ReleaseChannelService.instance.ensureLoaded();
+    final deviceId = await AnalyticsService.instance.deviceId();
+    return (channel: ReleaseChannelService.instance.channel, deviceId: deviceId);
+  }
+
   /// 更新单个应用：在按钮上直接显示进度，不再跳转下载页。
   ///
   /// 下载与安装由 [InstallTaskService] 后台推进，安装器拉起后这里稍后重扫列表。
@@ -114,10 +123,13 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
       fileKey:
           '${item.packageName}-${item.latest?.versionCode ?? item.installedVersionCode}',
       loadRelease: () async {
-        // 重新检查以获取最新的签名下载地址
+        // 重新检查以获取最新的签名下载地址，通道与设备标识决定灰度结果
+        final ctx = await _releaseContext();
         final check = await UpdateRepository.instance.check(
           item.packageName,
           item.installedVersionCode,
+          channel: ctx.channel,
+          deviceId: ctx.deviceId,
         );
         final release = check.latest;
         if (release == null) throw const ApiException('该应用暂无可用更新');
@@ -165,9 +177,12 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
           isSelf: item.isSelf,
           loadRelease: () async {
             // 每次下载前重新检查，拿到未过期的签名地址
+            final ctx = await _releaseContext();
             final check = await UpdateRepository.instance.check(
               item.packageName,
               item.installedVersionCode,
+              channel: ctx.channel,
+              deviceId: ctx.deviceId,
             );
             final latest = check.latest;
             if (latest == null) throw const ApiException('该应用暂无可用更新');

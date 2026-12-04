@@ -8,8 +8,11 @@ import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../data/app_repository.dart';
 import '../../services/download_service.dart';
+import '../../services/install_failure.dart';
 import '../../services/install_service.dart';
 import '../../services/installed_apps_service.dart';
+import '../../services/release_channel.dart';
+import '../../services/source_capabilities.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/page_title.dart';
@@ -41,6 +44,11 @@ class _MinePageState extends State<MinePage> {
   void initState() {
     super.initState();
     _loadMeta();
+    unawaited(
+      ReleaseChannelService.instance.ensureLoaded().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
   }
 
   /// 读取应用版本、安装权限、缓存占用与仓库应用总数。
@@ -115,6 +123,28 @@ class _MinePageState extends State<MinePage> {
         .showSnackBar(SnackBar(content: Text('已释放 ${formatBytes(freed)}')));
   }
 
+  /// 切换测试版更新通道，切换后立即重扫让角标与更新列表同步。
+  ///
+  /// 服务端 beta 通道无可用版本时会自动回落 stable，因此开启测试版
+  /// 不会漏掉正式更新；扫描失败不影响已保存的通道选择。
+  Future<void> _toggleBetaChannel() async {
+    final enabled = !ReleaseChannelService.instance.isBeta;
+    await ReleaseChannelService.instance.setBeta(enabled);
+    if (!mounted) return;
+    setState(() {});
+    try {
+      await UpdateScanner.instance.scan(force: true);
+    } catch (_) {
+      // 网络不可用时保持原列表，下次回到更新页会重新扫描
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(enabled ? '已开启测试版更新' : '已切换回正式版更新'),
+      ),
+    );
+  }
+
   /// 跳转系统「安装未知应用」授权页，返回后刷新权限状态。
   Future<void> _openInstallSettings() async {
     await InstallService.instance.openInstallSettings();
@@ -187,6 +217,92 @@ class _MinePageState extends State<MinePage> {
     );
   }
 
+  /// 打开「下载与安装能力」弹窗：展示当前设备的能力位与回退策略。
+  ///
+  /// 能力位来自原生安装后端探测；分段下载、断点续传、增量补丁与校验
+  /// 由客户端固定提供，失败时按回退链降级。
+  Future<void> _openCapabilitiesSheet() async {
+    final caps = await SourceCapabilities.probe();
+    if (!mounted) return;
+    final scheme = Theme.of(context).colorScheme;
+    final silent = caps.silentBackendLabel;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(pageInset, 0, pageInset, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '下载与安装能力',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.34,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _InfoRow(
+              label: '分段并发下载',
+              value: caps.segmentedDownload ? '已启用' : '未启用',
+            ),
+            _InfoRow(
+              label: '断点续传',
+              value: caps.resumeDownload ? '已启用' : '未启用',
+            ),
+            _InfoRow(
+              label: '增量更新',
+              value: caps.incrementalPatch ? '已启用' : '未启用',
+            ),
+            _InfoRow(
+              label: 'SHA-256 校验',
+              value: caps.sha256Verify ? '已启用' : '未启用',
+            ),
+            _InfoRow(
+              label: '进度通知',
+              value: caps.notifications ? '已启用' : '未启用',
+            ),
+            _InfoRow(
+              label: '静默安装',
+              value: silent == null ? '未启用（回退系统安装）' : '已启用（$silent）',
+            ),
+            _InfoRow(
+              label: '安装后端',
+              value: caps.installBackends.map(_backendName).join(' → '),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '下载链路自动回退：分段失败转单连接，高级安装后端不可用时转系统安装。',
+              style: TextStyle(fontSize: 11, height: 1.45, color: scheme.outline),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 安装后端的中文名称。
+  String _backendName(InstallerBackend backend) {
+    switch (backend) {
+      case InstallerBackend.standard:
+        return '系统';
+      case InstallerBackend.system:
+        return '系统安装器';
+      case InstallerBackend.thirdParty:
+        return '第三方安装器';
+      case InstallerBackend.root:
+        return 'Root';
+      case InstallerBackend.shizuku:
+        return 'Shizuku';
+      case InstallerBackend.dhizuku:
+        return 'Dhizuku';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -220,6 +336,16 @@ class _MinePageState extends State<MinePage> {
                   label: '应用更新',
                   value: '${UpdateScanner.updateCount.value} 个可更新',
                   onTap: widget.onOpenUpdates,
+                ),
+                (
+                  label: '更新通道',
+                  value: ReleaseChannelService.instance.isBeta ? '测试版' : '正式版',
+                  onTap: _toggleBetaChannel,
+                ),
+                (
+                  label: '下载与安装能力',
+                  value: '查看',
+                  onTap: _openCapabilitiesSheet,
                 ),
                 (
                   label: '安装包缓存',
