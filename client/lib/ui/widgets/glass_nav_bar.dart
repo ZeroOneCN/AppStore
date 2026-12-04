@@ -566,7 +566,10 @@ class _LensEdgePainter extends CustomPainter {
 }
 
 /// 单个导航项：纯图标，选中项为玻璃拟态方块，长按拖动时按距离放大。
-class _NavItem extends StatelessWidget {
+///
+/// 点击时从图标中心扩散一圈水波，模拟水滴入水的余韵；
+/// 波纹只画在 56 的方块内，不会溢出到相邻页签。
+class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.item,
     required this.selected,
@@ -595,13 +598,40 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_NavItem> createState() => _NavItemState();
+}
+
+class _NavItemState extends State<_NavItem>
+    with SingleTickerProviderStateMixin {
+  /// 水波纹动画，单击时从 0 播到 1。
+  late final AnimationController _ripple = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+
+  @override
+  void dispose() {
+    _ripple.dispose();
+    super.dispose();
+  }
+
+  /// 点击：先触发水波，再切换页面。
+  void _handleTap() {
+    _ripple.forward(from: 0);
+    widget.onTap();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final selected = widget.selected;
+    final isDark = widget.isDark;
+    final badge = widget.badge;
     final iconColor = selected
         ? scheme.onSurface
         : scheme.onSurface.withValues(alpha: 0.68);
     final icon = LucideIcon(
-      glyph: item.glyph,
+      glyph: widget.item.glyph,
       size: 23,
       color: iconColor,
     );
@@ -609,13 +639,13 @@ class _NavItem extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: item.label,
+      label: widget.item.label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTap: _handleTap,
         child: Center(
           child: AnimatedScale(
-            scale: scale,
+            scale: widget.scale,
             alignment: Alignment.bottomCenter,
             duration: const Duration(milliseconds: 90),
             curve: Curves.easeOut,
@@ -656,16 +686,94 @@ class _NavItem extends StatelessWidget {
                       ],
                     )
                   : null,
-              child: Center(
-                child: badge > 0
-                    ? _NavBadge(count: badge, child: icon)
-                    : icon,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedBuilder(
+                          animation: _ripple,
+                          builder: (context, _) {
+                            if (_ripple.value == 0) {
+                              return const SizedBox.shrink();
+                            }
+                            return CustomPaint(
+                              painter: _NavRipplePainter(
+                                progress: _ripple.value,
+                                color: scheme.onSurface,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    badge > 0
+                        ? _NavBadge(count: badge, child: icon)
+                        : icon,
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// 导航点击水波：一圈扩散描边 + 一枚快速淡出的柔和填充。
+class _NavRipplePainter extends CustomPainter {
+  const _NavRipplePainter({required this.progress, required this.color});
+
+  /// 0 → 1 的动画进度。
+  final double progress;
+
+  /// 水波颜色，浅色用墨色、深色用近白。
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxRadius = size.shortestSide * 0.56;
+    final t = Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
+
+    // 柔和水滴：先铺开一层淡填充，快速淡出
+    canvas.drawCircle(
+      center,
+      maxRadius * (0.30 + 0.70 * t),
+      Paint()..color = color.withValues(alpha: 0.14 * (1 - t)),
+    );
+
+    // 主波纹：从图标边缘外侧起扩，扩散到方块边缘
+    canvas.drawCircle(
+      center,
+      maxRadius * (0.28 + 0.72 * t),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = color.withValues(alpha: 0.55 * (1 - t)),
+    );
+
+    // 第二圈延迟出现，制造水滴回弹的层次
+    if (progress > 0.20) {
+      final t2 = ((progress - 0.20) / 0.80).clamp(0.0, 1.0);
+      final eased2 = Curves.easeOutCubic.transform(t2);
+      canvas.drawCircle(
+        center,
+        maxRadius * (0.24 + 0.62 * eased2),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = color.withValues(alpha: 0.34 * (1 - t2)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NavRipplePainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }
 

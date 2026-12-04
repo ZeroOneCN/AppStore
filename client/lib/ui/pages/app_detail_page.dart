@@ -17,9 +17,11 @@ import '../widgets/app_icon.dart';
 import '../widgets/bottom_fade.dart';
 import '../widgets/glass_kit.dart';
 import '../widgets/inline_install.dart';
+import '../widgets/round_glass_button.dart';
 import '../widgets/section_head.dart';
 import '../store_actions.dart';
 import '../widgets/state_views.dart';
+import 'developer_page.dart';
 
 /// 应用详情页：截图、介绍、版本信息与下载安装入口。
 class AppDetailPage extends StatefulWidget {
@@ -135,6 +137,15 @@ class _AppDetailPageState extends State<AppDetailPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('无法打开该链接')));
     }
+  }
+
+  /// 打开开发者主页，查看该开发者名下的全部应用。
+  void _openDeveloper(AppDeveloper developer) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeveloperPage(developer: developer),
+      ),
+    );
   }
 
   /// 全屏查看截图。
@@ -308,7 +319,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
         leadingWidth: 56,
         leading: Padding(
           padding: const EdgeInsets.only(left: 12),
-          child: _RoundGlassButton(
+          child: RoundGlassButton(
             icon: Icons.arrow_back_ios_new_rounded,
             tooltip: '返回',
             onTap: () => Navigator.of(context).maybePop(),
@@ -347,7 +358,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
                     ),
                   ),
                 ],
-                child: const _RoundGlassButton(
+                child: const RoundGlassButton(
                   icon: Icons.more_horiz_rounded,
                 ),
               ),
@@ -512,10 +523,55 @@ class _AppDetailPageState extends State<AppDetailPage> {
     final sizeText = release != null && release.fileSize > 0
         ? formatBytes(release.fileSize)
         : '—';
-    final developer = [
-      app.developer?.label ?? '平台官方',
-      if (app.category.isNotEmpty) app.category,
-    ].join(' · ');
+    final developer = app.developer;
+    final category = app.category;
+
+    // 开发者名做成可点入口，点进去看该开发者的全部应用
+    final Widget developerLine;
+    if (developer != null) {
+      developerLine = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _openDeveloper(developer),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                developer.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: c.textDim,
+                ),
+              ),
+            ),
+            const SizedBox(width: 1),
+            if (category.isNotEmpty) ...[
+              const SizedBox(width: 3),
+              Text(
+                '· $category',
+                style: TextStyle(fontSize: 11.5, color: c.textFaint),
+              ),
+            ],
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 14,
+              color: c.textFaint,
+            ),
+          ],
+        ),
+      );
+    } else {
+      developerLine = Text(
+        [
+          '平台官方',
+          if (category.isNotEmpty) category,
+        ].join(' · '),
+        style: TextStyle(fontSize: 11.5, color: c.textFaint),
+      );
+    }
 
     return Column(
       children: [
@@ -534,13 +590,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          developer,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 11.5, color: c.textFaint),
-        ),
+        developerLine,
         const SizedBox(height: 14),
         GlassPanel(
           radius: GlassRadius.md,
@@ -794,49 +844,7 @@ class _DetailStat extends StatelessWidget {
   }
 }
 
-/// 顶部圆形玻璃按钮：返回与更多共用，直径 36、发丝描边。
-class _RoundGlassButton extends StatelessWidget {
-  const _RoundGlassButton({
-    required this.icon,
-    this.onTap,
-    this.tooltip,
-  });
-
-  /// 图标。
-  final IconData icon;
-
-  /// 点击回调，为空时只作视觉容器（供 PopupMenuButton 包裹）。
-  final VoidCallback? onTap;
-
-  /// 无障碍提示。
-  final String? tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = GlassColors.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final body = Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: c.surfaceRaised,
-        shape: BoxShape.circle,
-        border: Border.all(color: c.border),
-      ),
-      child: Icon(icon, size: 17, color: scheme.onSurface),
-    );
-    final child = onTap == null
-        ? body
-        : GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: body,
-          );
-    final message = tooltip;
-    return message == null ? child : Tooltip(message: message, child: child);
-  }
-}
-
+// 圆形按钮已抽取到 round_glass_button.dart。
 /// 小号标签。
 class _Badge extends StatelessWidget {
   const _Badge({required this.text, required this.color});
