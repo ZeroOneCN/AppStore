@@ -1042,10 +1042,698 @@ textarea:focus-visible {
   }
 }
 
-/* 后台控制台正文统一 16px：徽标、时间戳等通过固定小字号单独保留 */
-.console-shell :is(.text-xs, .text-sm) {
-  font-size: 1rem;
-  line-height: 1.5rem;
+/* =========================================================
+   控制台 v9 · 布局与组件原语
+   仅作用于 .console-shell：营销首页（.mk-page）与前台保持原样。
+   规则：实心奶油面、1px 发丝线、12px 面板、8px 控件、无玻璃无投影。
+   ========================================================= */
+.console-shell {
+  --color-ink-muted: var(--claude-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+
+/* 历史组件仍在用的白底与旧圆角，统一收敛到控制台表面 */
+.console-shell .bg-white {
+  background-color: var(--claude-canvas);
+}
+
+.console-shell .rounded-\[18px\] {
+  border-radius: 12px;
+}
+
+.console-shell .rounded-\[14px\] {
+  border-radius: 10px;
+}
+
+.console-shell .rounded-\[11px\] {
+  border-radius: 8px;
+}
+
+/* ---- 页头 ---- */
+.console-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.console-eyebrow {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--claude-coral);
+}
+
+.console-title {
+  font-family: var(--claude-serif);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.5px;
+  color: var(--claude-ink);
+}
+
+.console-lede {
+  margin-top: 8px;
+  max-width: 64ch;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--claude-muted);
+}
+
+.console-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .console-title {
+    font-size: 28px;
+  }
+}
+
+/* ---- 指标带：横向发丝线分隔，衬线数字 ---- */
+.console-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--claude-hair);
+  border-bottom: 1px solid var(--claude-hair);
+}
+
+.console-metric {
+  min-width: 0;
+  padding: 18px 22px;
+  border-left: 1px solid var(--claude-hair);
+}
+
+.console-metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.console-metric__label {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--claude-muted);
+}
+
+.console-metric__value {
+  margin-top: 6px;
+  font-family: var(--claude-serif);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  color: var(--claude-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.console-metric__hint {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--claude-muted-soft);
+}
+
+.console-metrics--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .console-metrics,
+  .console-metrics--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .console-metric:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .console-metric:nth-child(n + 3) {
+    border-top: 1px solid var(--claude-hair);
+  }
+}
+
+/* ---- 日期面板：完整展开，不使用内部滚动 ---- */
+.date-panel {
+  background-color: var(--claude-canvas);
+  border: 1px solid var(--claude-hair);
+  border-radius: 12px;
+  box-shadow: 0 18px 40px -28px rgba(20, 20, 19, 0.35);
+}
+
+/* ---- 面板 ---- */
+.console-panel {
+  background-color: var(--claude-canvas);
+  border: 1px solid var(--claude-hair);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* 面板内需要浮层的场景：保留描边但不裁剪绝对定位的日期面板 */
+.console-panel.console-panel--flow {
+  overflow: visible;
+}
+
+.console-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--claude-hair);
+}
+
+.console-panel__head h2,
+.console-panel__head h3 {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--claude-ink);
+}
+
+.console-panel__head .console-panel__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.console-panel__body {
+  padding: 20px;
+}
+
+.console-panel__foot {
+  padding: 12px 20px;
+  border-top: 1px solid var(--claude-hair);
+}
+
+/* 两栏主区：内容 1.35 / 侧栏 .85 */
+.console-split {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  align-items: start;
+  gap: 20px;
+}
+
+@media (max-width: 1080px) {
+  .console-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- 列表 ---- */
+.console-list {
+  margin: 0;
+  padding: 4px 20px 8px;
+  list-style: none;
+}
+
+.console-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--claude-hair-soft);
+}
+
+.console-list > li:first-child {
+  border-top: 0;
+}
+
+.console-list__main {
+  min-width: 0;
+  flex: 1;
+}
+
+.console-list__main b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--claude-ink);
+}
+
+.console-list__main span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--claude-muted);
+}
+
+/* 状态圆点 */
+.console-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-top: 7px;
+  border-radius: 999px;
+  background-color: var(--claude-muted-soft);
+}
+
+.console-dot--coral {
+  background-color: var(--claude-coral);
+}
+
+.console-dot--amber {
+  background-color: var(--claude-amber);
+}
+
+.console-dot--teal {
+  background-color: var(--claude-teal);
+}
+
+/* ---- 工具栏 ---- */
+.console-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--claude-hair);
+}
+
+.console-toolbar__spacer {
+  margin-left: auto;
+}
+
+.console-toolbar__count {
+  font-size: 12px;
+  color: var(--claude-muted-soft);
+}
+
+.console-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--claude-hair);
+  border-radius: 8px;
+  background-color: var(--claude-canvas);
+  color: var(--claude-muted-soft);
+}
+
+.console-search:focus-within {
+  border-color: var(--claude-coral);
+}
+
+.console-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--claude-ink);
+}
+
+.console-search input::placeholder {
+  color: var(--claude-muted-soft);
+}
+
+/* ---- 页签：下划线，横向可滚动 ---- */
+.console-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--claude-hair);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.console-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.console-tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 11px 14px;
+  border-bottom: 2px solid transparent;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--claude-muted);
+  white-space: nowrap;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.console-tab:hover {
+  color: var(--claude-ink);
+}
+
+.console-tab[aria-selected="true"] {
+  border-bottom-color: var(--claude-coral);
+  color: var(--claude-ink);
+  font-weight: 500;
+}
+
+/* ---- 表格 ---- */
+.console-table-wrap {
+  overflow-x: auto;
+}
+
+.console-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.console-table th {
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--claude-hair);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--claude-muted-soft);
+  white-space: nowrap;
+}
+
+.console-table td {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--claude-hair-soft);
+  font-size: 13.5px;
+  vertical-align: middle;
+  color: var(--claude-body);
+}
+
+.console-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.console-table tbody tr {
+  transition: background-color 130ms ease;
+}
+
+.console-table tbody tr:hover {
+  background-color: var(--claude-soft);
+}
+
+.console-table .is-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.console-table .is-nowrap {
+  white-space: nowrap;
+}
+
+.console-table .is-muted {
+  color: var(--claude-muted-soft);
+}
+
+.console-app-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.console-app-cell b {
+  display: block;
+  overflow: hidden;
+  max-width: 22rem;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--claude-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.console-app-cell span {
+  display: block;
+  overflow: hidden;
+  max-width: 22rem;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--claude-muted-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- 状态胶囊 ---- */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+  background-color: var(--claude-soft);
+  color: var(--claude-muted);
+}
+
+.status-pill::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 999px;
+  background-color: currentColor;
+}
+
+.status-pill--plain::before {
+  display: none;
+}
+
+.status-pill--ok {
+  background-color: #e7f2ec;
+  color: #2f7a55;
+}
+
+.status-pill--warn {
+  background-color: #fdf1e0;
+  color: #94651f;
+}
+
+.status-pill--bad {
+  background-color: #fbe9e7;
+  color: #a33a2f;
+}
+
+.status-pill--info {
+  background-color: #f4e6df;
+  color: var(--claude-coral-active);
+}
+
+/* ---- 深色数据卡 ---- */
+.console-dark {
+  border-radius: 12px;
+  padding: 24px;
+  background-color: var(--claude-dark);
+  color: var(--claude-on-dark);
+}
+
+.console-dark h2,
+.console-dark h3 {
+  font-family: var(--claude-serif);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--claude-on-dark);
+}
+
+.console-dark .console-dark__sub {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--claude-on-dark-soft);
+}
+
+.console-seg-dark {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background-color: var(--claude-dark-elev);
+}
+
+.console-seg-dark > a {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--claude-on-dark-soft);
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.console-seg-dark > a:hover {
+  color: var(--claude-on-dark);
+}
+
+.console-seg-dark > a[aria-current="page"] {
+  background-color: var(--claude-dark-soft);
+  color: var(--claude-on-dark);
+}
+
+/* ---- 提示条 ---- */
+.console-notice {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--claude-hair);
+  border-left: 2px solid var(--claude-coral);
+  border-radius: 8px;
+  background-color: var(--claude-soft);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--claude-body);
+}
+
+/* ---- 密度与历史工具类的控制台覆写 ---- */
+.console-shell .surface,
+.console-shell .table-shell,
+.console-shell .card-apple {
+  border-radius: 12px;
+}
+
+.console-shell .empty-state {
+  border: 0;
+  border-radius: 12px;
+  background-color: var(--claude-soft);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.console-shell .btn-primary,
+.console-shell .btn-secondary,
+.console-shell .btn-quiet,
+.console-shell .btn-danger,
+.console-shell .btn-danger-solid,
+.console-shell .btn-ghost {
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.console-shell .btn-primary.btn-sm,
+.console-shell .btn-secondary.btn-sm,
+.console-shell .btn-quiet.btn-sm,
+.console-shell .btn-danger.btn-sm,
+.console-shell .btn-ghost.btn-sm {
+  min-height: 32px;
+  padding-inline: 12px;
+  font-size: 12.5px;
+}
+
+.console-shell .btn-primary.btn-xs,
+.console-shell .btn-secondary.btn-xs,
+.console-shell .btn-quiet.btn-xs,
+.console-shell .btn-danger.btn-xs,
+.console-shell .btn-ghost.btn-xs {
+  min-height: 28px;
+  padding-inline: 10px;
+  font-size: 12px;
+}
+
+.console-shell .btn-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.console-shell .btn-icon:hover {
+  background-color: var(--claude-soft);
+}
+
+.console-shell .input-apple,
+.console-shell .select-trigger {
+  min-height: 38px;
+  padding-block: 0.45rem;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+
+.console-shell .segmented {
+  border-radius: 8px;
+  padding: 2px;
+  background-color: var(--claude-soft);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.console-shell .segmented-item {
+  min-height: 30px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+
+.console-shell .chip {
+  background-color: var(--claude-soft);
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.console-shell .panel-muted {
+  border-radius: 10px;
+  background-color: var(--claude-soft);
+  box-shadow: inset 0 0 0 1px var(--claude-hair);
+}
+
+.console-shell .page-title {
+  font-size: 36px;
+  line-height: 1.08;
+}
+
+.console-shell .page-desc {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.console-shell .table-shell thead th {
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--claude-hair);
+  background-color: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--claude-muted-soft);
+}
+
+.console-shell .table-shell tbody td {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--claude-hair-soft);
+  font-size: 13.5px;
+}
+
+.console-shell .table-shell tbody tr:hover {
+  background-color: var(--claude-soft);
+}
+
+@media (max-width: 640px) {
+  .console-shell .page-title {
+    font-size: 28px;
+  }
 }
 
 /* 自定义提示与确认弹窗动画 */

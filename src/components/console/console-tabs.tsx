@@ -8,28 +8,26 @@ export interface ConsoleTabItem {
 }
 
 /**
- * 控制台页签：使用分段控件承载同一域下的子页面，选中态为强奶油底。
+ * 控制台页签。
+ * 使用下划线式页签承载同一域下的子页面，选中态以珊瑚色底线标记，
+ * 与卡片内的分段控件区分层级；移动端横向滚动不换行。
  * @param props.items 页签列表
  * @returns 页签结构
  */
 export function ConsoleTabs({ items }: { items: ConsoleTabItem[] }) {
   return (
-    <div className="segmented mb-4 inline-flex w-fit max-w-full flex-wrap" role="tablist">
+    <nav className="console-tabs" role="tablist" aria-label="页面分区">
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           role="tab"
           aria-selected={item.active}
-          className={`segmented-item ${
-            item.active
-              ? "bg-[var(--claude-strong)] font-medium text-ink"
-              : "text-ink-muted hover:text-ink"
-          }`}
+          className="console-tab"
         >
           {item.label}
         </Link>
       ))}
-    </div>
+    </nav>
   );
 }

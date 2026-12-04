@@ -73,7 +73,7 @@ export function ConsoleNav({
               className={`inline-flex shrink-0 items-center rounded-[8px] px-3 py-1.5 text-[12px] leading-none whitespace-nowrap transition ${
                 active
                   ? "bg-[var(--claude-strong)] font-medium text-ink"
-                  : "text-ink-muted hover:bg-[var(--claude-soft)] hover:text-ink"
+                  : "text-ink-muted hover:bg-[rgba(20,20,19,0.05)] hover:text-ink"
               }`}
             >
               {item.label}
@@ -108,10 +108,10 @@ export function ConsoleNav({
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex h-9 w-full items-center gap-2.5 rounded-[8px] px-3 text-[13px] leading-none transition ${
+              className={`flex h-9 w-full items-center gap-2.5 rounded-[8px] px-3 text-[13.5px] leading-none transition ${
                 active
                   ? "bg-[var(--claude-strong)] font-medium text-ink"
-                  : "text-ink-muted hover:bg-[var(--claude-soft)] hover:text-ink"
+                  : "text-ink-muted hover:bg-[rgba(20,20,19,0.05)] hover:text-ink"
               }`}
             >
               <svg
@@ -126,7 +126,7 @@ export function ConsoleNav({
               >
                 <path d={item.icon} />
               </svg>
-              <span className="truncate">{item.label}</span>
+              <span className="whitespace-nowrap">{item.label}</span>
             </Link>
           </div>
         );
