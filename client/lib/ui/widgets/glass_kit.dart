@@ -202,8 +202,12 @@ class GlassPanel extends StatelessWidget {
   }
 
   /// 叠一层 1dp 渐变轮廓光，模拟 COUI 的 rim 高光。
+  ///
+  /// 必须用 [StackFit.passthrough]：默认的 loose 会让内部填充层收缩到文字宽度，
+  /// 外层拿到紧约束时只有 rim 撑满，看起来就像卡片被截断。
   Widget _withRim(Widget child, double radius, bool isDark) {
     return Stack(
+      fit: StackFit.passthrough,
       children: [
         child,
         Positioned.fill(

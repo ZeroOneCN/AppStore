@@ -6,6 +6,7 @@ import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../core/glass.dart';
 import '../../data/models.dart';
+import '../../services/download_service.dart';
 import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
@@ -271,14 +272,28 @@ class _FeatureBanner extends StatelessWidget {
                               valueListenable: InstallTaskService.instance
                                   .watch(taskKey),
                               builder: (context, task, _) {
-                                return _GetPill(
-                                  label: (installed || app.isWeb) ? '打开' : '获取',
-                                  task: task,
-                                  onPressed: installTapAction(
-                                    task,
-                                    taskKey,
-                                    onAction,
-                                  ),
+                                return ValueListenableBuilder<Set<String>>(
+                                  valueListenable:
+                                      DownloadService.instance.completedKeys,
+                                  builder: (context, completed, _) {
+                                    final version = app.currentVersion;
+                                    final downloaded =
+                                        version != null &&
+                                        DownloadService.instance.isCompleted(
+                                          '${app.slug}-${version.versionCode}',
+                                        );
+                                    return _GetPill(
+                                      label: (installed || app.isWeb)
+                                          ? '打开'
+                                          : (downloaded ? '安装' : '获取'),
+                                      task: task,
+                                      onPressed: installTapAction(
+                                        task,
+                                        taskKey,
+                                        onAction,
+                                      ),
+                                    );
+                                  },
                                 );
                               },
                             );
@@ -352,7 +367,6 @@ class _GetPill extends StatelessWidget {
         idleLabel: label,
         color: scheme.onPrimary,
         fontSize: 12.5,
-        ringSize: 12,
       ),
     );
 

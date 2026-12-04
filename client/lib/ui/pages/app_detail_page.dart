@@ -10,6 +10,7 @@ import '../../core/glass.dart';
 import '../../data/app_repository.dart';
 import '../../data/models.dart';
 import '../../services/install_service.dart';
+import '../../services/download_service.dart';
 import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../widgets/app_icon.dart';
@@ -303,7 +304,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
       extendBody: true,
       appBar: AppBar(
         centerTitle: true,
-        title: const Text('详\u2002情'),
+        title: const Text('详\u2009情'),
         leadingWidth: 56,
         leading: Padding(
           padding: const EdgeInsets.only(left: 12),
@@ -438,13 +439,17 @@ class _AppDetailPageState extends State<AppDetailPage> {
           if (release != null && release.changelog.isNotEmpty) ...[
             const SizedBox(height: 20),
             const SectionHead(title: '这次更新'),
-            GlassPanel(
-              radius: GlassRadius.md,
-              shadow: false,
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Text(
-                release.changelog,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+            // 用屏幕宽度减去页面边距显式定宽，避免卡片在松约束下缩到文字宽度
+            SizedBox(
+              width: MediaQuery.sizeOf(context).width - pageInset * 2,
+              child: GlassPanel(
+                radius: GlassRadius.md,
+                shadow: false,
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Text(
+                  release.changelog,
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+                ),
               ),
             ),
           ],
@@ -626,7 +631,6 @@ class _AppDetailPageState extends State<AppDetailPage> {
         final installedCode = versions[packageName];
         final isInstalled = installedCode != null;
         final hasUpdate = isInstalled && installedCode < release.versionCode;
-        final idleLabel = hasUpdate ? '更新' : (isInstalled ? '打开' : '安装');
         final idleAction = isInstalled && !hasUpdate
             ? () => _openInstalledApp(packageName)
             : _downloadAndInstall;
@@ -634,10 +638,22 @@ class _AppDetailPageState extends State<AppDetailPage> {
         return ValueListenableBuilder<InstallTask?>(
           valueListenable: InstallTaskService.instance.watch(taskKey),
           builder: (context, task, _) {
-            return _PrimaryActionButton(
-              label: installTaskDetailLabel(task, idleLabel),
-              task: task,
-              onPressed: installTapAction(task, taskKey, idleAction) ?? () {},
+            return ValueListenableBuilder<Set<String>>(
+              valueListenable: DownloadService.instance.completedKeys,
+              builder: (context, completed, _) {
+                // 已下载完整安装包时显示「安装」；没下载过才是「获取」
+                final downloaded = DownloadService.instance.isCompleted(
+                  '${detail.app.slug}-${release.versionCode}',
+                );
+                final idleLabel = hasUpdate
+                    ? '更新'
+                    : (isInstalled ? '打开' : (downloaded ? '安装' : '获取'));
+                return _PrimaryActionButton(
+                  label: installTaskDetailLabel(task, idleLabel),
+                  task: task,
+                  onPressed: installTapAction(task, taskKey, idleAction) ?? () {},
+                );
+              },
             );
           },
         );
@@ -675,7 +691,7 @@ class _PrimaryActionButton extends StatelessWidget {
   /// 点击回调，为空时按钮置灰不可点。
   final VoidCallback? onPressed;
 
-  /// 当前安装任务，非空时在文案前加一个进度环并铺一条底部进度线。
+  /// 当前安装任务，非空时在胶囊底部铺一条细进度线并显示百分比。
   final InstallTask? task;
 
   @override
@@ -708,32 +724,13 @@ class _PrimaryActionButton extends StatelessWidget {
                     letterSpacing: -0.1,
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (busy) ...[
-                      SizedBox(
-                        width: 15,
-                        height: 15,
-                        child: CircularProgressIndicator(
-                          value: task?.progress,
-                          strokeWidth: 2,
-                          color: scheme.onPrimary,
-                          backgroundColor: scheme.onPrimary.withValues(
-                            alpha: 0.3,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ),

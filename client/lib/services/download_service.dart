@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/api_exception.dart';
@@ -46,6 +47,52 @@ class DownloadService {
 
   /// 规范化文件标识，仅保留文件名安全字符。
   static String sanitizeKey(String key) => key.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+
+  /// 已完整下载并通过校验的安装包标识集合。
+  ///
+  /// 下载成功时写一个 `{key}.ok` 标记，启动或回到前台时重扫目录；
+  /// 界面上据此把「获取」切成「安装」，即使用户取消了系统安装器，
+  /// 也不会因为找不到已下载的包而重新走一遍下载。
+  final ValueNotifier<Set<String>> completedKeys =
+      ValueNotifier<Set<String>>(const <String>{});
+
+  /// 判断某个安装包是否已经完整下载到本地。
+  bool isCompleted(String fileKey) =>
+      completedKeys.value.contains(sanitizeKey(fileKey));
+
+  /// 扫描下载目录里带 `.ok` 标记且安装包仍存在的记录。
+  ///
+  /// 读取失败时保留上一次结果，不抛错打断启动流程。
+  Future<void> scanCompleted() async {
+    try {
+      final dir = await ensureDownloadsDir();
+      final keys = <String>{};
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = entity.path.split(Platform.pathSeparator).last;
+        if (!name.endsWith('.ok')) continue;
+        final base = name.substring(0, name.length - 3);
+        final apk = File('${dir.path}/$base.apk');
+        if (await apk.exists() && await apk.length() > 0) {
+          keys.add(base);
+        }
+      }
+      completedKeys.value = keys;
+    } catch (_) {
+      // 目录不可读时保持上一次状态
+    }
+  }
+
+  /// 记录一个完整下载的安装包，写入标记文件供下次启动恢复。
+  Future<void> _markCompleted(String base) async {
+    completedKeys.value = {...completedKeys.value, base};
+    try {
+      final dir = await ensureDownloadsDir();
+      await File('${dir.path}/$base.ok').writeAsString('1', flush: true);
+    } catch (_) {
+      // 标记写入失败不影响本次安装流程
+    }
+  }
 
   /// 计算分段区间，供并发下载使用。
   ///
@@ -238,6 +285,7 @@ class DownloadService {
     if (existing > 0 && expectedSize > 0 && existing >= expectedSize) {
       if (await _matchesSha256(file, expectedSha256)) {
         onProgress(expectedSize, expectedSize);
+        await _markCompleted(base);
         return file;
       }
       await file.delete();
@@ -266,7 +314,10 @@ class DownloadService {
           cancelToken: cancelToken,
           refreshUrl: refreshUrl,
         );
-        if (merged != null) return merged;
+        if (merged != null) {
+          await _markCompleted(base);
+          return merged;
+        }
       } on _SegmentUnsupported {
         // 服务端不支持 Range 或分片边界不一致，继续走单连接
       } on ApiException {
@@ -291,7 +342,7 @@ class DownloadService {
         final attemptUrl = attempt == 1 || refreshUrl == null
             ? url
             : await refreshUrl();
-        return await _downloadOnce(
+        final downloaded = await _downloadOnce(
           dio: dio,
           url: attemptUrl,
           file: file,
@@ -300,6 +351,8 @@ class DownloadService {
           onProgress: onProgress,
           cancelToken: cancelToken,
         );
+        await _markCompleted(base);
+        return downloaded;
       } on ApiException catch (error) {
         lastError = error;
       } on DioException catch (error) {

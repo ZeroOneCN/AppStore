@@ -199,6 +199,8 @@ class InstallTaskService with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // 安装完成后立刻把按钮切成「打开」，不必等下一次前台刷新
     InstalledAppsService.instance.packages.addListener(_clearInstalledTasks);
+    // 恢复上次已完整下载的包，取消系统安装后仍可显示「安装」
+    unawaited(DownloadService.instance.scanCompleted());
   }
 
   /// 全局单例。
@@ -555,6 +557,8 @@ class InstallTaskService with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _resumedAt = DateTime.now();
+    // 从系统安装器返回时重扫一次，确认取消安装后安装包是否还在
+    unawaited(DownloadService.instance.scanCompleted());
     unawaited(_resumePending());
   }
 
@@ -716,6 +720,8 @@ class InstallTaskService with WidgetsBindingObserver {
       if (freed > 0) {
         debugPrint('[Cache] 安装完成，已清理 $freed 字节下载产物');
       }
+      // 清理后同步已下载集合，避免按钮继续显示「安装」
+      await DownloadService.instance.scanCompleted();
     } catch (error) {
       debugPrint('[Cache] 下载产物清理失败：$error');
     }

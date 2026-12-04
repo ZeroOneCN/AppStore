@@ -4,6 +4,7 @@ import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../core/glass.dart';
 import '../../data/models.dart';
+import '../../services/download_service.dart';
 import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
@@ -198,15 +199,30 @@ class _AppTileState extends State<AppTile> {
           valueListenable: InstallTaskService.instance.watch(taskKey),
           builder: (context, task, _) {
             final solid = !isOpen && task?.phase != InstallPhase.failed;
-            return _ActionPill(
-              label: isOpen ? '打开' : '获取',
-              solid: solid,
-              task: task,
-              onPressed: installTapAction(
-                task,
-                taskKey,
-                () => _handleAction(installed),
-              ),
+            return ValueListenableBuilder<Set<String>>(
+              valueListenable: DownloadService.instance.completedKeys,
+              builder: (context, completed, _) {
+                // 已完整下载过安装包时显示「安装」，避免取消系统安装后又回到「获取」
+                final version = app.currentVersion;
+                final downloaded =
+                    version != null &&
+                    DownloadService.instance.isCompleted(
+                      '${app.slug}-${version.versionCode}',
+                    );
+                final idleLabel = isOpen
+                    ? '打开'
+                    : (downloaded ? '安装' : '获取');
+                return _ActionPill(
+                  label: idleLabel,
+                  solid: solid,
+                  task: task,
+                  onPressed: installTapAction(
+                    task,
+                    taskKey,
+                    () => _handleAction(installed),
+                  ),
+                );
+              },
             );
           },
         );
@@ -253,6 +269,7 @@ class _ActionPill extends StatelessWidget {
         busy ||
         task?.phase == InstallPhase.needPermission ||
         task?.phase == InstallPhase.failed;
+    final progress = task?.progress;
 
     final button = FilledButton(
       onPressed: busy ? null : onPressed,
@@ -282,7 +299,32 @@ class _ActionPill extends StatelessWidget {
 
     return SizedBox(
       height: 27,
-      child: solid ? PrimaryGradient(child: button) : button,
+      child: Stack(
+        children: [
+          // 按钮本身作为非定位子节点决定 Stack 尺寸，避免只有定位子节点时撑满整行
+          solid ? PrimaryGradient(child: button) : button,
+          // 下载中用一条从左向右的进度填充替代进度环，宽度始终限制在胶囊内
+          if (busy && progress != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: progress.clamp(0.0, 1.0),
+                      child: ColoredBox(
+                        color: solid
+                            ? Colors.white.withValues(alpha: 0.24)
+                            : scheme.primary.withValues(alpha: 0.18),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

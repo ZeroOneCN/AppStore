@@ -125,6 +125,7 @@ class _MinePageState extends State<MinePage> {
     if (confirmed != true) return;
 
     final freed = await DownloadService.instance.pruneCache(keep: 0);
+    await DownloadService.instance.scanCompleted();
     await _loadCacheSize();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -218,7 +219,7 @@ class _MinePageState extends State<MinePage> {
             bottomNavInset(context),
           ),
           children: [
-            const PageTitle(text: '我\u2002的'),
+            const PageTitle(text: '我\u2009的'),
             const SizedBox(height: 14),
             _ProfileCard(info: info, model: _deviceModel),
             const SizedBox(height: 9),

@@ -392,7 +392,7 @@ class _UpdatesPageState extends State<UpdatesPage>
               padding: const EdgeInsets.fromLTRB(pageInset, 6, pageInset, 0),
               child: Column(
                 children: [
-                  const PageTitle(text: '更\u2002新'),
+                  const PageTitle(text: '更\u2009新'),
                   const SizedBox(height: 14),
                   StoreTabBar(controller: _tabs, labels: _tabLabels),
                 ],
@@ -574,82 +574,87 @@ class _AllUpdateCard extends StatelessWidget {
     final c = GlassColors.of(context);
     final running = queue != null;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-      decoration: BoxDecoration(
-        color: c.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: c.border),
-      ),
-      child: Row(
-        children: [
-          Text(
-            '全部更新',
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
-              color: c.text,
-            ),
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(color: c.border),
-            ),
-            child: Text(
-              '$count 个',
-              style: TextStyle(fontSize: 10.5, color: c.textDim),
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    scheme.primary,
-                    scheme.primary.withValues(alpha: 0.82),
+    // 整卡即按钮：去掉内嵌「开始」，点卡片任意位置开始或停止队列
+    return Material(
+      color: c.surfaceRaised,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.border),
+                ),
+                child: Icon(
+                  running
+                      ? Icons.stop_rounded
+                      : Icons.system_update_alt_rounded,
+                  size: 19,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '全部更新',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
+                        color: c.text,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      running
+                          ? '正在更新 ${queue!.index}/${queue!.total} · 点击停止'
+                          : '一键更新 $count 个应用',
+                      style: TextStyle(fontSize: 11, color: c.textFaint),
+                    ),
                   ],
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (running) ...[
-                    SizedBox(
-                      width: 12,
-                      height: 12,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.8,
-                        color: scheme.onPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  Text(
-                    running ? '${queue!.index}/${queue!.total} 停止' : '开始',
+              const SizedBox(width: 10),
+              if (running)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    border: Border.all(color: c.border),
+                  ),
+                  child: Text(
+                    '停止',
                     style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onPrimary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: c.textDim,
                     ),
                   ),
-                ],
-              ),
-            ),
+                )
+              else
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: c.textFaint,
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

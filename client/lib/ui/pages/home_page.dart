@@ -249,7 +249,7 @@ class _HomeHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PageTitle(text: '推\u2002荐'),
+          const PageTitle(text: '推\u2009荐'),
           const SizedBox(height: 8),
           Text(
             '$featured 个今日推荐 · $total 个作品在架',

@@ -216,36 +216,52 @@ class _GlassNavBarState extends State<GlassNavBar> {
   /// 长按拖动时指针在内容行内的横坐标。
   double? _dragDx;
 
+  /// 长按拖动时指针落在的项，聚焦玻璃块跟随它移动。
+  int? _dragIndex;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     GlassQuality.instance.start(GlassNavBar.refreshRateOf(context));
   }
 
-  /// 长按开始：记录指针横坐标，进入放大状态。
+  /// 长按开始：记录指针位置，进入跟随状态。
   void _handleDragStart(LongPressStartDetails details) {
+    _updateDrag(details.globalPosition);
+  }
+
+  /// 长按拖动：指针移动时同步更新放大倍数与聚焦项。
+  void _handleDragMove(LongPressMoveUpdateDetails details) {
+    if (!_dragging) return;
+    _updateDrag(details.globalPosition);
+  }
+
+  /// 把全局坐标换算成行内横坐标，并定位当前聚焦项。
+  ///
+  /// 拖到哪一项，玻璃选中块就临时移到哪一项；松手后 [_dragIndex] 清空，
+  /// 选中态自动回到真正的当前页。
+  void _updateDrag(Offset globalPosition) {
     final box = _rowKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
+    final dx = box.globalToLocal(globalPosition).dx;
+    final itemWidth = box.size.width / GlassNavBar._items.length;
+    final index = (dx / itemWidth)
+        .floor()
+        .clamp(0, GlassNavBar._items.length - 1);
     setState(() {
       _dragging = true;
-      _dragDx = box.globalToLocal(details.globalPosition).dx;
+      _dragDx = dx;
+      _dragIndex = index;
     });
   }
 
-  /// 长按拖动：指针横坐标变化时刷新各项放大倍数。
-  void _handleDragMove(LongPressMoveUpdateDetails details) {
-    if (!_dragging) return;
-    final box = _rowKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null) return;
-    setState(() => _dragDx = box.globalToLocal(details.globalPosition).dx);
-  }
-
-  /// 结束拖动：所有按钮回到原尺寸。
+  /// 结束拖动：所有按钮回到原尺寸，聚焦块回到当前页。
   void _endDrag() {
     if (!_dragging) return;
     setState(() {
       _dragging = false;
       _dragDx = null;
+      _dragIndex = null;
     });
   }
 
@@ -323,7 +339,8 @@ class _GlassNavBarState extends State<GlassNavBar> {
                                   Expanded(
                                     child: _NavItem(
                                       item: GlassNavBar._items[i],
-                                      selected: i == widget.index,
+                                      selected:
+                                          i == (_dragIndex ?? widget.index),
                                       badge: i == 3 ? widget.updateCount : 0,
                                       isDark: isDark,
                                       scale: _scaleFor(i, itemWidth),
@@ -602,7 +619,9 @@ class _NavItem extends StatelessWidget {
             alignment: Alignment.bottomCenter,
             duration: const Duration(milliseconds: 90),
             curve: Curves.easeOut,
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 130),
+              curve: Curves.easeOut,
               width: 56,
               height: 56,
               decoration: selected

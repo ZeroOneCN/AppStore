@@ -73,9 +73,9 @@ VoidCallback? installTapAction(
 /// 任务是否需要接管按钮外观（进行中、或已下载完成）。
 bool installTaskOwnsButton(InstallTask? task) => task != null;
 
-/// 胶囊按钮内部：进度环 + 百分比。
+/// 胶囊按钮内部：空闲显示动作名，任务进行中显示百分比。
 ///
-/// [color] 为文字色，进度环沿用同一颜色，保证在实心蓝与浅蓝底上都看得清。
+/// 不再画进度环：小胶囊里圆环容易顶到边框，进度改由外层按钮的填充条表达。
 class InstallPillContent extends StatelessWidget {
   /// 创建胶囊内容。
   const InstallPillContent({
@@ -84,7 +84,6 @@ class InstallPillContent extends StatelessWidget {
     required this.idleLabel,
     required this.color,
     this.fontSize = 12,
-    this.ringSize = 11,
   });
 
   /// 任务快照，为空表示空闲。
@@ -93,49 +92,20 @@ class InstallPillContent extends StatelessWidget {
   /// 空闲时的文案。
   final String idleLabel;
 
-  /// 文字与进度环颜色。
+  /// 文字颜色。
   final Color color;
 
   /// 文字字号。
   final double fontSize;
 
-  /// 进度环直径。
-  final double ringSize;
-
   @override
   Widget build(BuildContext context) {
-    final current = task;
-    final label = installTaskLabel(current, idleLabel);
-    if (current == null || !current.busy) {
-      return Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: fontSize),
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: ringSize,
-          height: ringSize,
-          child: CircularProgressIndicator(
-            value: current.progress,
-            strokeWidth: 1.8,
-            color: color,
-            backgroundColor: color.withValues(alpha: 0.28),
-          ),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: fontSize),
-        ),
-      ],
+    final label = installTaskLabel(task, idleLabel);
+    return Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: fontSize, color: color),
     );
   }
 }
