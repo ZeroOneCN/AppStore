@@ -21,7 +21,7 @@ export function HeroStage({ siteName }: { siteName: string }) {
             <span className="mk-stage__url">apps.01iot.top</span>
             <span className="mk-stage__live">
               <i />
-              已连接 · 3 个可用更新
+              已连接
             </span>
           </div>
 
@@ -31,7 +31,7 @@ export function HeroStage({ siteName }: { siteName: string }) {
                 <div className="mk-stage__product-title">
                   <SpikeMark className="mk-spike" />
                   <b>{siteName}</b>
-                  <span className="mk-stage__badge">3 个更新</span>
+                  <span className="mk-stage__badge">有可用更新</span>
                 </div>
                 <div className="mk-stage__tabs">
                   <span className="on">更新</span>
@@ -98,15 +98,14 @@ export function HeroStage({ siteName }: { siteName: string }) {
                 <span className="mk-stage__queue-track">
                   <i />
                 </span>
-                <span className="mk-stage__queue-pct">62%</span>
               </div>
 
               <div className="mk-stage__product-foot">
                 <span>
                   <i className="mk-stage__dot" />
-                  3,906 台设备在线
+                  设备状态已同步
                 </span>
-                <span>最近同步 2 分钟前</span>
+                <span>自动同步已开启</span>
               </div>
             </div>
 
@@ -157,7 +156,7 @@ export function HeroStage({ siteName }: { siteName: string }) {
                 {"\n}"}
               </pre>
               <div className="mk-stage__code-foot">
-                <span>128 ms · 下载地址 30 分钟有效</span>
+                <span>下载地址 30 分钟有效</span>
                 <span className="mk-stage__json">application/json</span>
               </div>
             </div>

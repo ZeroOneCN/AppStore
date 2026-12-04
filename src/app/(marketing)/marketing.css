@@ -525,10 +525,6 @@
   background: linear-gradient(90deg, var(--claude-coral), var(--claude-amber));
 }
 
-.theme-claude .mk-stage__queue-pct {
-  color: var(--claude-on-dark);
-}
-
 .theme-claude .mk-stage__product-foot {
   margin-top: auto;
   display: flex;
