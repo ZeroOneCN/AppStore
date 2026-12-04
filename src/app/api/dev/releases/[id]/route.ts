@@ -1,4 +1,4 @@
-import { requireDeveloperWrite } from "@/server/http/session";
+import { assertApiKeyApp, requireDeveloperWrite } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { assertDeveloperRelease } from "@/server/services/developer.service";
@@ -82,7 +82,8 @@ export async function PATCH(
     const session = await requireDeveloperWrite();
     const { id } = await context.params;
 
-    await assertDeveloperRelease(id, session.sub);
+    const existing = await assertDeveloperRelease(id, session.sub);
+    assertApiKeyApp(session, existing.appId);
     const payload = await request.json().catch(() => null);
     const input = parseMetaPayload(payload);
     const updated = await updateReleaseMeta(id, input);
@@ -117,7 +118,8 @@ export async function DELETE(
     const session = await requireDeveloperWrite();
     const { id } = await context.params;
 
-    await assertDeveloperRelease(id, session.sub);
+    const existing = await assertDeveloperRelease(id, session.sub);
+    assertApiKeyApp(session, existing.appId);
     const removed = await deleteRelease(id);
     await logAudit(
       `dev:${session.username}`,

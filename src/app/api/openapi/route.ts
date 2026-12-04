@@ -172,6 +172,16 @@ export async function GET(request: Request): Promise<Response> {
             name: { type: "string" },
             prefix: { type: "string", description: "明文前缀，如 ak_3f9c" },
             scope: { type: "string", enum: ["FULL", "READ"], description: "FULL 可读写，READ 仅可查询" },
+            appId: {
+              type: ["string", "null"],
+              description: "限定的应用 ID；为空表示可访问全部可访问应用",
+            },
+            appName: { type: ["string", "null"], description: "限定应用的名称" },
+            expiresAt: {
+              type: ["string", "null"],
+              format: "date-time",
+              description: "到期时间；为空表示永久有效",
+            },
             createdAt: { type: "string", format: "date-time" },
             lastUsedAt: { type: ["string", "null"], format: "date-time" },
             revokedAt: { type: ["string", "null"], format: "date-time" },
@@ -1368,7 +1378,7 @@ export async function GET(request: Request): Promise<Response> {
           tags: ["dev"],
           summary: "签发 API Key",
           description:
-            "明文 Key 仅在本次响应返回一次，请立即保存；单个开发者最多 10 枚有效 Key。scope 缺省为 FULL，READ 只能调用查询接口。",
+            "明文 Key 仅在本次响应返回一次，请立即保存；单个开发者最多 10 枚有效 Key。scope 缺省为 FULL，READ 只能调用查询接口。appId 可限定只能操作某个应用，expiresAt 可设置到期时间；带应用范围的 Key 不能创建应用、上传创建用安装包或修改账号资料。",
           security: [{ sessionCookie: [] }],
           requestBody: {
             required: true,
@@ -1380,6 +1390,15 @@ export async function GET(request: Request): Promise<Response> {
                   properties: {
                     name: { type: "string", maxLength: 32 },
                     scope: { type: "string", enum: ["FULL", "READ"], default: "FULL" },
+                    appId: {
+                      type: ["string", "null"],
+                      description: "限定应用 ID；需为归属本人或可编辑协作的应用",
+                    },
+                    expiresAt: {
+                      type: ["string", "null"],
+                      format: "date-time",
+                      description: "到期时间，必须晚于当前时间；为空表示永久有效",
+                    },
                   },
                 },
               },
@@ -1412,6 +1431,35 @@ export async function GET(request: Request): Promise<Response> {
           security: [{ sessionCookie: [] }],
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
           responses: { "204": { description: "已吊销" }, "404": { description: "Key 不存在" } },
+        },
+      },
+      "/api/dev/api-keys/{id}/rotate": {
+        post: {
+          tags: ["dev"],
+          summary: "轮换 API Key",
+          description:
+            "仅支持登录会话调用。旧 Key 立即吊销，新 Key 继承相同的权限范围、应用范围与到期时间，明文仅返回一次。",
+          security: [{ sessionCookie: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "200": {
+              description: "新明文 Key 与记录信息",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      key: { type: "string", description: "新明文 Key，仅返回一次" },
+                      apiKey: { $ref: "#/components/schemas/ApiKey" },
+                    },
+                  },
+                },
+              },
+            },
+            "400": { description: "Key 已吊销或已过期" },
+            "403": { description: "使用 API Key 调用" },
+            "404": { description: "Key 不存在" },
+          },
         },
       },
       "/api/dev/profile": {

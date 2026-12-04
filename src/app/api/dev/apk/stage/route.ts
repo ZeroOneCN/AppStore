@@ -15,6 +15,9 @@ export async function POST(request: Request): Promise<Response> {
   try {
     assertSameOrigin(request);
     const session = await requireDeveloperWrite();
+    if (session.appId) {
+      throw new AppError("FORBIDDEN", "应用范围 Key 不能上传创建用的安装包");
+    }
     if (!request.body) {
       throw new AppError("VALIDATION_FAILED", "请求体为空，请以二进制流上传 APK");
     }

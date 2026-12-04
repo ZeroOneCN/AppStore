@@ -79,6 +79,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "dev.screenshot.reorder": "开发者调整截图顺序",
   "dev.apikey.create": "签发 API Key",
   "dev.apikey.revoke": "吊销 API Key",
+  "dev.apikey.rotate": "轮换 API Key",
   "screenshot.reorder": "调整截图顺序",
   "release.update": "更新版本",
   "section.create": "创建分区",

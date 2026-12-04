@@ -33,6 +33,9 @@ export async function POST(request: Request): Promise<Response> {
   try {
     assertSameOrigin(request);
     const session = await requireDeveloperWrite();
+    if (session.appId) {
+      throw new AppError("FORBIDDEN", "应用范围 Key 不能创建新应用");
+    }
 
     const body = await request.json().catch(() => null);
     const parsedBody = stagedCreateSchema.safeParse(body);

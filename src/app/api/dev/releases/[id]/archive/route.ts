@@ -1,4 +1,4 @@
-import { requireDeveloperWrite } from "@/server/http/session";
+import { assertApiKeyApp, requireDeveloperWrite } from "@/server/http/session";
 import { toErrorResponse } from "@/server/infra/errors";
 import { logAudit } from "@/server/services/audit.service";
 import { assertDeveloperRelease } from "@/server/services/developer.service";
@@ -18,7 +18,8 @@ export async function POST(
     const session = await requireDeveloperWrite();
     const { id } = await context.params;
 
-    await assertDeveloperRelease(id, session.sub);
+    const existing = await assertDeveloperRelease(id, session.sub);
+    assertApiKeyApp(session, existing.appId);
     const release = await archive(id);
     await logAudit(
       `dev:${session.username}`,

@@ -119,6 +119,7 @@ export async function requireDeveloper(): Promise<DeveloperSessionPayload> {
       role: "developer",
       ver: owner.tokenVersion,
       scope: owner.scope,
+      appId: owner.appId,
     };
   }
 
@@ -181,6 +182,20 @@ export async function requireDeveloperSession(): Promise<DeveloperSessionPayload
 }
 
 /**
+ * 校验 API Key 的应用范围：带 appId 的 Key 只能操作该应用。
+ * Cookie 会话与未限定应用的 Key 不受影响。
+ * @param session 开发者会话载荷
+ * @param appId 本次操作的应用 ID
+ * @returns 无
+ * @throws AppError 越界时抛出 FORBIDDEN
+ */
+export function assertApiKeyApp(session: DeveloperSessionPayload, appId: string): void {
+  if (session.appId && session.appId !== appId) {
+    throw new AppError("FORBIDDEN", "当前 API Key 仅限指定应用，无法访问其他应用");
+  }
+}
+
+/**
  * 校验开发者会话并确认应用归属。
  * @param appId 应用 ID
  * @returns 会话载荷与应用记录
@@ -190,6 +205,7 @@ export async function requireDeveloperApp(
   appId: string,
 ): Promise<{ session: DeveloperSessionPayload; app: App }> {
   const session = await requireDeveloper();
+  assertApiKeyApp(session, appId);
   const app = await assertDeveloperApp(appId, session.sub);
   return { session, app };
 }
@@ -198,12 +214,13 @@ export async function requireDeveloperApp(
  * 校验开发者写权限并确认应用可写（归属本人，或作为可编辑协作者）。
  * @param appId 应用 ID
  * @returns 会话载荷与应用记录
- * @throws AppError 只读 Key、无访问权或只读协作者时抛出
+ * @throws AppError 只读 Key、无访问权、只读协作者或 Key 应用范围越界时抛出
  */
 export async function requireDeveloperWriteApp(
   appId: string,
 ): Promise<{ session: DeveloperSessionPayload; app: App }> {
   const session = await requireDeveloperWrite();
+  assertApiKeyApp(session, appId);
   const app = await assertDeveloperAppWrite(appId, session.sub);
   return { session, app };
 }

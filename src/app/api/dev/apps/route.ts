@@ -14,8 +14,10 @@ export async function GET(): Promise<Response> {
   try {
     const session = await requireDeveloper();
     const items = await listDeveloperApps(session.sub);
+    // 应用范围 Key 只返回被授权的那个应用，避免越权枚举
+    const scoped = session.appId ? items.filter((item) => item.id === session.appId) : items;
     return Response.json(
-      { total: items.length, items },
+      { total: scoped.length, items: scoped },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
@@ -31,6 +33,9 @@ export async function GET(): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   try {
     const session = await requireDeveloperWrite();
+    if (session.appId) {
+      throw new AppError("FORBIDDEN", "应用范围 Key 不能创建新应用");
+    }
 
     const body: unknown = await request.json().catch(() => null);
     const parsed = devAppCreateSchema.safeParse(body);

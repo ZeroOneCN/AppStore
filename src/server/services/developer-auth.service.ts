@@ -14,6 +14,8 @@ export type DeveloperSessionPayload = {
   ver: number;
   /** API Key 调用时的权限范围；Cookie 会话不携带，等同 FULL */
   scope?: ApiKeyScope;
+  /** API Key 限定的应用；为空表示不限制 */
+  appId?: string | null;
 };
 
 /** 开发者登录失败计数 */

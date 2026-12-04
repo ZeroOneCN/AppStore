@@ -18,6 +18,9 @@ const profileSchema = z.object({
 export async function PUT(request: Request): Promise<Response> {
   try {
     const session = await requireDeveloperWrite();
+    if (session.appId) {
+      throw new AppError("FORBIDDEN", "应用范围 Key 不能修改账号资料");
+    }
     const body: unknown = await request.json().catch(() => null);
     const parsed = profileSchema.safeParse(body);
     if (!parsed.success) {

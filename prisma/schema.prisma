@@ -58,6 +58,11 @@ model ApiKey {
   developer   Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
   /// 权限范围：FULL 可读写 | READ 只读，仅可调用查询接口
   scope       String    @default("FULL")
+  /// 仅允许操作指定应用；为空表示可访问全部可访问应用
+  appId       String?
+  app         App?      @relation(fields: [appId], references: [id], onDelete: SetNull)
+  /// 到期时间，非空且已过期后立即失效
+  expiresAt   DateTime?
   /// 吊销时间，非空后立即失效
   revokedAt   DateTime?
   /// 最近一次调用时间
@@ -65,6 +70,7 @@ model ApiKey {
   createdAt   DateTime  @default(now())
 
   @@index([developerId])
+  @@index([appId])
   @@index([revokedAt])
 }
 
@@ -123,6 +129,7 @@ model App {
   updatedAt     DateTime  @updatedAt
   releases      Release[]
   collaborators AppCollaborator[]
+  apiKeys       ApiKey[]
 
   @@index([type, visibility])
   @@index([category])
