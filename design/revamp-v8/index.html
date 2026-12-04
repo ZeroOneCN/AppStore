@@ -40,15 +40,12 @@
 
 <main id="top">
 
-  <!-- Hero：居中衬线标题，下方一整块深色产品卡 -->
+  <!-- Hero：一句话标题 + 宽幅深色舞台（左产品 · 右代码，等高） -->
   <section class="hero">
     <div class="wrap hero__inner">
       <p class="eyebrow"><svg class="spike" aria-hidden="true"><use href="#spike" /></svg>自托管应用分发</p>
-      <h1>应用分发，<br /><em>回到自己的<br class="only-mobile" />服务器。</em></h1>
-      <p class="hero__sub">
-        安装包、历史版本与更新通道都放在自己的磁盘上。上传 APK 自动解析，
-        客户端一次请求完成更新检查，数据不经过第三方市场。
-      </p>
+      <h1>把应用分发，收回<em>自己手里</em>。</h1>
+      <p class="hero__sub">安装包、历史版本与更新通道都留在自己的服务器，客户端一次请求完成更新检查。</p>
       <div class="hero__actions">
         <a class="btn btn--primary" href="#download">下载 Android 客户端</a>
         <a class="btn btn--secondary" href="/docs">阅读接入文档</a>
@@ -56,50 +53,92 @@
       <p class="hero__meta">无需 SDK · 签名下载 · 支持增量更新</p>
     </div>
 
-    <div class="wrap hero__mock">
-      <div class="mock" aria-hidden="true">
-        <div class="mock__bar">
-          <span class="mock__dots"><i></i><i></i><i></i></span>
-          <span class="mock__title">应用仓库</span>
-          <span class="mock__tabs">
-            <span class="on">更新</span><span>排行</span><span>分类</span><span>我的</span>
-          </span>
-        </div>
-        <div class="mock__body">
-          <div class="mock__list">
-            <div class="upd">
-              <span class="upd__icon">仓</span>
-              <span class="upd__text"><b>应用仓库</b><span>1.7.0 · 18.8 MB · 版本说明</span></span>
-              <span class="upd__btn">更新</span>
-            </div>
-            <div class="upd">
-              <span class="upd__icon c">记</span>
-              <span class="upd__text"><b>笔记同步</b><span>2.3.1 · 12.4 MB · 版本说明</span></span>
-              <span class="upd__btn">更新</span>
-            </div>
-            <div class="upd">
-              <span class="upd__icon t">作</span>
-              <span class="upd__text"><b>作品集</b><span>网页作品 · 已是最新</span></span>
-              <span class="upd__btn muted">打开</span>
-            </div>
+    <div class="hero__stage">
+      <div class="stage-wrap">
+        <div class="stage" aria-hidden="true">
+          <div class="stage__bar">
+            <span class="stage__dots"><i></i><i></i><i></i></span>
+            <span class="stage__url">apps.01iot.top</span>
+            <span class="stage__live"><i></i>已连接 · 3 个可用更新</span>
           </div>
-          <div class="mock__code">
-            <p>sync response</p>
+          <div class="stage__body">
+            <div class="stage__product">
+              <div class="stage__product-head">
+                <div class="stage__product-title">
+                  <svg class="spike" aria-hidden="true"><use href="#spike" /></svg>
+                  <b>应用仓库</b>
+                  <span class="stage__badge">3 个更新</span>
+                </div>
+                <div class="stage__tabs">
+                  <span class="on">更新</span><span>排行</span><span>分类</span><span>我的</span>
+                </div>
+              </div>
+              <div class="stage__apps">
+                <div class="appc">
+                  <span class="appc__icon">仓</span>
+                  <div class="appc__meta"><b>应用仓库</b><span>1.7.0 · 18.8 MB</span></div>
+                  <span class="appc__btn">更新</span>
+                </div>
+                <div class="appc">
+                  <span class="appc__icon c">记</span>
+                  <div class="appc__meta"><b>笔记同步</b><span>2.3.1 · 12.4 MB</span></div>
+                  <span class="appc__btn">更新</span>
+                </div>
+                <div class="appc">
+                  <span class="appc__icon t">作</span>
+                  <div class="appc__meta"><b>作品集</b><span>1.4.0 · 9.6 MB</span></div>
+                  <span class="appc__btn">更新</span>
+                </div>
+                <div class="appc">
+                  <span class="appc__icon d">钥</span>
+                  <div class="appc__meta"><b>密钥管理</b><span>0.9.2 · 已是最新</span></div>
+                  <span class="appc__btn muted">打开</span>
+                </div>
+                <div class="appc">
+                  <span class="appc__icon p">相</span>
+                  <div class="appc__meta"><b>相册备份</b><span>2.1.0 · 24.6 MB</span></div>
+                  <span class="appc__btn">更新</span>
+                </div>
+                <div class="appc">
+                  <span class="appc__icon s">历</span>
+                  <div class="appc__meta"><b>日程</b><span>3.0.4 · 已是最新</span></div>
+                  <span class="appc__btn muted">打开</span>
+                </div>
+              </div>
+              <div class="stage__queue">
+                <span class="stage__queue-label">正在更新</span>
+                <b>应用仓库</b>
+                <span class="stage__queue-track"><i></i></span>
+                <span class="stage__queue-pct">62%</span>
+              </div>
+              <div class="stage__product-foot">
+                <span><i class="stage__dot"></i>3,906 台设备在线</span>
+                <span>最近同步 2 分钟前</span>
+              </div>
+            </div>
+            <div class="stage__code">
+              <div class="stage__code-head">
+                <span class="stage__verb">GET</span>
+                <code>/api/update/check</code>
+                <span class="stage__ok">200 OK</span>
+              </div>
 <pre>{
-  <span class="k">"updates"</span>: [{
-    <span class="k">"appName"</span>: <span class="s">"示例应用"</span>,
-    <span class="k">"versionName"</span>: <span class="s">"1.2.0"</span>,
-    <span class="k">"versionCode"</span>: <span class="n">13</span>,
-    <span class="k">"size"</span>: <span class="n">18874368</span>,
-    <span class="k">"sha256"</span>: <span class="s">"9f2c…"</span>,
-    <span class="k">"downloadUrl"</span>: <span class="s">"https://…"</span>
-  }]
+  <span class="k">"hasUpdate"</span>: <span class="n">true</span>,
+  <span class="k">"appName"</span>: <span class="s">"应用仓库"</span>,
+  <span class="k">"versionName"</span>: <span class="s">"1.7.0"</span>,
+  <span class="k">"versionCode"</span>: <span class="n">17</span>,
+  <span class="k">"force"</span>: <span class="n">false</span>,
+  <span class="k">"size"</span>: <span class="n">18874368</span>,
+  <span class="k">"sha256"</span>: <span class="s">"9f2c…a41d"</span>,
+  <span class="k">"changelog"</span>: <span class="s">"修复同步…"</span>,
+  <span class="k">"downloadUrl"</span>: <span class="s">"https://…"</span>
 }</pre>
+              <div class="stage__code-foot">
+                <span>128 ms · 下载地址 30 分钟有效</span>
+                <span class="stage__json">application/json</span>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="mock__foot">
-          <b>已连接</b><span>12 个应用 · 3,906 台设备</span>
-          <span class="right">3 个可用更新</span>
         </div>
       </div>
     </div>
@@ -110,7 +149,7 @@
     <div class="wrap">
       <div class="band__head">
         <p class="eyebrow">01 / 是什么</p>
-        <h2>不是应用市场，<br />是一条完整的分发链路。</h2>
+        <h2>不是应用市场，是一条完整的分发链路。</h2>
         <p>从安装包上传、版本发布，到客户端的更新检查与签名下载，全部由自己掌握。</p>
       </div>
       <div class="grid3">
@@ -138,7 +177,7 @@
     <div class="wrap integrate">
       <div>
         <p class="eyebrow">02 / 接入</p>
-        <h2>控制台完成发布，<br />客户端只加一个请求。</h2>
+        <h2>控制台完成发布，客户端只加一个请求。</h2>
         <p>不引入 SDK，也不改动构建流程。更新检查是标准 HTTP 接口，任何能发请求的客户端都能接入。</p>
         <ol class="steps">
           <li><span class="steps__no">01</span><div><b>上传安装包</b><p>选择 APK，自动解析包名、版本、图标与截图，暂存为待发布版本。</p></div></li>
@@ -154,15 +193,37 @@
           <button type="button" role="tab" aria-selected="false" data-lang="flutter">Flutter</button>
           <button class="code__copy" type="button" data-copy="#code-curl">复制</button>
         </div>
-        <pre id="code-curl" data-panel="curl"><code><span class="c"># 单点检查：返回版本、签名地址与最低支持版本</span>
+        <pre id="code-curl" data-panel="curl"><code><span class="c"># 更新检查：版本、签名地址与最低支持版本</span>
 curl "https://apps.01iot.top/api/update/check\
-?packageName=com.example.app&amp;versionCode=12"</code></pre>
+  ?packageName=com.example.app&amp;versionCode=12"
+
+<span class="c"># 响应</span>
+{
+  <span class="k">"hasUpdate"</span>: true,
+  <span class="k">"versionName"</span>: <span class="s">"1.7.0"</span>,
+  <span class="k">"versionCode"</span>: 17,
+  <span class="k">"force"</span>: false,
+  <span class="k">"minSupported"</span>: 9,
+  <span class="k">"size"</span>: 18874368,
+  <span class="k">"sha256"</span>: <span class="s">"9f2c…a41d"</span>,
+  <span class="k">"downloadUrl"</span>: <span class="s">"https://…"</span>
+}</code></pre>
         <pre id="code-kotlin" data-panel="kotlin" hidden><code><span class="c">// Android：启动时检查一次</span>
 <span class="k">val</span> url = <span class="s">"https://apps.01iot.top/api/update/check"</span> +
   <span class="s">"?packageName=$packageName&amp;versionCode=$versionCode"</span>
 
-<span class="k">val</span> json = OkHttpClient().newCall(Request.Builder().url(url).build())
-  .execute().body?.string()</code></pre>
+<span class="k">val</span> json = OkHttpClient().newCall(
+  Request.Builder().url(url).build()
+).execute().body?.string()
+
+<span class="c">// 解析结果，按需下载</span>
+<span class="k">val</span> update = parseUpdate(json)
+<span class="k">if</span> (update.hasUpdate) {
+  startDownload(
+    url = update.downloadUrl,
+    sha256 = update.sha256
+  )
+}</code></pre>
         <pre id="code-flutter" data-panel="flutter" hidden><code><span class="c">// Flutter：优先走一站式同步</span>
 <span class="k">final</span> res = <span class="k">await</span> http.post(
   Uri.parse(<span class="s">'https://apps.01iot.top/api/client/sync'</span>),
@@ -171,7 +232,16 @@ curl "https://apps.01iot.top/api/update/check\
     <span class="s">'deviceId'</span>: deviceId,
     <span class="s">'installed'</span>: installedApps,
   }),
-);</code></pre>
+);
+
+<span class="k">final</span> data = jsonDecode(res.body);
+<span class="k">final</span> updates = (data[<span class="s">'updates'</span>] <span class="k">as</span> List)
+    .map((e) =&gt; Update.fromJson(e))
+    .toList();
+
+<span class="k">for</span> (<span class="k">final</span> u <span class="k">in</span> updates) {
+  <span class="k">await</span> download(u.downloadUrl);
+}</code></pre>
         <div class="code__foot">
           <span>下载地址默认 30 分钟有效</span>
           <a href="/docs">完整字段说明 →</a>
@@ -222,7 +292,7 @@ curl "https://apps.01iot.top/api/update/check\
     <div class="wrap split">
       <div>
         <p class="eyebrow">04 / 对比</p>
-        <h2>什么时候<br />适合自建。</h2>
+        <h2>什么时候适合自建。</h2>
         <p>应用只发给固定用户、内部团队或自己的多台设备时，自建仓库通常比第三方市场更省事。</p>
         <p>不需要上架审核，也不需要把设备数据交给平台。</p>
       </div>
