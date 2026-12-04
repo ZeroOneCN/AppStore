@@ -13,6 +13,7 @@ import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/bottom_fade.dart';
+import '../widgets/glass_kit.dart';
 import '../widgets/glass_nav_bar.dart';
 import '../widgets/inline_install.dart';
 import '../widgets/section_head.dart';
@@ -121,9 +122,8 @@ class _AppDetailPageState extends State<AppDetailPage> {
     if (packageName == null || packageName.isEmpty) return;
     final opened = await InstalledAppsService.instance.launch(packageName);
     if (!opened && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('未找到应用启动入口')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('未找到应用启动入口')));
     }
   }
 
@@ -248,7 +248,8 @@ class _AppDetailPageState extends State<AppDetailPage> {
                                       width: 104,
                                       alignment: Alignment.center,
                                       color: theme
-                                          .colorScheme.surfaceContainerHighest,
+                                          .colorScheme
+                                          .surfaceContainerHighest,
                                       child: const Icon(
                                         Icons.broken_image_outlined,
                                       ),
@@ -306,9 +307,15 @@ class _AppDetailPageState extends State<AppDetailPage> {
       ),
       body: Stack(
         children: [
-          Positioned.fill(child: _buildBody(detail)),
+          // 详情页沿用玻璃底：光斑与一级页一致，二级页不再是一块纯色底
+          Positioned.fill(child: GlassBackdrop(child: _buildBody(detail))),
           if (detail != null) ...[
-            const Positioned(left: 0, right: 0, bottom: 0, child: BottomFade(height: 104)),
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: BottomFade(height: 104),
+            ),
             Positioned(
               left: 18,
               right: 18,
@@ -362,8 +369,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: detail.screenshots.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: 8),
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final url = AppConfig.instance
                       .resolve(detail.screenshots[index])
@@ -400,10 +406,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
           ],
           if (_releases.length > 1) ...[
             const SizedBox(height: 22),
-            SectionHead(
-              title: '历史版本',
-              trailing: '共 ${_releases.length} 个版本',
-            ),
+            SectionHead(title: '历史版本', trailing: '共 ${_releases.length} 个版本'),
             Column(
               children: [
                 Align(
@@ -528,40 +531,37 @@ class _AppDetailPageState extends State<AppDetailPage> {
             ),
           ],
         ),
-          if (app.category.isNotEmpty || app.pinned || app.tags.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                _Badge(
-                  text: app.section.name,
-                  // 深色下墨色徽标等于隐形，分区名改用当前模式的前景色
-                  color: app.isWeb
-                      ? const Color(0xFF0066CC)
-                      : scheme.onSurface,
-                ),
-                if (app.category.isNotEmpty)
-                  _Badge(text: app.category, color: scheme.primary),
-                if (app.pinned)
-                  _Badge(text: '置顶', color: scheme.primary),
-                ...app.tags.map(
-                  (tag) => _Badge(text: tag, color: scheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ],
-          if (app.summary.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              app.summary,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-                height: 1.5,
+        if (app.category.isNotEmpty || app.pinned || app.tags.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _Badge(
+                text: app.section.name,
+                // 深色下墨色徽标等于隐形，分区名改用当前模式的前景色
+                color: app.isWeb ? const Color(0xFF0066CC) : scheme.onSurface,
               ),
-            ),
-          ],
+              if (app.category.isNotEmpty)
+                _Badge(text: app.category, color: scheme.primary),
+              if (app.pinned) _Badge(text: '置顶', color: scheme.primary),
+              ...app.tags.map(
+                (tag) => _Badge(text: tag, color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
         ],
+        if (app.summary.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            app.summary,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -586,7 +586,9 @@ class _AppDetailPageState extends State<AppDetailPage> {
     if (detail.app.isWeb) {
       return _PrimaryActionButton(
         label: '打开作品',
-        onPressed: detail.webUrl == null ? null : () => _openWeb(detail.webUrl!),
+        onPressed: detail.webUrl == null
+            ? null
+            : () => _openWeb(detail.webUrl!),
       );
     }
     if (release == null) {
