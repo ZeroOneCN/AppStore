@@ -94,6 +94,8 @@ export interface AnalyticsRangeInput {
   developerId?: string | null;
   /** 指定应用，仅统计该应用的数据 */
   appId?: string | null;
+  /** 明细模式：分布与设备列表返回更多行，供独立明细页使用 */
+  detail?: boolean;
 }
 
 /** 记录事件时的公共上下文 */
@@ -619,6 +621,10 @@ function topBreakdown(map: Map<string, number>, limit = 8): AnalyticsBreakdown[]
  */
 export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<AnalyticsOverview> {
   const range = resolveRange(input);
+  // 概览只展示 TOP N 快照；明细页放开到 100 行，避免卡片无限变长
+  const limits = input.detail
+    ? { channels: 100, devices: 100, systems: 100, ips: 100, deviceList: 100, topApps: 100 }
+    : { channels: 8, devices: 6, systems: 6, ips: 20, deviceList: 10, topApps: 8 };
 
   let appFilter: { in: string[] } | undefined;
   let apps: { id: string; name: string; slug: string }[] = [];
@@ -781,10 +787,10 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
     })
     .filter((item): item is AnalyticsTopApp => item !== null)
     .sort((a, b) => b.pv + b.downloads + b.installs - (a.pv + a.downloads + a.installs))
-    .slice(0, 8);
+    .slice(0, limits.topApps);
 
   // 访问 IP 附带归属地，查询失败时仅展示 IP，不影响统计页加载
-  const ipItems = topBreakdown(ipMap, 20);
+  const ipItems = topBreakdown(ipMap, limits.ips);
   const locations = await lookupIpLocations(ipItems.map((item) => item.name));
   for (const item of ipItems) {
     const location = locations.get(item.name);
@@ -802,11 +808,11 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       return { name, count: stat.devices.size, hint: hints.join(" · ") || undefined };
     })
     .sort((a, b) => b.count - a.count)
-    .slice(0, 6);
+    .slice(0, limits.devices);
 
   const deviceList: AnalyticsDevice[] = [...deviceStats.entries()]
     .sort((a, b) => b[1].lastSeen - a[1].lastSeen)
-    .slice(0, 10)
+    .slice(0, limits.deviceList)
     .map(([key, stat]) => ({
       identity: stat.mac
         ? maskDeviceMac(stat.mac)
@@ -833,10 +839,10 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       uniqueDevices: deviceSet.size,
     },
     series,
-    channels: topBreakdown(channelMap),
+    channels: topBreakdown(channelMap, limits.channels),
     devices,
     deviceList,
-    systems: topBreakdown(systemMap, 6),
+    systems: topBreakdown(systemMap, limits.systems),
     ips: ipItems,
     topApps,
     hasData: pv + downloads + installs > 0,

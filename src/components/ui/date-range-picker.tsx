@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /** 星期表头，按周一开始排列 */
@@ -80,6 +80,7 @@ export function DateRangePicker({
   basePath: string;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState<ActiveField | null>(null);
   const [draftStart, setDraftStart] = useState(start);
@@ -164,18 +165,27 @@ export function DateRangePicker({
    */
   function applyRange(): void {
     if (!selectedStart || !selectedEnd) return;
-    const query = new URLSearchParams({ start: draftStart, end: draftEnd });
+    // 保留当前页签与筛选，避免切换自定义区间后跳回概览
+    const query = new URLSearchParams(searchParams.toString());
+    query.delete("days");
+    query.set("start", draftStart);
+    query.set("end", draftEnd);
     setActive(null);
     router.push(`${basePath}?${query.toString()}`);
   }
 
   /**
-   * 清除自定义范围，回到默认统计区间。
+   * 清除自定义范围，回到预设统计区间。
+   * 仅移除 start/end，保留页签与应用筛选。
    * @returns 无
    */
   function clearRange(): void {
+    const query = new URLSearchParams(searchParams.toString());
+    query.delete("start");
+    query.delete("end");
     setActive(null);
-    router.push(basePath);
+    const text = query.toString();
+    router.push(text ? `${basePath}?${text}` : basePath);
   }
 
   return (
@@ -185,10 +195,10 @@ export function DateRangePicker({
         onClick={() => openPanel("start")}
         aria-label="选择开始日期"
         aria-expanded={active === "start"}
-        className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] transition ${
+        className={`flex h-10 items-center gap-2 rounded-[8px] border px-3 text-[13px] transition ${
           active === "start"
-            ? "border-brand bg-white text-ink ring-4 ring-brand/10"
-            : "border-hairline bg-white text-ink hover:border-brand/40"
+            ? "border-[var(--claude-coral)] bg-[var(--claude-canvas)] text-ink ring-2 ring-[var(--claude-coral)]/15"
+            : "border-hairline bg-[var(--claude-canvas)] text-ink hover:border-[var(--claude-coral)]/40"
         }`}
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -202,10 +212,10 @@ export function DateRangePicker({
         onClick={() => openPanel("end")}
         aria-label="选择结束日期"
         aria-expanded={active === "end"}
-        className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] transition ${
+        className={`flex h-10 items-center gap-2 rounded-[8px] border px-3 text-[13px] transition ${
           active === "end"
-            ? "border-brand bg-white text-ink ring-4 ring-brand/10"
-            : "border-hairline bg-white text-ink hover:border-brand/40"
+            ? "border-[var(--claude-coral)] bg-[var(--claude-canvas)] text-ink ring-2 ring-[var(--claude-coral)]/15"
+            : "border-hairline bg-[var(--claude-canvas)] text-ink hover:border-[var(--claude-coral)]/40"
         }`}
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -231,7 +241,7 @@ export function DateRangePicker({
 
       {active ? (
         <div
-          className="menu-panel absolute right-0 top-full z-40 mt-2 w-[19rem] max-w-[calc(100vw-2rem)] p-4"
+          className="date-panel absolute right-0 top-full z-40 mt-2 w-[19rem] max-w-[calc(100vw-2rem)] p-3"
           role="dialog"
           aria-label="选择统计日期范围"
         >
@@ -240,7 +250,7 @@ export function DateRangePicker({
               type="button"
               onClick={() => shiftMonth(-1)}
               aria-label="上个月"
-              className="btn-icon size-8"
+              className="btn-icon size-7"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="m15 6-6 6 6 6" />
@@ -253,7 +263,7 @@ export function DateRangePicker({
               type="button"
               onClick={() => shiftMonth(1)}
               aria-label="下个月"
-              className="btn-icon size-8"
+              className="btn-icon size-7"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="m9 6 6 6-6 6" />
@@ -261,9 +271,9 @@ export function DateRangePicker({
             </button>
           </div>
 
-          <div className="mt-2 grid grid-cols-7 gap-1 text-center">
+          <div className="mt-1.5 grid grid-cols-7 gap-1 text-center">
             {WEEKDAYS.map((day) => (
-              <span key={day} className="py-1 text-xs text-ink-muted">
+              <span key={day} className="py-0.5 text-[11px] text-ink-muted">
                 {day}
               </span>
             ))}
@@ -284,7 +294,7 @@ export function DateRangePicker({
                   type="button"
                   disabled={disabled}
                   onClick={() => selectDate(date)}
-                  className={`grid h-9 place-items-center rounded-full text-sm tabular-nums transition ${
+                  className={`grid h-8 place-items-center rounded-[6px] text-[13px] tabular-nums transition ${
                     isStart || isEnd
                       ? "bg-brand font-medium text-white"
                       : inRange
@@ -300,7 +310,7 @@ export function DateRangePicker({
             })}
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-hairline pt-3 text-xs text-ink-muted">
+          <div className="mt-2 flex items-center justify-between border-t border-hairline pt-2 text-xs text-ink-muted">
             <span>
               {active === "start" ? "请选择开始日期" : "请选择结束日期"}
             </span>

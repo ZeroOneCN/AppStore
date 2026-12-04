@@ -36,6 +36,7 @@ function readRange(params: Record<string, string | string[] | undefined>): {
 
 /**
  * 开发者数据统计：仅统计当前开发者名下应用的 PV、下载与安装数据。
+ * 概览与完整明细共用同一组筛选参数。
  * @param props.searchParams 查询参数
  * @returns 统计内容
  */
@@ -48,18 +49,24 @@ async function DeveloperAnalyticsContent({ searchParams }: { searchParams: Searc
   const apps = await listDeveloperApps(session.sub);
   const rawAppId = Array.isArray(params.app) ? params.app[0] : params.app;
   const selectedAppId = apps.some((app) => app.id === rawAppId) ? (rawAppId ?? null) : null;
-  const data = await getAnalyticsOverview({
-    days: range.days,
-    start: range.start,
-    end: range.end,
-    developerId: session.sub,
-    appId: selectedAppId,
-  });
-  const versions = await getVersionInsights({
-    days: range.days,
-    appId: selectedAppId,
-    developerId: session.sub,
-  });
+  const appOptions = apps.map((app) => ({ id: app.id, name: app.name }));
+
+  const [data, versions] = await Promise.all([
+    getAnalyticsOverview({
+      days: range.days,
+      start: range.start,
+      end: range.end,
+      developerId: session.sub,
+      appId: selectedAppId,
+      detail: true,
+    }),
+    getVersionInsights({
+      days: range.days,
+      appId: selectedAppId,
+      developerId: session.sub,
+      rowLimit: 60,
+    }),
+  ]);
 
   return (
     <div className="w-full">
@@ -68,9 +75,8 @@ async function DeveloperAnalyticsContent({ searchParams }: { searchParams: Searc
         data={data}
         versions={versions}
         appHrefBase="/developer/apps"
-        rangeBasePath="/developer/analytics"
         preset={range.preset}
-        apps={apps.map((app) => ({ id: app.id, name: app.name }))}
+        apps={appOptions}
         selectedAppId={selectedAppId}
       />
     </div>
@@ -87,13 +93,16 @@ export default function DeveloperAnalyticsPage({ searchParams }: { searchParams:
     <Suspense
       fallback={
         <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-parchment" />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="h-10 w-40 rounded-[11px] bg-parchment" />
+          <div className="console-metrics">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-[104px] rounded-[18px] bg-parchment" />
+              <div key={index} className="h-[104px] px-3 py-4">
+                <div className="h-3 w-16 rounded bg-parchment" />
+                <div className="mt-3 h-7 w-24 rounded bg-parchment" />
+              </div>
             ))}
           </div>
-          <div className="h-64 rounded-[18px] bg-parchment" />
+          <div className="h-64 rounded-[12px] bg-parchment" />
         </div>
       }
     >
