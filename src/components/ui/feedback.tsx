@@ -49,23 +49,17 @@ const ToastContext = createContext<ToastApi | null>(null);
 const ConfirmContext = createContext<((options: ConfirmOptions) => Promise<boolean>) | null>(null);
 
 /** 每种提示的配色与图标路径 */
-const VARIANT_STYLE: Record<
-  ToastVariant,
-  { iconClass: string; barClass: string; path: string }
-> = {
+const VARIANT_STYLE: Record<ToastVariant, { modifier: string; path: string }> = {
   success: {
-    iconClass: "bg-emerald-600",
-    barClass: "bg-emerald-600",
+    modifier: "app-toast--success",
     path: "M20 6 9 17l-5-5",
   },
   error: {
-    iconClass: "bg-rose-600",
-    barClass: "bg-rose-600",
+    modifier: "app-toast--error",
     path: "M12 8v5m0 3.5h.01M12 3l9 16H3l9-16Z",
   },
   info: {
-    iconClass: "bg-brand",
-    barClass: "bg-brand",
+    modifier: "",
     path: "M12 11v5m0-8.5h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
   },
 };
@@ -182,12 +176,10 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
               <div
                 key={toast.id}
                 role="status"
-                className="toast-enter pointer-events-auto relative w-full max-w-md overflow-hidden rounded-[18px] border border-hairline bg-white/95 backdrop-blur-xl"
+                className={`toast-enter pointer-events-auto relative w-full max-w-md overflow-hidden app-toast ${style.modifier}`}
               >
                 <div className="flex items-start gap-3 px-4 py-3.5">
-                  <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-full text-white ${style.iconClass}`}
-                  >
+                  <span className="app-toast__icon grid size-8 shrink-0 place-items-center rounded-full">
                     <svg
                       viewBox="0 0 24 24"
                       className="size-4"
@@ -201,14 +193,14 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                       <path d={style.path} />
                     </svg>
                   </span>
-                  <p className="min-w-0 flex-1 pt-1 text-[14px] leading-6 text-ink">
+                  <p className="min-w-0 flex-1 pt-1 text-[13.5px] leading-6">
                     {toast.message}
                   </p>
                   <button
                     type="button"
                     onClick={() => dismiss(toast.id)}
                     aria-label="关闭提示"
-                    className="grid size-7 shrink-0 place-items-center rounded-full text-ink-muted transition hover:bg-parchment hover:text-ink"
+                    className="app-toast__close grid size-7 shrink-0 place-items-center rounded-full transition"
                   >
                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
                       <path d="M6 6l12 12M18 6 6 18" />
@@ -216,7 +208,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   </button>
                 </div>
                 <span
-                  className={`toast-progress absolute bottom-0 left-0 h-0.5 w-full ${style.barClass}`}
+                  className="toast-progress app-toast__bar absolute bottom-0 left-0 h-[3px] w-full"
                   style={{ "--toast-duration": `${TOAST_DURATION}ms` } as React.CSSProperties}
                 />
               </div>
@@ -226,20 +218,20 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
 
         {request ? (
           <div
-            className="confirm-backdrop fixed inset-0 z-[100] flex items-end justify-center bg-black/35 p-4 backdrop-blur-[2px] sm:items-center"
+            className="confirm-backdrop app-confirm-backdrop fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center"
             role="dialog"
             aria-modal="true"
             aria-label={request.title}
             onClick={() => finish(false)}
           >
             <div
-              className="confirm-panel w-full max-w-sm rounded-[18px] border border-hairline bg-white p-6"
+              className="confirm-panel app-confirm-panel w-full max-w-sm p-6"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-start gap-3">
                 <span
-                  className={`grid size-10 shrink-0 place-items-center rounded-full ${
-                    request.danger ? "bg-rose-50 text-rose-600" : "bg-brand-soft text-brand"
+                  className={`app-confirm__icon grid size-10 shrink-0 place-items-center rounded-full ${
+                    request.danger ? "app-confirm__icon--danger" : ""
                   }`}
                 >
                   <svg
@@ -256,9 +248,9 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   </svg>
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{request.title}</h2>
+                  <h2 className="app-confirm__title text-[19px]">{request.title}</h2>
                   {request.description ? (
-                    <p className="mt-1.5 text-[13px] leading-6 text-ink-muted">
+                    <p className="app-confirm__desc mt-1.5 text-[13px] leading-6">
                       {request.description}
                     </p>
                   ) : null}
@@ -266,17 +258,19 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
               </div>
 
               <div className="mt-6 grid grid-cols-2 gap-2.5">
-                <button type="button" onClick={() => finish(false)} className="btn-secondary">
+                <button
+                  type="button"
+                  onClick={() => finish(false)}
+                  className="feedback-btn feedback-btn--secondary"
+                >
                   {request.cancelText ?? "取消"}
                 </button>
                 <button
                   type="button"
                   onClick={() => finish(true)}
-                  className={
-                    request.danger
-                      ? "inline-flex min-h-11 items-center justify-center rounded-full bg-rose-600 px-5 text-[15px] leading-none font-normal text-white transition hover:bg-rose-700 active:scale-[0.96]"
-                      : "btn-primary"
-                  }
+                  className={`feedback-btn ${
+                    request.danger ? "feedback-btn--danger" : "feedback-btn--primary"
+                  }`}
                 >
                   {request.confirmText ?? "确定"}
                 </button>

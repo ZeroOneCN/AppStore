@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HelpTip } from "./help-tip";
 import type { AdminAppData } from "./types";
+import { useConfirm } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/select";
 import { generateSlug } from "@/lib/slug";
 import { errorMessageOf, inputClass, labelClass } from "./ui";
@@ -59,6 +60,7 @@ export function AppForm({
   sections?: { key: string; name: string; mode: "RELEASE" | "WEB" }[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [form, setForm] = useState<FormState>({
     slug: app?.slug ?? "",
     name: app?.name ?? "",
@@ -166,10 +168,12 @@ export function AppForm({
             ? `${target.displayName}（${target.username}）`
             : target.username
           : "管理员直接管理";
-        if (!window.confirm(`确认将该应用转移给「${label}」？`)) {
-          setSaving(false);
-          return;
-        }
+        const confirmed = await confirm({
+          title: "转移应用归属",
+          description: `确认将「${form.name || "该应用"}」转移给「${label}」？转移后原归属者将失去管理权限。`,
+          confirmText: "确认转移",
+        });
+        if (!confirmed) return;
       }
     }
     // 可见性由开发者自行决定，管理员与开发者都可提交

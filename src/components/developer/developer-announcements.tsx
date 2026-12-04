@@ -216,20 +216,20 @@ export function DeveloperAnnouncements() {
 
       {selected ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6"
+          className="app-confirm-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label="公告详情"
           onClick={() => setSelectedId(null)}
         >
           <div
-            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-white p-5 sm:rounded-[24px]"
+            className="surface max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-[14px] p-5 sm:rounded-[14px]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] text-ink-muted">{formatDate(selected.createdAt)}</p>
-                <h2 className="mt-1 text-[17px] font-semibold">{selected.title}</h2>
+                <h2 className="app-confirm__title mt-1 text-[18px]">{selected.title}</h2>
               </div>
               <button
                 type="button"

@@ -166,7 +166,7 @@ export function VersionHistory({
             <>
               {active ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-6"
+          className="app-confirm-backdrop fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
           role="presentation"
           onClick={close}
         >
@@ -174,13 +174,13 @@ export function VersionHistory({
             role="dialog"
             aria-modal="true"
             aria-label={`v${active.versionName} 版本详情`}
-            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-t-[18px] border border-hairline bg-white p-5 sm:rounded-[18px] sm:p-8"
+            className="surface max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-t-[14px] p-5 sm:rounded-[14px] sm:p-8"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-[20px] font-semibold tracking-[-0.018em]">v{active.versionName}</h3>
+                  <h3 className="app-confirm__title text-[21px]">v{active.versionName}</h3>
                   <span className="text-[11px] text-ink-muted">（{active.versionCode}）</span>
                   {active.versionCode === currentVersionCode ? <span className="chip">当前版本</span> : null}
                 </div>
