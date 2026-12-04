@@ -1,9 +1,12 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuditLogList } from "@/components/audit-log-list";
+import { ChangelogView } from "@/components/changelog-view";
+import { ConsoleTabs } from "@/components/console/console-tabs";
 import { EmptyState } from "@/components/empty-state";
 import { LogFilterBar } from "@/components/log-filter-bar";
 import { PageHeader } from "@/components/page-header";
+import { millisecondsAgo } from "@/lib/time";
 import { requireDeveloperPage } from "@/server/http/guards";
 import { AUDIT_ACTION_LABEL, listAuditLogs } from "@/server/services/audit.service";
 
@@ -45,7 +48,7 @@ function readPage(params: Record<string, string | string[] | undefined>): number
 }
 
 /**
- * 开发者操作日志数据区：仅展示当前账号的操作记录，支持关键词、操作类型与时间范围筛选。
+ * 开发者日志数据区：操作记录与更新日志两个页签。
  * @param props.searchParams 查询参数
  * @returns 日志页面
  */
@@ -54,6 +57,31 @@ async function DeveloperLogsContent({ searchParams }: { searchParams: SearchPara
   const session = await requireDeveloperPage("/developer/logs");
 
   const params = await searchParams;
+  const tab = readParam(params, "tab") === "updates" ? "updates" : "operations";
+
+  const tabs = (
+    <ConsoleTabs
+      items={[
+        { href: "/developer/logs", label: "操作记录", active: tab === "operations" },
+        {
+          href: "/developer/logs?tab=updates",
+          label: "更新日志",
+          active: tab === "updates",
+        },
+      ]}
+    />
+  );
+
+  if (tab === "updates") {
+    return (
+      <div className="w-full">
+        <PageHeader title="日志中心" description="站点与客户端的版本更新记录" />
+        {tabs}
+        <ChangelogView />
+      </div>
+    );
+  }
+
   const keyword = readParam(params, "q").slice(0, 60);
   const action = readParam(params, "action");
   const range = readParam(params, "range");
@@ -65,7 +93,7 @@ async function DeveloperLogsContent({ searchParams }: { searchParams: SearchPara
     actor: `dev:${session.username}`,
     keyword,
     action: DEVELOPER_ACTIONS.includes(action) ? action : "",
-    from: span ? new Date(Date.now() - span) : undefined,
+    from: span ? millisecondsAgo(span) : undefined,
   });
 
   const search = new URLSearchParams();
@@ -78,11 +106,13 @@ async function DeveloperLogsContent({ searchParams }: { searchParams: SearchPara
   return (
     <div className="w-full">
       <PageHeader
-        title="操作日志"
+        title="日志中心"
         description={`共 ${total} 条${filtered ? "符合筛选条件" : ""}记录，仅展示当前账号的操作${
           totalPages > 1 ? `，当前第 ${page} / ${totalPages} 页` : ""
         }`}
       />
+
+      {tabs}
 
       <LogFilterBar
         basePath="/developer/logs"
@@ -119,7 +149,7 @@ async function DeveloperLogsContent({ searchParams }: { searchParams: SearchPara
 }
 
 /**
- * 开发者操作日志页。
+ * 开发者日志中心页。
  * @param props.searchParams 查询参数
  * @returns 页面内容
  */
@@ -129,7 +159,8 @@ export default function DeveloperLogsPage({ searchParams }: { searchParams: Sear
       fallback={
         <div className="w-full animate-pulse space-y-4">
           <div className="h-10 w-48 rounded-xl bg-parchment" />
-          <div className="h-72 rounded-[18px] bg-parchment" />
+          <div className="h-9 w-56 rounded-[8px] bg-parchment" />
+          <div className="h-72 rounded-[12px] bg-parchment" />
         </div>
       }
     >

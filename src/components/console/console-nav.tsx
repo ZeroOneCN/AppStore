@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 /** 后台导航项 */
 export type ConsoleNavItem = {
@@ -14,13 +14,25 @@ export type ConsoleNavItem = {
 };
 
 /**
- * 计算当前应高亮的导航项：取匹配路径最长的一项，避免父级与子级同时选中。
+ * 计算当前应高亮的导航项。
+ * 带查询串的导航项（如账号页的文档页签）优先精确匹配；
+ * 其余按路径最长前缀匹配，避免父级与子级同时选中。
  * @param pathname 当前路径
+ * @param search 当前查询串（不含问号）
  * @param items 导航项
  * @returns 高亮项地址
  */
-function resolveActiveHref(pathname: string, items: ConsoleNavItem[]): string {
+function resolveActiveHref(
+  pathname: string,
+  search: string,
+  items: ConsoleNavItem[],
+): string {
+  const full = search ? `${pathname}?${search}` : pathname;
+  const exact = items.find((item) => item.href === full);
+  if (exact) return exact.href;
+
   const matched = items
+    .filter((item) => !item.href.includes("?"))
     .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
     .sort((a, b) => b.href.length - a.href.length);
   return matched[0]?.href ?? "";
@@ -42,7 +54,8 @@ export function ConsoleNav({
   orientation?: "vertical" | "horizontal";
 }) {
   const pathname = usePathname();
-  const activeHref = resolveActiveHref(pathname, items);
+  const searchParams = useSearchParams();
+  const activeHref = resolveActiveHref(pathname, searchParams.toString(), items);
 
   if (orientation === "horizontal") {
     return (

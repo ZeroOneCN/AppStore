@@ -41,7 +41,7 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8",
   },
   {
-    href: "/developer/docs",
+    href: "/developer/account?tab=docs",
     label: "接入文档",
     group: "资源",
     icon: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm4 4h7M9 12h7",
@@ -53,7 +53,7 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   },
   {
-    href: "/developer/settings",
+    href: "/developer/account",
     label: "账号设置",
     group: "资源",
     icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 21a7 7 0 0 1 14 0",
