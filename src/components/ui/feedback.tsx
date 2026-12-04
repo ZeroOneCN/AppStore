@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -45,6 +46,10 @@ export interface ToastApi {
 /** 提示自动关闭时长（毫秒） */
 const TOAST_DURATION = 3600;
 
+/** 弹窗内可聚焦元素选择器，用于 Tab 焦点循环 */
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 const ToastContext = createContext<ToastApi | null>(null);
 const ConfirmContext = createContext<((options: ConfirmOptions) => Promise<boolean>) | null>(null);
 
@@ -76,6 +81,10 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const nextId = useRef(1);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const requestRef = useRef<ConfirmRequest | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const descId = useId();
 
   // 卸载时清理所有提示定时器
   useEffect(() => {
@@ -151,14 +160,61 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
     current?.resolve(confirmed);
   }, []);
 
-  // 确认弹窗打开时支持 Esc 取消
+  // 确认弹窗打开时：锁定背景滚动、接管焦点、Esc 取消、Tab 在弹窗内循环
   useEffect(() => {
     if (!request) return;
+
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const rootEl = document.documentElement;
+    const previousOverflow = document.body.style.overflow;
+    const previousRootOverflow = rootEl.style.overflow;
+    document.body.style.overflow = "hidden";
+    rootEl.style.overflow = "hidden";
+
+    // 打开时把焦点移入弹窗，读屏会立即播报标题与描述
+    panelRef.current?.focus();
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") finish(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        finish(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const panel = panelRef.current;
+      if (!panel) return;
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      if (focusable.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && (active === first || active === panel)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      rootEl.style.overflow = previousRootOverflow;
+      // 关闭后把焦点归还给触发按钮，避免键盘用户丢失位置
+      restoreFocusRef.current?.focus();
+      restoreFocusRef.current = null;
+    };
   }, [request, finish]);
 
   return (
@@ -221,11 +277,14 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             className="confirm-backdrop app-confirm-backdrop fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center"
             role="dialog"
             aria-modal="true"
-            aria-label={request.title}
+            aria-labelledby={titleId}
+            aria-describedby={request.description ? descId : undefined}
             onClick={() => finish(false)}
           >
             <div
-              className="confirm-panel app-confirm-panel w-full max-w-sm p-6"
+              ref={panelRef}
+              tabIndex={-1}
+              className="confirm-panel app-confirm-panel w-full max-w-sm p-6 outline-none"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-start gap-3">
@@ -248,9 +307,9 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   </svg>
                 </span>
                 <div className="min-w-0">
-                  <h2 className="app-confirm__title text-[19px]">{request.title}</h2>
+                  <h2 id={titleId} className="app-confirm__title text-[19px]">{request.title}</h2>
                   {request.description ? (
-                    <p className="app-confirm__desc mt-1.5 text-[13px] leading-6">
+                    <p id={descId} className="app-confirm__desc mt-1.5 text-[13px] leading-6">
                       {request.description}
                     </p>
                   ) : null}
