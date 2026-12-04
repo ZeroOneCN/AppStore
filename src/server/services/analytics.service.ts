@@ -79,8 +79,17 @@ export interface AnalyticsOverview {
   /** 访问来源 IP 排行，管理员与开发者均可查看 */
   ips: AnalyticsBreakdown[];
   topApps: AnalyticsTopApp[];
+  /** 开发者数据口径：归属 / 协作应用数量与本次生效口径，管理员视图为 undefined */
+  appScope?: {
+    owned: number;
+    collaborator: number;
+    applied: DeveloperAnalyticsScope;
+  };
   hasData: boolean;
 }
+
+/** 开发者统计口径：all 可访问应用（默认）、owned 仅归属、collaborator 仅协作 */
+export type DeveloperAnalyticsScope = "all" | "owned" | "collaborator";
 
 /** 统计算入范围 */
 export interface AnalyticsRangeInput {
@@ -91,6 +100,8 @@ export interface AnalyticsRangeInput {
   /** 自定义结束日期 YYYY-MM-DD */
   end?: string;
   developerId?: string | null;
+  /** 开发者统计口径，默认统计全部可访问应用 */
+  scope?: DeveloperAnalyticsScope;
   /** 指定应用，仅统计该应用的数据 */
   appId?: string | null;
   /** 明细模式：分布与设备列表返回更多行，供独立明细页使用 */
@@ -574,7 +585,7 @@ function resolveRange(input: AnalyticsRangeInput): ResolvedRange {
 }
 
 /** 空的概览结果 */
-function emptyOverview(range: ResolvedRange): AnalyticsOverview {
+function emptyOverview(range: ResolvedRange, appScope?: AnalyticsOverview["appScope"]): AnalyticsOverview {
   return {
     days: range.days,
     range: { start: dayFormatter.format(range.start), end: dayFormatter.format(range.end) },
@@ -594,6 +605,7 @@ function emptyOverview(range: ResolvedRange): AnalyticsOverview {
     systems: [],
     ips: [],
     topApps: [],
+    ...(appScope ? { appScope } : {}),
     hasData: false,
   };
 }
@@ -612,8 +624,8 @@ function topBreakdown(map: Map<string, number>, limit = 8): AnalyticsBreakdown[]
 }
 
 /**
- * 查询统计概览；开发者传入 developerId 时仅统计自己名下的应用。
- * @param input 时间范围与开发者过滤
+ * 查询统计概览；开发者传入 developerId 时统计其可访问应用（归属 + 协作）。
+ * @param input 时间范围、开发者过滤与统计口径
  * @returns 概览数据
  */
 export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<AnalyticsOverview> {
@@ -625,15 +637,28 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
 
   let appFilter: { in: string[] } | undefined;
   let apps: { id: string; name: string; slug: string }[] = [];
+  let appScope: AnalyticsOverview["appScope"];
   if (input.developerId) {
-    apps = await prisma.app.findMany({
-      where: { developerId: input.developerId },
-      select: { id: true, name: true, slug: true },
+    // 统计范围覆盖「可访问应用」：归属自己的 + 作为协作者被授权的
+    const accessible = await prisma.app.findMany({
+      where: {
+        OR: [
+          { developerId: input.developerId },
+          { collaborators: { some: { developerId: input.developerId } } },
+        ],
+      },
+      select: { id: true, name: true, slug: true, developerId: true },
     });
-    if (apps.length === 0) return emptyOverview(range);
+    const owned = accessible.filter((app) => app.developerId === input.developerId);
+    const collaborated = accessible.filter((app) => app.developerId !== input.developerId);
+    const scope = input.scope ?? "all";
+    appScope = { owned: owned.length, collaborator: collaborated.length, applied: scope };
+
+    apps = scope === "owned" ? owned : scope === "collaborator" ? collaborated : accessible;
+    if (apps.length === 0) return emptyOverview(range, appScope);
     if (input.appId) {
-      // 开发者只能筛选自己名下的应用，非法值直接返回空数据
-      if (!apps.some((app) => app.id === input.appId)) return emptyOverview(range);
+      // 开发者只能筛选可访问的应用，非法值直接返回空数据
+      if (!apps.some((app) => app.id === input.appId)) return emptyOverview(range, appScope);
       appFilter = { in: [input.appId] };
     } else {
       appFilter = { in: apps.map((app) => app.id) };
@@ -842,6 +867,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
     systems: topBreakdown(systemMap, limits.systems),
     ips: ipItems,
     topApps,
+    ...(appScope ? { appScope } : {}),
     hasData: pv + downloads + installs > 0,
   };
 }

@@ -5,7 +5,11 @@ import {
   ExpandableDeviceTable,
   ExpandableVersionCard,
 } from "@/components/analytics/analytics-expandable";
-import type { AnalyticsOverview, AnalyticsPoint } from "@/server/services/analytics.service";
+import type {
+  AnalyticsOverview,
+  AnalyticsPoint,
+  DeveloperAnalyticsScope,
+} from "@/server/services/analytics.service";
 import type { VersionInsights } from "@/server/services/device-version.service";
 
 /**
@@ -175,6 +179,7 @@ function InstallSplit({ overview }: { overview: AnalyticsOverview }) {
  * @param props.preset 当前预设天数，自定义区间为 null
  * @param props.apps 可筛选的应用
  * @param props.selectedAppId 当前筛选的应用 ID
+ * @param props.scope 开发者数据口径，仅开发者统计页传入
  * @returns 仪表盘
  */
 export function AnalyticsDashboard({
@@ -184,6 +189,7 @@ export function AnalyticsDashboard({
   preset,
   apps,
   selectedAppId,
+  scope,
 }: {
   data: AnalyticsOverview;
   versions: VersionInsights;
@@ -191,6 +197,7 @@ export function AnalyticsDashboard({
   preset: number | null;
   apps: { id: string; name: string }[];
   selectedAppId: string | null;
+  scope?: DeveloperAnalyticsScope;
 }) {
   const granularityLabel =
     data.granularity === "day" ? "按天" : data.granularity === "week" ? "按周" : "按月";
@@ -198,6 +205,9 @@ export function AnalyticsDashboard({
     data.totals.pv > 0 ? (data.totals.downloads / data.totals.pv) * 100 : null;
   const installRate =
     data.totals.downloads > 0 ? (data.totals.installs / data.totals.downloads) * 100 : null;
+  const scopeHint = data.appScope
+    ? `统计范围：归属 ${data.appScope.owned} 个应用 · 协作 ${data.appScope.collaborator} 个应用`
+    : "";
 
   return (
     <div className="space-y-4">
@@ -207,10 +217,11 @@ export function AnalyticsDashboard({
         preset={preset}
         start={data.range.start}
         end={data.range.end}
+        scope={scope}
         caption={
-          data.hasData
+          (data.hasData
             ? `统计区间：${data.range.start} 至 ${data.range.end}，共 ${data.days} 天（${granularityLabel}汇总）`
-            : "数据从页面访问与下载发生后开始累积"
+            : "数据从页面访问与下载发生后开始累积") + (scopeHint ? `　${scopeHint}` : "")
         }
       />
 

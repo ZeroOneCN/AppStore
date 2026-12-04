@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AppFilterSelect } from "@/components/analytics/app-filter-select";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import type { DeveloperAnalyticsScope } from "@/server/services/analytics.service";
 
 /** 可选统计范围 */
 const RANGES = [
@@ -11,6 +12,13 @@ const RANGES = [
   { days: 30, label: "30 天" },
   { days: 90, label: "90 天" },
   { days: 365, label: "1 年" },
+];
+
+/** 开发者数据口径：全部可访问 / 仅归属 / 仅协作 */
+const SCOPES: { value: DeveloperAnalyticsScope; label: string }[] = [
+  { value: "all", label: "全部" },
+  { value: "owned", label: "归属我的" },
+  { value: "collaborator", label: "协作应用" },
 ];
 
 /**
@@ -22,6 +30,7 @@ const RANGES = [
  * @param props.start 自定义开始日期
  * @param props.end 自定义结束日期
  * @param props.caption 区间说明
+ * @param props.scope 开发者数据口径，仅开发者统计页传入
  * @returns 筛选条
  */
 export function AnalyticsFilters({
@@ -31,6 +40,7 @@ export function AnalyticsFilters({
   start,
   end,
   caption,
+  scope,
 }: {
   apps: { id: string; name: string }[];
   selectedAppId: string | null;
@@ -38,6 +48,7 @@ export function AnalyticsFilters({
   start: string;
   end: string;
   caption: string;
+  scope?: DeveloperAnalyticsScope;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -52,6 +63,18 @@ export function AnalyticsFilters({
     next.delete("start");
     next.delete("end");
     next.set("days", String(days));
+    return `${pathname}?${next.toString()}`;
+  }
+
+  /**
+   * 生成数据口径链接：全部时移除参数，其余写入 scope。
+   * @param value 口径
+   * @returns 链接地址
+   */
+  function scopeHref(value: DeveloperAnalyticsScope): string {
+    const next = new URLSearchParams(searchParams.toString());
+    if (value === "all") next.delete("scope");
+    else next.set("scope", value);
     return `${pathname}?${next.toString()}`;
   }
 
@@ -75,6 +98,23 @@ export function AnalyticsFilters({
         </div>
 
         <div className="console-toolbar__spacer" />
+
+        {scope ? (
+          <div className="segmented" aria-label="数据口径">
+            {SCOPES.map((item) => (
+              <Link
+                key={item.value}
+                href={scopeHref(item.value)}
+                aria-current={scope === item.value ? "true" : undefined}
+                className={`segmented-item ${
+                  scope === item.value ? "bg-[var(--claude-strong)] font-medium text-ink" : ""
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        ) : null}
 
         {apps.length > 0 ? <AppFilterSelect apps={apps} value={selectedAppId ?? ""} /> : null}
 

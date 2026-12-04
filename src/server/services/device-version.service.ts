@@ -208,7 +208,7 @@ function emptyInsights(days: number): VersionInsights {
  * 统计各版本还有多少设备在用。
  *
  * 统计口径来自客户端上报的设备版本快照，窗口内最近上报过即视为活跃；
- * 传入 developerId 时仅统计该开发者名下的应用。
+ * 传入 developerId 时统计其可访问应用（归属 + 协作）。
  *
  * @param input 统计窗口、应用与开发者过滤
  * @returns 版本分布与升级覆盖情况
@@ -217,6 +217,8 @@ export async function getVersionInsights(input: {
   days?: number;
   appId?: string | null;
   developerId?: string | null;
+  /** 统计口径：all 可访问（默认）/ owned 仅归属 / collaborator 仅协作 */
+  scope?: "all" | "owned" | "collaborator";
   /** 版本明细返回条数，0 表示不限制 */
   rowLimit?: number;
 }): Promise<VersionInsights> {
@@ -232,12 +234,38 @@ export async function getVersionInsights(input: {
       select: { id: true, name: true, slug: true, developerId: true },
     });
     if (!app) return emptyInsights(days);
-    // 开发者只能查看自己名下的应用
-    if (input.developerId && app.developerId !== input.developerId) return emptyInsights(days);
+    if (input.developerId) {
+      const isOwner = app.developerId === input.developerId;
+      // 口径直接排除另一类应用，避免手改 URL 绕过筛选
+      if (input.scope === "owned" && !isOwner) return emptyInsights(days);
+      if (input.scope === "collaborator" && isOwner) return emptyInsights(days);
+      // 非归属应用还需确认协作授权
+      if (!isOwner) {
+        const collaborator = await prisma.appCollaborator.findUnique({
+          where: { appId_developerId: { appId: app.id, developerId: input.developerId } },
+          select: { id: true },
+        });
+        if (!collaborator) return emptyInsights(days);
+      }
+    }
     scope = [{ id: app.id, name: app.name, slug: app.slug }];
   } else {
     scope = await prisma.app.findMany({
-      where: input.developerId ? { developerId: input.developerId } : {},
+      where: input.developerId
+        ? input.scope === "owned"
+          ? { developerId: input.developerId }
+          : input.scope === "collaborator"
+            ? {
+                developerId: { not: input.developerId },
+                collaborators: { some: { developerId: input.developerId } },
+              }
+            : {
+                OR: [
+                  { developerId: input.developerId },
+                  { collaborators: { some: { developerId: input.developerId } } },
+                ],
+              }
+        : {},
       select: { id: true, name: true, slug: true },
     });
   }

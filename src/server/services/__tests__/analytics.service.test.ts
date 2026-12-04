@@ -180,6 +180,55 @@ describe("分析服务", () => {
     expect(overview.topApps.map((app) => app.id)).toEqual([appA.id]);
   });
 
+  it("开发者统计覆盖协作应用，并可区分归属与协作口径", async () => {
+    const owner = await prisma.developer.create({
+      data: { username: "dev-owner", passwordHash: "x", displayName: "归属者" },
+    });
+    const collaborator = await prisma.developer.create({
+      data: { username: "dev-collab", passwordHash: "x", displayName: "协作者" },
+    });
+    const ownApp = await seedApp(collaborator.id);
+    const sharedApp = await prisma.app.create({
+      data: {
+        slug: "analytics-shared",
+        name: "协作应用",
+        summary: "测试",
+        type: "ANDROID",
+        category: "工具",
+        developerId: owner.id,
+      },
+    });
+    await prisma.appCollaborator.create({
+      data: { appId: sharedApp.id, developerId: collaborator.id, role: "VIEWER" },
+    });
+    await prisma.analyticsEvent.createMany({
+      data: [
+        { type: "page_view", appId: ownApp.id, path: "/own", visitorId: "v-own" },
+        { type: "page_view", appId: sharedApp.id, path: "/shared", visitorId: "v-shared" },
+      ],
+    });
+
+    const all = await getAnalyticsOverview({ days: 7, developerId: collaborator.id });
+    expect(all.totals.pv).toBe(2);
+    expect(all.appScope).toEqual({ owned: 1, collaborator: 1, applied: "all" });
+
+    const owned = await getAnalyticsOverview({
+      days: 7,
+      developerId: collaborator.id,
+      scope: "owned",
+    });
+    expect(owned.totals.pv).toBe(1);
+    expect(owned.topApps.map((app) => app.id)).toEqual([ownApp.id]);
+
+    const shared = await getAnalyticsOverview({
+      days: 7,
+      developerId: collaborator.id,
+      scope: "collaborator",
+    });
+    expect(shared.totals.pv).toBe(1);
+    expect(shared.topApps.map((app) => app.id)).toEqual([sharedApp.id]);
+  });
+
   it("自定义起止日期只统计区间内事件", async () => {
     const app = await seedApp();
     await prisma.analyticsEvent.createMany({
