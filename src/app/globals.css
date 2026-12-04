@@ -149,6 +149,16 @@ body {
   background: rgba(124, 231, 255, 0.32);
 }
 
+/*
+ * 后台与宣传首页都有自己的实心底色，继续绘制 body 的 6 层固定渐变
+ * 会让每次滚动都整页重绘，是控制台滚动手感发闷的主要来源，直接关掉。
+ */
+body:has(.console-shell),
+body:has(.mk-page) {
+  background-image: none;
+  background-color: var(--claude-canvas);
+}
+
 /* 统一选中态与滚动条，贴近系统观感 */
 ::selection {
   background: rgba(0, 102, 204, 0.18);
@@ -379,21 +389,22 @@ textarea:focus-visible {
     @apply w-full;
   }
 
-  /* 输入框：玻璃面 + 聚焦只换描边颜色 */
+  /* 输入框：实心面 + 1px 边框；聚焦只换边框颜色 */
   .input-apple {
     @apply w-full rounded-[11px] px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink-muted/70;
     background-color: rgba(255, 255, 255, 0.55);
-    -webkit-backdrop-filter: blur(14px) saturate(1.7);
-    backdrop-filter: blur(14px) saturate(1.7);
-    box-shadow:
-      inset 0 0 0 1px rgba(29, 29, 31, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(29, 29, 31, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
 
+  /*
+   * 聚焦态必须用 border 而非 box-shadow：
+   * 全局 input:focus 规则会以 !important 抹掉 box-shadow，
+   * 若边框依赖内阴影，聚焦瞬间框线会整条消失。
+   */
   .input-apple:focus {
-    box-shadow:
-      inset 0 0 0 1px rgba(0, 102, 204, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    border-color: rgba(0, 102, 204, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
 
   /* 全站统一页面容器：前台、后台使用同一最大宽度与内边距 */
