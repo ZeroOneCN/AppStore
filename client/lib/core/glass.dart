@@ -38,7 +38,7 @@ class GlassColors {
     accent: Color(0xFF6C8CFF),
     accentSoft: Color(0xFF8FB0FF),
     accentInk: Color(0xFF04060C),
-    glow: Color(0x596C8CFF),
+    glow: Color(0x406C8CFF),
     // 无模糊托底时弹窗必须读得清，用接近画布但更亮的实色
     solid: Color(0xFF10141C),
     solidRaised: Color(0xFF171C26),
@@ -59,7 +59,7 @@ class GlassColors {
     accent: Color(0xFF3D5BFF),
     accentSoft: Color(0xFF2B48D8),
     accentInk: Color(0xFFFFFFFF),
-    glow: Color(0x383D5BFF),
+    glow: Color(0x243D5BFF),
     solid: Color(0xFFFFFFFF),
     solidRaised: Color(0xFFF1F4FA),
   );

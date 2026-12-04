@@ -25,21 +25,13 @@ class GlassBackdrop extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(child: ColoredBox(color: c.background)),
-        if (glow) ...[
+        if (glow)
+          // 只保留右上角一团光斑：底部再来一团会与列表抢注意力
           Positioned(
             top: -240,
             right: -180,
             child: _GlowBlob(color: c.glow, size: 560),
           ),
-          Positioned(
-            bottom: -260,
-            left: -200,
-            child: _GlowBlob(
-              color: c.glow.withValues(alpha: c.glow.a * 0.55),
-              size: 520,
-            ),
-          ),
-        ],
         Positioned.fill(child: child),
       ],
     );

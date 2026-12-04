@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/design.dart';
 import '../../core/formatters.dart';
+import '../../core/glass.dart';
 import '../../data/models.dart';
 import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../store_actions.dart';
 import 'app_icon.dart';
-import 'glass_kit.dart';
 import 'inline_install.dart';
 
 /// 商店列表行：无卡片、无底色，直接铺在画布上。
@@ -63,73 +63,82 @@ class _AppTileState extends State<AppTile> {
     final app = widget.app;
     final rank = widget.rank;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: GlassPanel(
-        // 整卡可点进详情；按压缩放由玻璃面板统一提供
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: GlassColors.of(context).border),
+        ),
+      ),
+      child: InkWell(
         onTap: () => openAppDetail(context, app),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            if (rank != null) ...[
-              SizedBox(
-                width: 20,
-                child: Text(
-                  '$rank',
-                  maxLines: 1,
-                  softWrap: false,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.outline,
+        // 行无底色，关闭 Material 的矩形高亮与按压着色
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        highlightColor: Colors.transparent,
+        splashColor: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              if (rank != null) ...[
+                SizedBox(
+                  width: 20,
+                  child: Text(
+                    '$rank',
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.outline,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 9),
-            ],
-            AppIcon(name: app.name, iconUrl: app.iconUrl, size: 44),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          app.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.14,
-                            color: scheme.onSurface,
+                const SizedBox(width: 9),
+              ],
+              AppIcon(name: app.name, iconUrl: app.iconUrl, size: 44),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            app.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.14,
+                              color: scheme.onSurface,
+                            ),
                           ),
                         ),
-                      ),
-                      if (app.pinned) ...[
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.push_pin_rounded,
-                          size: 11,
-                          color: scheme.tertiary,
-                        ),
+                        if (app.pinned) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.push_pin_rounded,
+                            size: 11,
+                            color: scheme.tertiary,
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  _buildMeta(scheme),
-                ],
+                    ),
+                    const SizedBox(height: 2),
+                    _buildMeta(scheme),
+                  ],
+                ),
               ),
-            ),
-            if (widget.showAction) ...[
-              const SizedBox(width: 10),
-              _buildAction(scheme),
+              if (widget.showAction) ...[
+                const SizedBox(width: 10),
+                _buildAction(scheme),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

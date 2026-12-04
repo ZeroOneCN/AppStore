@@ -176,10 +176,10 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 12),
         _SearchField(onTap: _openSearch),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         if (featured.isNotEmpty) ...[
-          GlassReveal(index: 1, child: FeatureCarousel(apps: featured)),
-          const SizedBox(height: 18),
+          FeatureCarousel(apps: featured),
+          const SizedBox(height: 16),
         ],
         SectionHead(
           title: '编辑精选',
@@ -187,21 +187,16 @@ class _HomePageState extends State<HomePage> {
           onTap: () => widget.onOpenTab(1),
         ),
         const SizedBox(height: 10),
-        // 只给首屏前 6 项做入场揭示，长列表其余项直接渲染，避免堆积动画控制器
-        for (var i = 0; i < curated.length; i++)
-          if (i < 6)
-            GlassReveal(
-              index: i + 2,
-              child: AppTile(app: curated[i]),
-            )
-          else
-            AppTile(app: curated[i]),
+        // 列表回归内容本身：去掉卡片外框与逐项入场，只留一行一条
+        for (final app in curated) AppTile(app: app),
       ],
     );
   }
 }
 
-/// 首页 Hero：玻璃芯片、标题、副文与收录统计，右上角一团主色光斑。
+/// 首页 Hero：整宽渐变区，不再套卡片，减少一层容器。
+///
+/// 玻璃材质只留给轮播与导航；页面主体靠留白与字号建立层级。
 class _HomeHero extends StatelessWidget {
   const _HomeHero({required this.total, required this.featured});
 
@@ -215,112 +210,54 @@ class _HomeHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = GlassColors.of(context);
 
-    return GlassPanel(
-      raised: true,
-      radius: GlassRadius.lg,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      child: Stack(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 8, 2, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            top: -80,
-            right: -60,
-            child: IgnorePointer(
-              child: Container(
-                width: 220,
-                height: 220,
+          Row(
+            children: [
+              Container(
+                width: 6,
+                height: 6,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      c.accent.withValues(alpha: 0.3),
-                      c.accent.withValues(alpha: 0),
-                    ],
-                    stops: const [0, 0.72],
-                  ),
+                  color: c.accent,
                 ),
               ),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  GlassTag(text: '应用仓库', color: c.accent),
-                  const Spacer(),
-                  Text(
-                    '$total 个作品',
-                    style: TextStyle(fontSize: 12, color: c.textFaint),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(width: 7),
               Text(
-                '发现值得安装的应用',
+                '应用仓库',
                 style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.7,
-                  height: 1.2,
-                  color: c.text,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.4,
+                  color: c.accent,
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '精选独立开发者作品，安装后自动检查更新',
-                style: TextStyle(fontSize: 13, height: 1.45, color: c.textDim),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  _HeroStat(value: '$total', label: '收录应用'),
-                  const SizedBox(width: 10),
-                  _HeroStat(value: '$featured', label: '今日推荐'),
-                ],
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Hero 内的单个统计块：数值用主色，标签用元信息色。
-class _HeroStat extends StatelessWidget {
-  const _HeroStat({required this.value, required this.label});
-
-  /// 数值文案。
-  final String value;
-
-  /// 说明文案。
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = GlassColors.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(GlassRadius.sm),
-        border: Border.all(color: c.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
+          const SizedBox(height: 14),
           Text(
-            value,
+            '发现值得安装的应用',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 30,
               fontWeight: FontWeight.w700,
-              color: c.accent,
+              letterSpacing: -0.9,
+              height: 1.16,
+              color: c.text,
             ),
           ),
-          const SizedBox(width: 5),
-          Text(label, style: TextStyle(fontSize: 11.5, color: c.textFaint)),
+          const SizedBox(height: 8),
+          Text(
+            '精选独立开发者作品，安装后自动检查更新',
+            style: TextStyle(fontSize: 13.5, height: 1.45, color: c.textDim),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '$featured 个今日推荐 · $total 个作品在架',
+            style: TextStyle(fontSize: 11.5, color: c.textFaint),
+          ),
         ],
       ),
     );

@@ -13,7 +13,6 @@ import '../../services/install_task_service.dart';
 import '../../services/installed_apps_service.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/bottom_fade.dart';
-import '../widgets/glass_kit.dart';
 import '../widgets/glass_nav_bar.dart';
 import '../widgets/inline_install.dart';
 import '../widgets/section_head.dart';
@@ -307,8 +306,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
       ),
       body: Stack(
         children: [
-          // 详情页沿用玻璃底：光斑与一级页一致，二级页不再是一块纯色底
-          Positioned.fill(child: GlassBackdrop(child: _buildBody(detail))),
+          Positioned.fill(child: _buildBody(detail)),
           if (detail != null) ...[
             const Positioned(
               left: 0,
