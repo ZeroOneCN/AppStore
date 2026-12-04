@@ -15,7 +15,9 @@ import '../../services/update_preferences.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/inline_install.dart';
+import '../widgets/no_glow_scroll.dart';
 import '../widgets/page_title.dart';
+import '../widgets/segmented.dart';
 import '../widgets/state_views.dart';
 import 'app_detail_page.dart';
 
@@ -31,14 +33,21 @@ class UpdatesPage extends StatefulWidget {
   State<UpdatesPage> createState() => _UpdatesPageState();
 }
 
-class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
+class _UpdatesPageState extends State<UpdatesPage>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  /// 四个分段的文案：待更新、已忽略、最近完成、全部记录。
+  static const List<String> _tabLabels = ['待更新', '已忽略', '最近完成', '全部记录'];
+
   bool _loading = true;
   bool _scanning = false;
   String? _error;
   List<UpdateItem> _items = const [];
 
-  /// 当前分段：0 待更新、1 已忽略、2 最近完成、3 全部记录。
-  int _tab = 0;
+  /// 分段控制器，与 [StoreTabBar] 和 `TabBarView` 共用，支持点击与左右滑动。
+  late final TabController _tabs = TabController(
+    length: _tabLabels.length,
+    vsync: this,
+  );
 
   /// 完成通知的监听清理函数，页面销毁时统一移除。
   final List<VoidCallback> _completionWatchers = <VoidCallback>[];
@@ -64,6 +73,7 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
     for (final remove in _completionWatchers) {
       remove();
     }
+    _tabs.dispose();
     super.dispose();
   }
 
@@ -359,10 +369,31 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(body: SafeArea(bottom: false, child: _buildBody()));
+    // 标题与分段固定在顶部，内容由 TabBarView 承载，可左右滑动切换
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(pageInset, 6, pageInset, 0),
+              child: Column(
+                children: [
+                  const PageTitle(text: '更\u2002新'),
+                  const SizedBox(height: 14),
+                  StoreTabBar(controller: _tabs, labels: _tabLabels),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Expanded(child: _buildBody()),
+          ],
+        ),
+      ),
+    );
   }
 
-  /// 按加载、分段与错误状态构建主体。
+  /// 加载与错误态之外渲染四个分段页。
   Widget _buildBody() {
     if (_loading && _items.isEmpty) {
       return const LoadingView(message: '正在检测更新…');
@@ -371,6 +402,30 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
       return ErrorRetryView(message: _error!, onRetry: _load);
     }
 
+    return NoGlowScroll(
+      child: TabBarView(
+        controller: _tabs,
+        children: [
+          _buildPendingTab(),
+          _buildIgnoredTab(),
+          _buildHistoryTab(
+            title: '最近完成',
+            entries: UpdateHistory.instance.recent(),
+          ),
+          _buildHistoryTab(
+            title: '全部记录',
+            entries: UpdateHistory.instance.entries,
+            onClear: UpdateHistory.instance.entries.isEmpty
+                ? null
+                : () => UpdateHistory.instance.clear(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 待更新：汇总行 + 全部更新卡 + 逐条更新项。
+  Widget _buildPendingTab() {
     final c = GlassColors.of(context);
     final totalBytes = _items.fold<int>(
       0,
@@ -383,142 +438,98 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           pageInset,
-          6,
+          0,
           pageInset,
           bottomNavInset(context),
         ),
         children: [
-          const PageTitle(text: '更\u2002新'),
-          const SizedBox(height: 14),
-          _UpdateTabs(
-            index: _tab,
-            onChanged: (index) => setState(() => _tab = index),
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 10),
+            child: Text(
+              _items.isEmpty
+                  ? '全部应用已是最新版本'
+                  : '${_items.length} 个应用可更新 · 共 ${formatBytes(totalBytes)}',
+              style: TextStyle(fontSize: 11.5, color: c.textFaint),
+            ),
           ),
-          const SizedBox(height: 12),
-          if (_tab == 0) ...[
-            Padding(
-              padding: const EdgeInsets.only(left: 2, bottom: 10),
-              child: Text(
-                _items.isEmpty
-                    ? '全部应用已是最新版本'
-                    : '${_items.length} 个应用可更新 · 共 ${formatBytes(totalBytes)}',
-                style: TextStyle(fontSize: 11.5, color: c.textFaint),
+          if (_items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 36),
+              child: EmptyView(
+                title: '所有应用都是最新版本',
+                subtitle: '下拉可重新检测更新',
+                icon: Icons.check_circle_outline_rounded,
               ),
-            ),
-            if (_items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 36),
-                child: EmptyView(
-                  title: '所有应用都是最新版本',
-                  subtitle: '下拉可重新检测更新',
-                  icon: Icons.check_circle_outline_rounded,
-                ),
-              )
-            else ...[
-              ValueListenableBuilder<InstallQueueState?>(
-                valueListenable: InstallTaskService.instance.queue,
-                builder: (context, queueState, _) {
-                  return _AllUpdateCard(
-                    count: _items.length,
-                    queue: queueState,
-                    onTap: queueState == null ? _updateAll : _stopQueue,
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              for (final item in _items)
-                _UpdateCard(
-                  item: item,
-                  onUpdate: () => _updateOne(item),
-                  onTap: () => _openDetail(item),
-                  onIgnore: item.forceUpdate
-                      ? null
-                      : () => _showIgnoreActions(item),
-                ),
-            ],
-          ] else if (_tab == 1)
-            _IgnoredList(
-              onRestore: (packageName) async {
-                await UpdatePreferences.instance.restore(packageName);
-                if (mounted) await _load();
+            )
+          else ...[
+            ValueListenableBuilder<InstallQueueState?>(
+              valueListenable: InstallTaskService.instance.queue,
+              builder: (context, queueState, _) {
+                return _AllUpdateCard(
+                  count: _items.length,
+                  queue: queueState,
+                  onTap: queueState == null ? _updateAll : _stopQueue,
+                );
               },
-            )
-          else if (_tab == 2)
-            _HistoryList(
-              title: '最近完成',
-              entries: UpdateHistory.instance.recent(),
-            )
-          else
-            _HistoryList(
-              title: '全部记录',
-              entries: UpdateHistory.instance.entries,
-              onClear: UpdateHistory.instance.entries.isEmpty
-                  ? null
-                  : () => UpdateHistory.instance.clear(),
             ),
+            const SizedBox(height: 10),
+            for (final item in _items)
+              _UpdateCard(
+                item: item,
+                onUpdate: () => _updateOne(item),
+                onTap: () => _openDetail(item),
+                onIgnore: item.forceUpdate
+                    ? null
+                    : () => _showIgnoreActions(item),
+              ),
+          ],
         ],
       ),
     );
   }
-}
 
-/// 更新页分段：待更新 / 已忽略 / 最近完成 / 全部记录。
-class _UpdateTabs extends StatelessWidget {
-  const _UpdateTabs({required this.index, required this.onChanged});
-
-  /// 当前分段下标。
-  final int index;
-
-  /// 切换分段回调。
-  final ValueChanged<int> onChanged;
-
-  /// 分段文案，与设计稿保持一致。
-  static const List<String> _labels = ['待更新', '已忽略', '最近完成', '全部记录'];
-
-  @override
-  Widget build(BuildContext context) {
-    final c = GlassColors.of(context);
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: c.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: c.border),
-      ),
-      child: Row(
+  /// 已忽略：逐条恢复，恢复后重新参与检测。
+  Widget _buildIgnoredTab() {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          pageInset,
+          0,
+          pageInset,
+          bottomNavInset(context),
+        ),
         children: [
-          for (var i = 0; i < _labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: i == index ? c.surface : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: i == index
-                        ? Border.all(color: c.border)
-                        : Border.all(color: Colors.transparent),
-                  ),
-                  child: Text(
-                    _labels[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: i == index
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      color: i == index ? c.text : c.textDim,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          _IgnoredList(
+            onRestore: (packageName) async {
+              await UpdatePreferences.instance.restore(packageName);
+              if (mounted) await _load();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 更新记录：最近完成与全部记录共用，支持下拉刷新。
+  Widget _buildHistoryTab({
+    required String title,
+    required List<UpdateCompletion> entries,
+    Future<void> Function()? onClear,
+  }) {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          pageInset,
+          0,
+          pageInset,
+          bottomNavInset(context),
+        ),
+        children: [
+          _HistoryList(title: title, entries: entries, onClear: onClear),
         ],
       ),
     );

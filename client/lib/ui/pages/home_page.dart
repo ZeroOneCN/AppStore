@@ -201,9 +201,9 @@ class _HomePageState extends State<HomePage> {
         GlassReveal(
           child: _HomeHero(total: _apps.length, featured: featured.length),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         _SearchField(onTap: _openSearch),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         if (featured.isNotEmpty) ...[
           FeatureCarousel(apps: featured),
           const SizedBox(height: 16),
@@ -247,7 +247,7 @@ class _HomeHero extends StatelessWidget {
     final c = GlassColors.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 8, 2, 12),
+      padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

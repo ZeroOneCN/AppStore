@@ -39,6 +39,9 @@ class _MinePageState extends State<MinePage> {
   /// 安装包缓存占用字节数，未读取完成时为空。
   int? _cacheBytes;
 
+  /// 本机型号，用于 profile 卡问候语。
+  String? _deviceModel;
+
   @override
   void initState() {
     super.initState();
@@ -52,10 +55,12 @@ class _MinePageState extends State<MinePage> {
     try {
       final info = await PackageInfo.fromPlatform();
       final allowed = await InstallService.instance.canInstallPackages();
+      final device = await InstallService.instance.deviceInfo();
       if (!mounted) return;
       setState(() {
         _packageInfo = info;
         _canInstall = allowed;
+        _deviceModel = (device['model'] ?? device['device'] ?? '').trim();
       });
     } catch (_) {
       // 读取失败时保持占位状态，不影响其他功能
@@ -206,7 +211,7 @@ class _MinePageState extends State<MinePage> {
           children: [
             const PageTitle(text: '我\u2002的'),
             const SizedBox(height: 14),
-            _ProfileCard(info: info),
+            _ProfileCard(info: info, model: _deviceModel),
             const SizedBox(height: 9),
             _StatsRow(storeCount: _storeCount),
             const SizedBox(height: 14),
@@ -245,10 +250,13 @@ class _MinePageState extends State<MinePage> {
 
 /// profile 卡：品牌 Logo 头像、名称与一句话状态。
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.info});
+  const _ProfileCard({required this.info, this.model});
 
   /// 应用版本信息，未读取完成时为空。
   final PackageInfo? info;
+
+  /// 本机型号，未知时显示通用问候。
+  final String? model;
 
   @override
   Widget build(BuildContext context) {
@@ -256,6 +264,8 @@ class _ProfileCard extends StatelessWidget {
     final version = info == null
         ? '版本读取中…'
         : 'v${info!.version}（${info!.buildNumber}）';
+    final model = this.model?.trim() ?? '';
+    final greeting = model.isEmpty ? '尊敬的用户' : '尊敬的 $model 用户';
 
     return GlassPanel(
       padding: const EdgeInsets.all(14),
@@ -272,7 +282,9 @@ class _ProfileCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '本机用户',
+                      greeting,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,

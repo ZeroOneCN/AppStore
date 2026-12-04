@@ -243,13 +243,11 @@ class _ActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    // 实心底按明暗取色：深色用更深一档的蓝，白字才够对比
-    final foreground = solid ? AppColors.onActionFill : scheme.primary;
-    final background = solid
-        ? AppColors.actionFill(theme.brightness)
-        : scheme.primary.withValues(
-            alpha: AppColors.tintAlpha(theme.brightness),
-          );
+    // 实心按钮跟随中性主操作色，文字用 onPrimary 保证对比
+    final foreground = solid ? scheme.onPrimary : scheme.primary;
+    final background = scheme.primary.withValues(
+      alpha: AppColors.tintAlpha(theme.brightness),
+    );
     final busy = (task?.busy ?? false) || (task?.pending ?? false);
     final active =
         busy ||

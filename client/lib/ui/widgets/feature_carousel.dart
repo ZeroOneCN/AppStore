@@ -187,6 +187,7 @@ class _FeatureBanner extends StatelessWidget {
     return GlassPanel(
       radius: GlassRadius.lg,
       padding: EdgeInsets.zero,
+      shadow: false,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 13),
@@ -320,6 +321,7 @@ class _GetPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final busy = (task?.busy ?? false) || (task?.pending ?? false);
     final active =
         busy ||
@@ -331,9 +333,9 @@ class _GetPill extends StatelessWidget {
       style: FilledButton.styleFrom(
         // 渐变由外层负责，按钮自身透明以露出渐变
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.onActionFill,
+        foregroundColor: scheme.onPrimary,
         disabledBackgroundColor: Colors.transparent,
-        disabledForegroundColor: AppColors.onActionFill,
+        disabledForegroundColor: scheme.onPrimary,
         padding: EdgeInsets.symmetric(horizontal: active ? 10 : 15),
         minimumSize: Size(active ? 72 : 0, 30),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -348,7 +350,7 @@ class _GetPill extends StatelessWidget {
       child: InstallPillContent(
         task: task,
         idleLabel: label,
-        color: AppColors.onActionFill,
+        color: scheme.onPrimary,
         fontSize: 12.5,
         ringSize: 12,
       ),

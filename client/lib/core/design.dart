@@ -7,11 +7,11 @@ import 'glass.dart';
 /// 与 `glass.dart` 中的 [GlassColors] 同源，这里保留一层静态常量，
 /// 供未持有 BuildContext 的旧组件继续引用。
 class AppColors {
-  /// 主色，唯一强调色：只用于主操作与可点击文字。
-  static const Color primary = Color(0xFF3D5BFF);
+  /// 主操作色：中性墨黑，不使用品牌蓝。
+  static const Color primary = Color(0xFF101828);
 
-  /// 深色底上的主色文字。
-  static const Color primaryOnDark = Color(0xFF6C8CFF);
+  /// 深色底上的主操作文字色。
+  static const Color primaryOnDark = Color(0xFFE9EEF7);
 
   /// 默认页面底色。
   static const Color canvas = Color(0xFFF6F8FC);
@@ -66,21 +66,6 @@ class AppColors {
 
   /// 玻璃 1px 高光边，深色。
   static const Color glassStrokeOnDark = Color(0x1AFFFFFF);
-
-  /// 深色模式下实心动作底的蓝。
-  ///
-  /// 与浅色保持一致用 #3D5BFF：白字对比度 5.7:1，达到 WCAG AA；
-  /// 更亮的 #6C8CFF 配白字只有 2.8:1，白字会发虚。
-  static const Color actionFillOnDark = Color(0xFF3D5BFF);
-
-  /// 实心动作上的文字色：浅色深色都用白字。
-  static const Color onActionFill = Color(0xFFFFFFFF);
-
-  /// 实心动作底色：明暗两套都用 #3D5BFF，配白字。
-  ///
-  /// [brightness] 为当前明暗模式。
-  static Color actionFill(Brightness brightness) =>
-      brightness == Brightness.dark ? actionFillOnDark : primary;
 
   /// 深色卡片与弹窗表面：比画布 #07090F 亮一级。
   static const Color surfaceOnDark = Color(0xFF10141C);

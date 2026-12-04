@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 /// Lucide 图标名，只收录导航实际用到的五个。
@@ -79,24 +77,58 @@ class _LucidePainter extends CustomPainter {
 
     switch (glyph) {
       case LucideGlyph.home:
-        // 屋顶与外墙
+        // lucide house：圆角外墙 + 门洞，按 SVG 的 2 单位圆角逐段绘制
         canvas.drawPath(
           Path()
-            ..moveTo(3, 9)
-            ..lineTo(12, 2)
-            ..lineTo(21, 9)
-            ..lineTo(21, 20)
-            ..lineTo(3, 20)
+            ..moveTo(3, 10)
+            ..arcToPoint(
+              const Offset(3.709, 8.472),
+              radius: const Radius.circular(2),
+              clockwise: true,
+            )
+            ..lineTo(10.709, 2.472)
+            ..arcToPoint(
+              const Offset(13.291, 2.472),
+              radius: const Radius.circular(2),
+              clockwise: true,
+            )
+            ..lineTo(20.291, 8.472)
+            ..arcToPoint(
+              const Offset(21, 10),
+              radius: const Radius.circular(2),
+              clockwise: true,
+            )
+            ..lineTo(21, 19)
+            ..arcToPoint(
+              const Offset(19, 21),
+              radius: const Radius.circular(2),
+              clockwise: true,
+            )
+            ..lineTo(5, 21)
+            ..arcToPoint(
+              const Offset(3, 19),
+              radius: const Radius.circular(2),
+              clockwise: true,
+            )
             ..close(),
           stroke,
         );
-        // 门洞
         canvas.drawPath(
           Path()
-            ..moveTo(9, 22)
-            ..lineTo(9, 12)
-            ..lineTo(15, 12)
-            ..lineTo(15, 22),
+            ..moveTo(15, 21)
+            ..lineTo(15, 13)
+            ..arcToPoint(
+              const Offset(14, 12),
+              radius: const Radius.circular(1),
+              clockwise: false,
+            )
+            ..lineTo(10, 12)
+            ..arcToPoint(
+              const Offset(9, 13),
+              radius: const Radius.circular(1),
+              clockwise: false,
+            )
+            ..lineTo(9, 21),
           stroke,
         );
       case LucideGlyph.ranking:
@@ -126,45 +158,42 @@ class _LucidePainter extends CustomPainter {
           );
         }
       case LucideGlyph.refresh:
-        // 上下两段圆弧与箭头，构成 refresh-cw
-        canvas.drawArc(
-          Rect.fromLTWH(3, 3, 18, 18),
-          -math.pi / 2,
-          math.pi * 1.35,
-          false,
-          stroke,
-        );
+        // lucide cloud-download：云朵、下载箭头与竖线
         canvas.drawPath(
           Path()
-            ..moveTo(21, 3)
-            ..lineTo(21, 8)
-            ..lineTo(16, 8),
-          stroke,
-        );
-        canvas.drawArc(
-          Rect.fromLTWH(3, 3, 18, 18),
-          math.pi / 2,
-          math.pi * 1.35,
-          false,
-          stroke,
-        );
-        canvas.drawPath(
-          Path()
-            ..moveTo(3, 21)
-            ..lineTo(3, 16)
-            ..lineTo(8, 16),
+            ..moveTo(12, 21)
+            ..lineTo(12, 13)
+            ..moveTo(5, 16.748)
+            ..arcToPoint(
+              const Offset(15.71, 9),
+              radius: const Radius.circular(7),
+              largeArc: true,
+              clockwise: true,
+            )
+            ..lineTo(17.5, 9)
+            ..arcToPoint(
+              const Offset(19, 17.742),
+              radius: const Radius.circular(4.5),
+              clockwise: true,
+            )
+            ..moveTo(9, 18)
+            ..lineTo(12, 21)
+            ..lineTo(15, 18),
           stroke,
         );
       case LucideGlyph.user:
-        // 头与肩
-        canvas.drawCircle(const Offset(12, 8), 5, stroke);
-        canvas.drawArc(
-          Rect.fromLTWH(4, 13, 16, 16),
-          0,
-          math.pi,
-          false,
+        // lucide user：肩线与圆头
+        canvas.drawPath(
+          Path()
+            ..moveTo(19, 21)
+            ..lineTo(19, 19)
+            ..cubicTo(19, 16.79, 17.21, 15, 15, 15)
+            ..lineTo(9, 15)
+            ..cubicTo(6.79, 15, 5, 16.79, 5, 19)
+            ..lineTo(5, 21),
           stroke,
         );
+        canvas.drawCircle(const Offset(12, 7), 4, stroke);
     }
 
     canvas.restore();

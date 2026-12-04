@@ -130,6 +130,7 @@ class GlassPanel extends StatelessWidget {
     this.borderColor,
     this.onTap,
     this.raised = false,
+    this.shadow = true,
   });
 
   /// 面板内容。
@@ -153,6 +154,9 @@ class GlassPanel extends StatelessWidget {
   /// 是否抬高一档（下载卡、预览框）。
   final bool raised;
 
+  /// 是否绘制投影；Banner 等贴底元素可关掉，避免脏边。
+  final bool shadow;
+
   @override
   Widget build(BuildContext context) {
     final c = GlassColors.of(context);
@@ -174,15 +178,17 @@ class GlassPanel extends StatelessWidget {
         color: customColor,
         borderRadius: radiusValue,
         border: Border.all(color: borderColor ?? c.border),
-        boxShadow: [
-          BoxShadow(
-            color: isDark
-                ? const Color(0x59000000)
-                : const Color(0x1A1F3A69),
-            blurRadius: isDark ? 28 : 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        boxShadow: shadow
+            ? [
+                BoxShadow(
+                  color: isDark
+                      ? const Color(0x59000000)
+                      : const Color(0x1A1F3A69),
+                  blurRadius: isDark ? 28 : 24,
+                  offset: const Offset(0, 10),
+                ),
+              ]
+            : null,
       ),
       child: Padding(padding: padding, child: child),
     );
@@ -258,9 +264,9 @@ class _GlassRimPainter extends CustomPainter {
       oldDelegate.radius != radius || oldDelegate.isDark != isDark;
 }
 
-/// 主按钮渐变底：品牌蓝渐变 + 柔和外发光。
+/// 主按钮渐变底：中性墨色渐变 + 柔和外发光。
 ///
-/// 设计稿的实心主按钮不是单色，而是 [6C8CFF → 3D5BFF] 的斜向渐变；
+/// 浅色用墨黑到次级墨色的斜向渐变，深色用近白到雾白的渐变；
 /// 包住透明底的 FilledButton 即可复用现有按压与禁用逻辑。
 class PrimaryGradient extends StatelessWidget {
   /// 创建渐变主按钮底。
@@ -279,17 +285,21 @@ class PrimaryGradient extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [const Color(0xFF6C8CFF), scheme.primary],
+          // 中性主操作：浅色墨黑渐变，深色近白渐变，不再使用品牌蓝
+          colors: isDark
+              ? [const Color(0xFFF7F9FC), scheme.primary]
+              : [const Color(0xFF39465C), scheme.primary],
         ),
         boxShadow: [
           BoxShadow(
-            color: scheme.primary.withValues(alpha: 0.24),
+            color: Colors.black.withValues(alpha: isDark ? 0.32 : 0.16),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

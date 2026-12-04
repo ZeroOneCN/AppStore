@@ -23,6 +23,8 @@ ThemeData buildStoreTheme(Brightness brightness) {
         onSecondary: glass.accentInk,
         surface: glass.background,
         onSurface: glass.text,
+        // 深色下把次级文字提亮到 textDim，避免 seed 生成的灰调在近黑底上发虚
+        onSurfaceVariant: glass.textDim,
         surfaceContainerHighest: glass.solidRaised,
         outline: glass.textFaint,
         outlineVariant: glass.border,
