@@ -85,7 +85,7 @@ async function OverviewContent() {
       title: `${retireRows.length} 个旧版本建议淘汰`,
       hint: `${top.appName} ${top.versionName} · 占比 ${top.share}%`,
       action: "查看",
-      href: "/admin/data?tab=installs",
+      href: "/admin/data?tab=versions",
     });
   }
   if (invites.available > 0) {
@@ -224,7 +224,7 @@ async function OverviewContent() {
             {[7, 30, 90].map((days) => (
               <Link
                 key={days}
-                href={`/admin/data?tab=installs&days=${days}`}
+                href={`/admin/data?days=${days}`}
                 className={`rounded-[6px] px-3 py-1.5 text-[12px] leading-none transition ${
                   days === 7
                     ? "bg-[var(--claude-dark-soft)] text-[var(--claude-on-dark)]"
