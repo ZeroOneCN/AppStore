@@ -218,6 +218,8 @@
 
 | B152 | 搜索框与公开接口开发者筛选：① 开发者主页搜索框移除描边外框，只保留柔和底色；输入文字按 `textAlignVertical.center` + `StrutStyle(forceStrutHeight: true)` 垂直居中，补全 `enabled/focused/disabledBorder` 为 `InputBorder.none`，聚焦不再出现黑色内边框；② 公开接口 `GET /api/public/apps` 新增 `developer` 参数，服务端按 Prisma `developer.is.OR[{id},{username}]` 过滤，`filterAppCards` 同步内存筛选，客户端 `AppRepository.listApps` 透传并保留本地兜底；补开发者筛选用例（ID 与用户名两种传参）；`API_AppStore.md` 参数表同步；新增 `docs/AppStore/AppStore-versions.html`，把 1.0.0–1.9.4 全部 72 个构建按阶段整合为单文件版本史；服务端 12 项测试通过，`flutter analyze` 无问题，release APK 真机核对搜索框无外框、文字垂直居中；版本升至 1.9.4(72) | 已完成 |
 
+| B153 | 2.0 全面升级与发版：① 版本史 HTML 为每个构建加入按当时代码还原的界面缩略图（7 套时代样式）并嵌入 4 张实机截图，时间线延伸到 2.0.0（73 个构建）；② 更新商店客户端介绍与逐行更新日志（幽默口吻），替换 6 张 2.0 实机截图；③ 构建并上传 2.0.0(73) 安装包，发布为当前版本，线上公开详情返回 2.0.0 与 6 张新截图；`flutter analyze` 无问题，48 项测试通过，服务端 12 项测试通过；版本升至 2.0.0(73) | 已完成 |
+
 ## 四、约定
 
 - 密钥与配置只放 `.env`，不提交仓库
