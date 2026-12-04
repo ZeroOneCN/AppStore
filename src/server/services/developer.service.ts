@@ -330,6 +330,45 @@ export async function assertDeveloperRelease(
 }
 
 /**
+ * 校验开发者能否接收应用归属：账号需启用，且未超出应用额度、具备私有应用权限。
+ * @param developerId 目标开发者 ID，null 表示收回管理员管理，无需校验
+ * @param appId 待转移应用 ID，统计额度时排除自身
+ * @param visibility 应用的可见性
+ * @returns 无
+ * @throws AppError 目标不存在、已停用或额度不足时抛出
+ */
+export async function assertDeveloperCanReceiveApp(
+  developerId: string | null,
+  appId: string,
+  visibility: "PUBLIC" | "PRIVATE",
+): Promise<void> {
+  if (!developerId) return;
+
+  const developer = await prisma.developer.findUnique({
+    where: { id: developerId },
+    select: { status: true, maxApps: true, allowPrivateApps: true },
+  });
+  if (!developer) throw new AppError("VALIDATION_FAILED", "目标开发者不存在");
+  if (developer.status !== "ACTIVE") {
+    throw new AppError("FORBIDDEN", "目标开发者已停用，无法接收应用");
+  }
+  if (visibility === "PRIVATE" && !developer.allowPrivateApps) {
+    throw new AppError("FORBIDDEN", "目标开发者未开放私有应用，无法接收私有应用");
+  }
+  if (developer.maxApps > 0) {
+    const count = await prisma.app.count({
+      where: { developerId, NOT: { id: appId } },
+    });
+    if (count >= developer.maxApps) {
+      throw new AppError(
+        "FORBIDDEN",
+        `目标开发者应用数量已达上限（${developer.maxApps}），请先调整额度`,
+      );
+    }
+  }
+}
+
+/**
  * 查询某开发者的应用列表。
  * @param developerId 开发者 ID
  * @returns 应用卡片数组（更新时间倒序）

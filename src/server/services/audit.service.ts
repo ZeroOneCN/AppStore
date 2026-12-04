@@ -49,6 +49,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "dev.register": "开发者注册",
   "app.create": "创建应用",
   "app.update": "更新应用",
+  "app.transfer": "转移应用归属",
   "app.delete": "删除应用",
   "release.upload": "上传版本",
   "release.publish": "发布版本",

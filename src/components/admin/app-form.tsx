@@ -158,6 +158,19 @@ export function AppForm({
     if (showAdminFields) {
       payload.pinned = form.pinned;
       payload.developerId = form.developerId || null;
+      // 归属变更会影响开发者门户的可见范围，提交前二次确认
+      if (mode === "edit" && form.developerId !== (app?.developerId ?? "")) {
+        const target = developerOptions.find((developer) => developer.id === form.developerId);
+        const label = target
+          ? target.displayName
+            ? `${target.displayName}（${target.username}）`
+            : target.username
+          : "管理员直接管理";
+        if (!window.confirm(`确认将该应用转移给「${label}」？`)) {
+          setSaving(false);
+          return;
+        }
+      }
     }
     // 可见性由开发者自行决定，管理员与开发者都可提交
     payload.visibility = form.visibility;

@@ -1,8 +1,9 @@
 import { appUpdateSchema } from "@/server/http/app-schema";
 import { requireAdmin } from "@/server/http/session";
 import { AppError, toErrorResponse } from "@/server/infra/errors";
-import { deleteApp, updateApp } from "@/server/services/app.service";
+import { deleteApp, getAppById, updateApp } from "@/server/services/app.service";
 import { logAudit } from "@/server/services/audit.service";
+import { assertDeveloperCanReceiveApp } from "@/server/services/developer.service";
 
 /**
  * 更新应用基本信息、可见性与置顶。
@@ -24,8 +25,26 @@ export async function PUT(
       throw new AppError("VALIDATION_FAILED", "应用字段不合法", parsed.error.issues);
     }
 
+    // 归属变更时校验目标开发者的启用状态、应用额度与私有应用权限
+    const current = await getAppById(id);
+    const nextVisibility =
+      parsed.data.visibility ?? (current.visibility === "PRIVATE" ? "PRIVATE" : "PUBLIC");
+    const transferring =
+      parsed.data.developerId !== undefined && parsed.data.developerId !== current.developerId;
+    if (transferring) {
+      await assertDeveloperCanReceiveApp(parsed.data.developerId ?? null, id, nextVisibility);
+    }
+
     const app = await updateApp(id, parsed.data);
     await logAudit(session.username, "app.update", app.name, `字段：${Object.keys(parsed.data).join("、") || "无"}`);
+    if (transferring) {
+      await logAudit(
+        session.username,
+        "app.transfer",
+        app.name,
+        `归属 ${current.developerId ?? "管理员"} → ${app.developerId ?? "管理员"}`,
+      );
+    }
     return Response.json(app, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return toErrorResponse(error);
