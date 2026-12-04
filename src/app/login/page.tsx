@@ -39,39 +39,46 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
   const { siteName, registrationMode } = await getSiteSettings();
 
   return (
-    <div className="relative w-full max-w-[420px]">
-      <div className="relative">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <BrandLogo size={64} />
-          <h1 className="mt-5 text-[28px] leading-tight font-semibold tracking-[-0.022em] text-ink">
-            {siteName}
-          </h1>
-          <p className="mt-2 text-[13px] leading-6 text-ink-muted">
-            管理员与开发者使用同一入口，登录后自动进入对应控制台
-          </p>
-        </div>
+    <div className="w-full max-w-[420px]">
+      <div className="mb-7 flex flex-col items-center text-center">
+        <BrandLogo size={56} />
+        <h1 className="mt-4 font-[family-name:var(--claude-serif)] text-[30px] leading-tight font-normal tracking-[-0.5px] text-ink">
+          {siteName}
+        </h1>
+        <p className="mt-2 max-w-[20rem] text-[13px] leading-6 text-ink-muted">
+          管理员与开发者使用同一入口，登录后自动进入对应控制台
+        </p>
+      </div>
 
-        <div className="surface p-6 sm:p-8">
-          <h2 className="mb-6 text-center text-[17px] font-semibold tracking-[-0.01em] text-ink">登录账号</h2>
-          <LoginForm next={next} />
-          {registrationMode !== "OFF" ? (
-            <p className="mt-5 border-t border-hairline pt-4 text-center text-[12px] text-ink-muted">
-              还没有开发者账号？
-              <Link href="/register" className="ml-1 text-link">
-                {registrationMode === "INVITE" ? "使用邀请码注册" : "立即注册"}
-              </Link>
-            </p>
-          ) : null}
-          <p className="mt-5 text-center text-[11px] leading-5 text-ink-muted">
-            连续输错 5 次将锁定 5 分钟
+      <div className="console-panel px-6 py-7 sm:px-8">
+        <p className="console-eyebrow text-center">Console Access</p>
+        <h2 className="mb-6 text-center text-[17px] font-medium tracking-[-0.01em] text-ink">
+          登录账号
+        </h2>
+        <LoginForm next={next} />
+        {registrationMode !== "OFF" ? (
+          <p className="mt-5 border-t border-hairline pt-4 text-center text-[12px] text-ink-muted">
+            还没有开发者账号？
+            <Link href="/register" className="ml-1 text-link">
+              {registrationMode === "INVITE" ? "使用邀请码注册" : "立即注册"}
+            </Link>
           </p>
-        </div>
+        ) : null}
+        <p className="mt-5 text-center text-[11px] leading-5 text-ink-muted">
+          连续输错 5 次将锁定 5 分钟
+        </p>
+      </div>
 
-        <div className="mt-6 flex items-center justify-center text-[12px] text-ink-muted">
-          <Link href="/" className="transition hover:text-ink">
-            ← 返回首页
-          </Link>
-        </div>
+      <div className="mt-6 flex items-center justify-center gap-4 text-[12px] text-ink-muted">
+        <Link href="/" className="transition hover:text-ink">
+          ← 返回首页
+        </Link>
+        <span aria-hidden className="text-hairline">
+          /
+        </span>
+        <Link href="/apps" className="transition hover:text-ink">
+          浏览应用
+        </Link>
       </div>
     </div>
   );
@@ -84,21 +91,21 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
 function LoginSkeleton() {
   return (
     <div className="w-full max-w-[420px] animate-pulse">
-      <div className="mx-auto h-16 w-16 rounded-[22%] bg-parchment" />
-      <div className="mx-auto mt-5 h-6 w-40 rounded bg-parchment" />
-      <div className="mt-8 h-72 rounded-[18px] bg-parchment" />
+      <div className="mx-auto h-14 w-14 rounded-[22%] bg-parchment" />
+      <div className="mx-auto mt-5 h-7 w-40 rounded bg-parchment" />
+      <div className="mt-8 h-72 rounded-[12px] border border-hairline bg-parchment" />
     </div>
   );
 }
 
 /**
- * 登录页：玻璃卡片垂直居中。
+ * 登录页：奶油画布上居中的控制台入口。
  * @param props.searchParams 查询参数
  * @returns 页面内容
  */
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="page-center page-shell overflow-hidden py-12 text-ink">
+    <main className="console-shell theme-claude relative flex min-h-screen flex-col items-center justify-center overflow-x-clip px-5 py-12">
       <Suspense fallback={<LoginSkeleton />}>
         <LoginContent searchParams={searchParams} />
       </Suspense>

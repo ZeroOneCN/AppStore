@@ -244,22 +244,22 @@ export function LoginForm({
       {locked ? (
         <div
           role="alert"
-          className="rounded-[11px] border border-[#f0d9a8] bg-[#fff9ec] px-3.5 py-3"
+          className="rounded-[8px] border border-[#f0d9a8] bg-[#fdf1e0] px-3.5 py-3"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[13px] font-medium text-[#8a6100]">
+            <span className="text-[13px] font-medium text-[#94651f]">
               登录尝试过多，已暂时锁定
             </span>
-            <span className="font-mono text-[17px] font-semibold text-[#8a6100] tabular-nums">
+            <span className="font-mono text-[17px] font-semibold text-[#94651f] tabular-nums">
               {formatCountdown(remainingSeconds)}
             </span>
           </div>
-          <p className="mt-1 text-[11px] leading-6 text-[#8a6100]/90">
+          <p className="mt-1 text-[11px] leading-6 text-[#94651f]/90">
             倒计时结束前无法提交；切换页面后再返回，剩余时间会按实际时间继续。
           </p>
         </div>
       ) : error ? (
-        <p role="alert" className="rounded-[11px] bg-[#fdf2f1] px-3 py-2 text-[13px] text-[#c0392b]">
+        <p role="alert" className="rounded-[8px] bg-[#fbe9e7] px-3 py-2 text-[13px] text-[#a33a2f]">
           {error}
         </p>
       ) : null}
