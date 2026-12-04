@@ -196,7 +196,7 @@ export function LoginForm({
       clearCooldown();
       const data = payload as LoginResponse | null;
       const role = data?.role === "developer" ? "developer" : "admin";
-      const fallback = role === "admin" ? "/admin/apps" : "/developer/apps";
+      const fallback = role === "admin" ? "/admin" : "/developer";
       const target = isAllowedTarget(next, role) ? next : data?.redirectTo || fallback;
 
       router.replace(target);

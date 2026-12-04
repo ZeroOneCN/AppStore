@@ -55,7 +55,7 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
         return;
       }
 
-      router.replace("/developer/apps");
+      router.replace("/developer");
       router.refresh();
     } catch {
       setError("网络异常，请检查连接后重试");

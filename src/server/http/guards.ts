@@ -16,7 +16,7 @@ export function loginHref(next: string): string {
  * @param next 登录成功后的目标路径
  * @returns 管理员会话载荷
  */
-export async function requireAdminPage(next = "/admin/apps") {
+export async function requireAdminPage(next = "/admin") {
   try {
     return await requireAdmin();
   } catch {
@@ -29,7 +29,7 @@ export async function requireAdminPage(next = "/admin/apps") {
  * @param next 登录成功后的目标路径
  * @returns 开发者会话载荷
  */
-export async function requireDeveloperPage(next = "/developer/apps") {
+export async function requireDeveloperPage(next = "/developer") {
   try {
     return await requireDeveloper();
   } catch {

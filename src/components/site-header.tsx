@@ -15,8 +15,8 @@ export async function SiteHeader() {
 
   const consoleHref = session
     ? session.role === "admin"
-      ? "/admin/apps"
-      : "/developer/apps"
+      ? "/admin"
+      : "/developer"
     : "/login";
   const consoleLabel = session ? "进入控制台" : "登录";
 

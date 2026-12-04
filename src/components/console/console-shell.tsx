@@ -29,10 +29,10 @@ export function ConsoleShell({
   const initial = username.slice(0, 1).toUpperCase() || "A";
 
   return (
-    <div className="console-shell min-h-screen text-ink">
-      {/* 桌面侧边栏：仅品牌与菜单 */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-[rgba(29,29,31,0.06)] bg-[rgba(255,255,255,0.52)] shadow-[inset_-1px_0_0_rgba(255,255,255,0.75)] backdrop-blur-2xl backdrop-saturate-150 md:flex">
-        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[rgba(29,29,31,0.06)] px-5">
+    <div className="console-shell theme-claude min-h-screen text-ink">
+      {/* 桌面侧边栏：248px 奶油底，仅品牌与菜单 */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-hairline bg-[var(--claude-canvas)] md:flex">
+        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-hairline px-5">
           <BrandLogo size={26} />
           <div className="min-w-0">
             <p className="truncate text-[14px] leading-5 font-semibold tracking-[-0.01em]">应用仓库</p>
@@ -44,12 +44,12 @@ export function ConsoleShell({
           <ConsoleNav items={items} />
         </div>
 
-        <div className="shrink-0 border-t border-[rgba(29,29,31,0.06)] px-5 py-3 text-[11px] leading-5 text-ink-muted">
+        <div className="shrink-0 border-t border-hairline px-5 py-3 text-[11px] leading-5 text-ink-muted">
           自托管分发 · {consoleName}
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col md:pl-64">
+      <div className="flex min-h-screen flex-col md:pl-[248px]">
         {/* 内容区顶部导航：左侧位置信息，右侧登录用户与操作 */}
         <header className="console-topbar">
           <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
@@ -76,8 +76,8 @@ export function ConsoleShell({
                 浏览应用
               </Link>
 
-              <div className="flex items-center gap-2 rounded-full border border-hairline bg-white py-1 pr-3 pl-1">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">
+              <div className="flex items-center gap-2 rounded-[8px] border border-hairline bg-[var(--claude-canvas)] py-1 pr-3 pl-1">
+                <span className="grid size-7 shrink-0 place-items-center rounded-[8px] bg-brand-soft text-[11px] font-semibold text-brand">
                   {initial}
                 </span>
                 <div className="min-w-0 leading-tight">

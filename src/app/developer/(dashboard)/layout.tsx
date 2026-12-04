@@ -11,8 +11,17 @@ import { requireDeveloper } from "@/server/http/session";
 import { syncAchievements } from "@/server/services/achievement.service";
 import { listAnnouncementsForDeveloper } from "@/server/services/announcement.service";
 
-/** 开发者导航配置 */
+/**
+ * 开发者导航配置（v8 目标 IA，共 7 项）。
+ * 新建应用收进我的应用页头；更新日志并入操作日志页签。
+ */
 const NAV_ITEMS: ConsoleNavItem[] = [
+  {
+    href: "/developer",
+    label: "概览",
+    group: "工作台",
+    icon: "M3 12 12 3l9 9M5 10v10h5v-6h4v6h5V10",
+  },
   {
     href: "/developer/apps",
     label: "我的应用",
@@ -20,40 +29,28 @@ const NAV_ITEMS: ConsoleNavItem[] = [
     icon: "M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z",
   },
   {
-    href: "/developer/apps/new",
-    label: "新建应用",
-    group: "应用",
-    icon: "M4 5h16v14H4V5Zm8 3v8m-4-4h8",
-  },
-  {
     href: "/developer/analytics",
     label: "数据统计",
-    group: "运营",
+    group: "数据",
     icon: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   },
   {
     href: "/developer/achievements",
     label: "我的成就",
-    group: "运营",
+    group: "数据",
     icon: "M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8",
-  },
-  {
-    href: "/developer/logs",
-    label: "操作日志",
-    group: "运营",
-    icon: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
-  },
-  {
-    href: "/developer/changelog",
-    label: "更新日志",
-    group: "资源",
-    icon: "M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Zm3 5h6M9 12h6",
   },
   {
     href: "/developer/docs",
     label: "接入文档",
     group: "资源",
     icon: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm4 4h7M9 12h7",
+  },
+  {
+    href: "/developer/logs",
+    label: "操作日志",
+    group: "资源",
+    icon: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   },
   {
     href: "/developer/settings",
@@ -78,7 +75,7 @@ async function DeveloperShell({ children }: { children: React.ReactNode }) {
     username = session.username;
     developerId = session.sub;
   } catch {
-    redirect("/login?next=%2Fdeveloper%2Fapps");
+    redirect("/login?next=%2Fdeveloper");
   }
 
   // 公告加载失败不影响后台正常使用

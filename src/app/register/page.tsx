@@ -16,7 +16,7 @@ async function RegisterContent() {
 
   const session = await getSession();
   if (session) {
-    redirect(session.role === "admin" ? "/admin/apps" : "/developer/apps");
+    redirect(session.role === "admin" ? "/admin" : "/developer");
   }
 
   const { siteName, registrationMode } = await getSiteSettings();

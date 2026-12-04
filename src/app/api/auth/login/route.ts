@@ -16,8 +16,8 @@ const loginSchema = z.object({
 
 /** 登录成功后按角色进入的控制台首页 */
 const HOME_BY_ROLE = {
-  admin: "/admin/apps",
-  developer: "/developer/apps",
+  admin: "/admin",
+  developer: "/developer",
 } as const;
 
 /**

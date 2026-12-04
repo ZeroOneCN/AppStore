@@ -32,7 +32,7 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
 
   const session = await getSession();
   if (session) {
-    redirect(session.role === "admin" ? "/admin/apps" : "/developer/apps");
+    redirect(session.role === "admin" ? "/admin" : "/developer");
   }
 
   const next = readNext(await searchParams);

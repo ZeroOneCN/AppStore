@@ -46,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
         role: "developer",
         username: developer.username,
         displayName: developer.displayName || undefined,
-        redirectTo: "/developer/apps",
+        redirectTo: "/developer",
       },
       { headers: { "Cache-Control": "no-store" } },
     );
