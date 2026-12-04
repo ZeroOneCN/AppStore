@@ -33,6 +33,12 @@ const SECURITY_ACTIONS = new Set([
   "developer.reset-password",
 ]);
 
+/** 快捷筛选：归属与协作相关动作，覆盖一次变化的多个 action */
+const ACTION_PRESETS: Record<string, string[]> = {
+  transfer: ["app.transfer"],
+  collaborator: ["app.collaborator.add", "app.collaborator.remove"],
+};
+
 /**
  * 读取单个查询参数。
  * @param params 查询参数
@@ -169,6 +175,8 @@ async function LogsContent({ searchParams }: { searchParams: SearchParams }) {
 
   const keyword = readParam(params, "q").slice(0, 60);
   const action = readParam(params, "action");
+  const presetKey = readParam(params, "preset");
+  const presetActions = ACTION_PRESETS[presetKey] ?? [];
   const range = readParam(params, "range");
   const span = RANGE_MS[range];
 
@@ -176,17 +184,19 @@ async function LogsContent({ searchParams }: { searchParams: SearchParams }) {
     page: readPage(params),
     pageSize: 20,
     keyword,
-    action: action in AUDIT_ACTION_LABEL ? action : "",
+    action: presetActions.length ? "" : action in AUDIT_ACTION_LABEL ? action : "",
+    actions: presetActions,
     from: span ? millisecondsAgo(span) : undefined,
   });
   const { items: logs, total, page, totalPages } = result;
 
   const search = new URLSearchParams();
   if (keyword) search.set("q", keyword);
-  if (action) search.set("action", action);
+  if (presetActions.length) search.set("preset", presetKey);
+  else if (action) search.set("action", action);
   if (span) search.set("range", range);
 
-  const filtered = Boolean(keyword || action || span);
+  const filtered = Boolean(keyword || action || presetActions.length || span);
 
   return (
     <div className="w-full">
@@ -211,6 +221,7 @@ async function LogsContent({ searchParams }: { searchParams: SearchParams }) {
         keyword={keyword}
         action={action}
         range={span ? range : ""}
+        preset={presetActions.length ? presetKey : ""}
       />
 
       <div className="mt-4">

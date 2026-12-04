@@ -73,6 +73,20 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "dev.release.set-current": "开发者切换当前版本",
   "dev.release.archive": "开发者归档版本",
   "dev.release.delete": "开发者删除版本",
+  "dev.release.update": "开发者更新版本",
+  "dev.release.overwrite": "开发者覆盖上传版本",
+  "dev.release.prune": "开发者清理旧版本",
+  "dev.screenshot.reorder": "开发者调整截图顺序",
+  "dev.apikey.create": "签发 API Key",
+  "dev.apikey.revoke": "吊销 API Key",
+  "screenshot.reorder": "调整截图顺序",
+  "release.update": "更新版本",
+  "section.create": "创建分区",
+  "section.update": "更新分区",
+  "section.delete": "删除分区",
+  "section.reorder": "调整分区顺序",
+  "recommendation.update": "更新首页推荐",
+  "developer.permissions": "调整开发者权限",
 };
 
 /**
@@ -136,6 +150,8 @@ export interface AuditLogQuery {
   actor?: string;
   /** 操作类型精确匹配，取值见 AUDIT_ACTION_LABEL 的键 */
   action?: string;
+  /** 多操作类型匹配（如协作者变更），优先于 action */
+  actions?: string[];
   /** 关键词，匹配对象、说明、操作者与来源 IP */
   keyword?: string;
   /** 起始时间（含） */
@@ -156,7 +172,11 @@ export async function listAuditLogs(query: AuditLogQuery = {}): Promise<AuditLog
 
   const where: Prisma.AuditLogWhereInput = {
     ...(query.actor ? { actor: query.actor } : {}),
-    ...(query.action ? { action: query.action } : {}),
+    ...(query.actions?.length
+      ? { action: { in: query.actions } }
+      : query.action
+        ? { action: query.action }
+        : {}),
     ...(keyword
       ? {
           OR: [
