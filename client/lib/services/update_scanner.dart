@@ -9,6 +9,7 @@ import '../data/update_repository.dart';
 import 'analytics_service.dart';
 import 'install_service.dart';
 import 'local_install_registry.dart';
+import 'update_preferences.dart';
 
 /// 一次更新扫描的结果。
 class UpdateScanResult {
@@ -250,6 +251,16 @@ class UpdateScanner {
       }
     }
 
+    // 过滤用户忽略的更新；强制更新不可忽略
+    await UpdatePreferences.instance.ensureLoaded();
+    items.removeWhere((item) {
+      if (item.forceUpdate) return false;
+      return UpdatePreferences.instance.isIgnored(
+        item.packageName,
+        item.latest?.versionCode ?? 0,
+      );
+    });
+
     items.sort((a, b) {
       if (a.forceUpdate != b.forceUpdate) return a.forceUpdate ? -1 : 1;
       return a.appName.compareTo(b.appName);
@@ -274,7 +285,8 @@ class UpdateScanner {
       final deviceId = await AnalyticsService.instance.deviceId();
       final deviceMac = await AnalyticsService.instance.deviceMac();
       final device = await AnalyticsService.instance.deviceInfo();
-      final payload = Map<String, int>.from(installed)..remove(info.packageName);
+      final payload = Map<String, int>.from(installed)
+        ..remove(info.packageName);
       return await UpdateRepository.instance.sync(
         deviceId: deviceId,
         selfPackage: info.packageName,

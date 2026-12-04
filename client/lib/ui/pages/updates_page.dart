@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
 import '../../core/design.dart';
+import '../../core/glass.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
 import '../../services/install_task_service.dart';
+import '../../services/update_preferences.dart';
 import '../../services/update_scanner.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/glass_kit.dart';
 import '../widgets/inline_install.dart';
 import '../widgets/page_title.dart';
 import '../widgets/state_views.dart';
@@ -36,6 +39,8 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AppConfig.instance.addListener(_onConfigChanged);
+    UpdatePreferences.instance.addListener(_onIgnoredChanged);
+    UpdatePreferences.instance.ensureLoaded();
     _load();
   }
 
@@ -43,7 +48,13 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppConfig.instance.removeListener(_onConfigChanged);
+    UpdatePreferences.instance.removeListener(_onIgnoredChanged);
     super.dispose();
+  }
+
+  /// 忽略记录变化后重新扫描，列表与角标同步收敛。
+  void _onIgnoredChanged() {
+    if (mounted) _load();
   }
 
   @override
@@ -193,6 +204,136 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
     if (confirmed == true) InstallTaskService.instance.stopQueue();
   }
 
+  /// 弹出忽略选项：仅压住当前版本，或永久不再提示。
+  Future<void> _showIgnoreActions(UpdateItem item) async {
+    final latest = item.latest;
+    if (latest == null) return;
+
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '忽略「${item.appName}」的更新',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.snooze_rounded),
+              title: const Text('忽略本次版本'),
+              subtitle: Text('v${latest.versionName} 不再提示，下个版本照常提醒'),
+              onTap: () => Navigator.of(sheetContext).pop('once'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.block_rounded),
+              title: const Text('永久忽略'),
+              subtitle: const Text('除非在忽略列表恢复，否则不再检测'),
+              onTap: () => Navigator.of(sheetContext).pop('forever'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (action == null) return;
+
+    if (action == 'once') {
+      await UpdatePreferences.instance.ignoreOnce(
+        packageName: item.packageName,
+        appName: item.appName,
+        latestVersionCode: latest.versionCode,
+      );
+    } else {
+      await UpdatePreferences.instance.ignoreForever(
+        packageName: item.packageName,
+        appName: item.appName,
+      );
+    }
+    if (mounted) await _load();
+  }
+
+  /// 已忽略列表：逐条恢复，恢复后重新参与更新检测。
+  Future<void> _showIgnoredSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListenableBuilder(
+          listenable: UpdatePreferences.instance,
+          builder: (context, _) {
+            final records = UpdatePreferences.instance.ignored;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          '已忽略的更新',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${records.length} 个',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: GlassColors.of(context).textFaint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (records.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 20, 20, 32),
+                    child: Text('暂无忽略项'),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 360),
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final record in records)
+                          ListTile(
+                            title: Text(record.appName),
+                            subtitle: Text(
+                              record.permanent
+                                  ? '永久忽略'
+                                  : '忽略到版本 ${record.untilVersionCode}',
+                            ),
+                            trailing: TextButton(
+                              onPressed: () => UpdatePreferences.instance
+                                  .restore(record.packageName),
+                              child: const Text('恢复'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 8),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(body: SafeArea(bottom: false, child: _buildBody()));
@@ -222,6 +363,13 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
         children: [
           const PageTitle(text: '更新'),
           const SizedBox(height: 12),
+          if (UpdatePreferences.instance.ignored.isNotEmpty) ...[
+            _IgnoredBar(
+              count: UpdatePreferences.instance.ignored.length,
+              onTap: _showIgnoredSheet,
+            ),
+            const SizedBox(height: 10),
+          ],
           if (_items.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 48),
@@ -248,6 +396,9 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
                 item: item,
                 onUpdate: () => _updateOne(item),
                 onTap: () => _openDetail(item),
+                onIgnore: item.forceUpdate
+                    ? null
+                    : () => _showIgnoreActions(item),
               ),
           ],
           if (_items.isNotEmpty) ...[
@@ -259,6 +410,40 @@ class _UpdatesPageState extends State<UpdatesPage> with WidgetsBindingObserver {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 已忽略入口：一行玻璃条，点按打开忽略列表。
+class _IgnoredBar extends StatelessWidget {
+  const _IgnoredBar({required this.count, required this.onTap});
+
+  /// 已忽略数量。
+  final int count;
+
+  /// 打开忽略列表。
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = GlassColors.of(context);
+    return GlassPanel(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+      child: Row(
+        children: [
+          Icon(Icons.visibility_off_outlined, size: 15, color: c.textFaint),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              '已忽略 $count 个更新',
+              style: TextStyle(fontSize: 12.5, color: c.textDim),
+            ),
+          ),
+          Text('管理', style: TextStyle(fontSize: 12.5, color: c.accent)),
+          Icon(Icons.chevron_right_rounded, size: 16, color: c.accent),
         ],
       ),
     );
@@ -286,8 +471,8 @@ class _AllUpdateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final c = GlassColors.of(context);
     final running = queue != null;
     final label = running
         ? '更新中 ${queue!.index}/${queue!.total} · 点按停止'
@@ -300,10 +485,9 @@ class _AllUpdateButton extends StatelessWidget {
         height: 34,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: scheme.primary.withValues(
-            alpha: AppColors.tintAlpha(theme.brightness),
-          ),
+          color: c.surfaceRaised,
           borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(color: c.border),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -341,6 +525,7 @@ class _UpdateCard extends StatelessWidget {
     required this.item,
     required this.onUpdate,
     required this.onTap,
+    this.onIgnore,
   });
 
   final UpdateItem item;
@@ -351,10 +536,14 @@ class _UpdateCard extends StatelessWidget {
   /// 查看详情回调。
   final VoidCallback onTap;
 
+  /// 忽略回调，强制更新时为空。
+  final VoidCallback? onIgnore;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final c = GlassColors.of(context);
     // 所有更新项统一浅蓝胶囊：不再让第一项单独用实心蓝，颜色差异只会干扰判断
     final tint = AppColors.tintAlpha(theme.brightness);
     final latest = item.latest;
@@ -364,12 +553,12 @@ class _UpdateCard extends StatelessWidget {
         : 'v${latest.versionName}（${latest.versionCode}）'
               '${item.forceUpdate ? ' · 强制更新' : ''}';
 
-    // 更新行与推荐/排行共用无底色列表样式：不再套卡片与描边，行距更紧凑
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+    // 更新项统一玻璃卡片，与推荐/排行保持一致
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: GlassPanel(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(
           children: [
             AppIcon(name: item.appName, iconUrl: item.iconUrl, size: 44),
@@ -427,6 +616,22 @@ class _UpdateCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
+            if (onIgnore != null)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onIgnore,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 18,
+                    color: c.textFaint,
+                  ),
+                ),
+              ),
             // 下载/安装进度直接落在这一颗胶囊上，不再跳转下载页
             ValueListenableBuilder<InstallTask?>(
               valueListenable: InstallTaskService.instance.watch(
