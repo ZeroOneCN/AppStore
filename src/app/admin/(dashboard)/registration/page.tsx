@@ -1,57 +1,9 @@
-import { connection } from "next/server";
-import { Suspense } from "react";
-import { InviteCodeManager } from "@/components/admin/invite-code-manager";
-import { RegistrationModeForm } from "@/components/admin/registration-mode-form";
-import { PageHeader } from "@/components/page-header";
-import { requireAdminPage } from "@/server/http/guards";
-import { countInviteCodes, listInviteCodes } from "@/server/services/invite-code.service";
-import { getSiteSettings } from "@/server/services/settings.service";
+import { redirect } from "next/navigation";
 
 /**
- * 注册管理数据区：注册模式与邀请码。
- * @returns 注册管理内容
+ * 旧「注册管理」入口，重定向到账号管理的注册设置页签。
+ * @returns 不渲染内容
  */
-async function RegistrationContent() {
-  await connection();
-  await requireAdminPage("/admin/registration");
-
-  const [{ registrationMode }, items, stats] = await Promise.all([
-    getSiteSettings(),
-    listInviteCodes(),
-    countInviteCodes(),
-  ]);
-
-  return (
-    <div className="w-full">
-      <PageHeader
-        title="注册管理"
-        description="控制开发者自助注册，并管理邀请码；配置保存在数据库后台并优先生效"
-      />
-
-      <div className="grid items-start gap-5">
-        <RegistrationModeForm mode={registrationMode} />
-        <InviteCodeManager items={items} stats={stats} />
-      </div>
-    </div>
-  );
-}
-
-/**
- * 注册管理页。
- * @returns 页面内容
- */
-export default function AdminRegistrationPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="w-full animate-pulse space-y-4">
-          <div className="h-10 w-40 rounded-xl bg-parchment" />
-          <div className="h-64 rounded-[18px] bg-parchment" />
-          <div className="h-80 rounded-[18px] bg-parchment" />
-        </div>
-      }
-    >
-      <RegistrationContent />
-    </Suspense>
-  );
+export default function AdminRegistrationRedirect() {
+  redirect("/admin/accounts?tab=registration");
 }
