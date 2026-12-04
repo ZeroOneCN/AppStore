@@ -1,5 +1,8 @@
 package com.appstore.appstore_client
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -8,6 +11,10 @@ import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -23,7 +30,22 @@ class MainActivity : FlutterActivity() {
     private companion object {
         /** 与 Dart 侧 InstallService 保持一致的通道名。 */
         const val CHANNEL_NAME = "com.appstore.client/installer"
+
+        /** 下载任务通知通道名，与 Dart 侧 DownloadNotificationService 对应。 */
+        const val NOTIFICATION_CHANNEL_NAME = "com.appstore.client/notifications"
+
+        /** 通知渠道 ID，低优先级、无提示音，只展示进度。 */
+        const val DOWNLOAD_CHANNEL_ID = "appstore_downloads"
+
+        /** 通知权限请求码。 */
+        const val NOTIFICATION_PERMISSION_REQUEST = 9101
+
+        /** 下载进度通知 ID，同一时刻只维护一条汇总通知。 */
+        const val DOWNLOAD_NOTIFICATION_ID = 9101
     }
+
+    /** 等待系统通知权限对话框返回的 Flutter 回调。 */
+    private var pendingNotificationResult: MethodChannel.Result? = null
 
     /**
      * 注册原生方法通道。
@@ -102,6 +124,162 @@ class MainActivity : FlutterActivity() {
                     result.error("INSTALL_FAILED", error.message ?: "操作失败", null)
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NOTIFICATION_CHANNEL_NAME)
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "showProgress" -> {
+                            val id = (call.argument<Number>("id"))?.toInt()
+                                ?: DOWNLOAD_NOTIFICATION_ID
+                            result.success(
+                                showDownloadNotification(
+                                    id = id,
+                                    title = call.argument<String>("title") ?: "正在下载",
+                                    text = call.argument<String>("text").orEmpty(),
+                                    progress = (call.argument<Number>("progress"))?.toInt() ?: -1,
+                                ),
+                            )
+                        }
+                        "cancel" -> {
+                            val id = (call.argument<Number>("id"))?.toInt()
+                                ?: DOWNLOAD_NOTIFICATION_ID
+                            NotificationManagerCompat.from(this).cancel(id)
+                            result.success(null)
+                        }
+                        "requestNotificationPermission" -> requestNotificationPermission(result)
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) {
+                    result.error("NOTIFICATION_FAILED", error.message ?: "通知操作失败", null)
+                }
+            }
+    }
+
+    /**
+     * 处理通知权限对话框结果，把是否授予回传给等待中的 Flutter 调用。
+     *
+     * @param requestCode 请求码
+     * @param permissions 申请的权限
+     * @param grantResults 授予结果
+     */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != NOTIFICATION_PERMISSION_REQUEST) return
+        val granted = grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        pendingNotificationResult?.success(granted)
+        pendingNotificationResult = null
+    }
+
+    /**
+     * 申请通知权限：Android 13 起需要运行时授权，低版本直接返回当前状态。
+     *
+     * 同一次请求未结束时重复调用会先把旧回调以 false 结束，避免回调悬挂。
+     *
+     * @param result Flutter 方法通道结果回调
+     */
+    private fun requestNotificationPermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            result.success(canPostNotifications())
+            return
+        }
+        if (canPostNotifications()) {
+            result.success(true)
+            return
+        }
+        pendingNotificationResult?.success(false)
+        pendingNotificationResult = result
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            NOTIFICATION_PERMISSION_REQUEST,
+        )
+    }
+
+    /**
+     * 判断当前是否允许发通知。
+     *
+     * @return 允许发通知返回 true
+     */
+    private fun canPostNotifications(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+        return NotificationManagerCompat.from(this).areNotificationsEnabled()
+    }
+
+    /**
+     * 展示或刷新下载进度通知。
+     *
+     * 通知为常驻（不可滑动清除），点击回到应用；下载结束后由 Dart 侧主动取消。
+     *
+     * @param id 通知 ID
+     * @param title 标题
+     * @param text 副标题，通常是当前应用与百分比
+     * @param progress 0–100，负数表示不确定进度
+     * @return 是否成功发出通知（缺少权限时返回 false）
+     */
+    private fun showDownloadNotification(
+        id: Int,
+        title: String,
+        text: String,
+        progress: Int,
+    ): Boolean {
+        ensureDownloadChannel()
+        if (!canPostNotifications()) return false
+
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = android.app.PendingIntent.getActivity(
+            this,
+            0,
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = NotificationCompat.Builder(this, DOWNLOAD_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(pendingIntent)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+        if (progress in 0..100) {
+            builder.setProgress(100, progress, false)
+        } else {
+            builder.setProgress(0, 0, true)
+        }
+        NotificationManagerCompat.from(this).notify(id, builder.build())
+        return true
+    }
+
+    /**
+     * 创建下载通知渠道（Android 8 起必须），已存在时直接复用。
+     */
+    private fun ensureDownloadChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (manager.getNotificationChannel(DOWNLOAD_CHANNEL_ID) != null) return
+        val channel = NotificationChannel(
+            DOWNLOAD_CHANNEL_ID,
+            "下载任务",
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = "显示应用下载与安装进度"
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(channel)
     }
 
     /**

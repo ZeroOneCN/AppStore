@@ -10,6 +10,7 @@ import '../core/app_messenger.dart';
 import '../data/app_repository.dart';
 import '../data/models.dart';
 import 'analytics_service.dart';
+import 'download_notification_service.dart';
 import 'download_service.dart';
 import 'install_service.dart';
 import 'installed_apps_service.dart';
@@ -740,5 +741,99 @@ class InstallTaskService with WidgetsBindingObserver {
   void _emit(String key, InstallTask? task) {
     _watchers.putIfAbsent(key, () => ValueNotifier<InstallTask?>(null)).value =
         task;
+    _syncDownloadNotification();
+  }
+
+  /// 上次通知内容签名，内容不变时不重复刷新通知栏。
+  String? _lastNotificationSignature;
+
+  /// 把当前进行中的任务汇总成一条常驻通知，空闲时移除。
+  ///
+  /// 下载与安装共用一条通知：下载中显示百分比，安装中提示等待系统安装；
+  /// 内容未变化时跳过刷新，避免每个数据块都触发跨端调用。
+  void _syncDownloadNotification() {
+    var downloading = 0;
+    var installing = 0;
+    var queued = 0;
+    var received = 0;
+    var total = 0;
+    var indeterminate = false;
+    String? current;
+
+    for (final notifier in _watchers.values) {
+      final task = notifier.value;
+      if (task == null) continue;
+      switch (task.phase) {
+        case InstallPhase.downloading:
+          downloading++;
+          current ??= task.name;
+          received += task.received;
+          if (task.total > 0) {
+            total += task.total;
+          } else {
+            indeterminate = true;
+          }
+        case InstallPhase.preparing:
+          downloading++;
+          current ??= task.name;
+          indeterminate = true;
+        case InstallPhase.installing:
+          installing++;
+          current ??= task.name;
+        case InstallPhase.queued:
+          queued++;
+        case InstallPhase.needPermission:
+        case InstallPhase.done:
+        case InstallPhase.failed:
+          break;
+      }
+    }
+
+    if (downloading == 0 && installing == 0 && queued == 0) {
+      if (_lastNotificationSignature != null) {
+        _lastNotificationSignature = null;
+        DownloadNotificationService.instance.clear();
+      }
+      return;
+    }
+
+    final progress = indeterminate || total <= 0
+        ? -1
+        : (received * 100 ~/ total).clamp(0, 100).toInt();
+
+    final String title;
+    if (downloading > 0) {
+      title = downloading > 1
+          ? '正在下载 $downloading 个应用'
+          : '正在下载 ${current ?? '应用'}';
+    } else if (installing > 0) {
+      title = installing > 1
+          ? '正在安装 $installing 个应用'
+          : '正在安装 ${current ?? '应用'}';
+    } else {
+      title = '等待下载';
+    }
+
+    final String text;
+    if (downloading > 0) {
+      if (progress < 0) {
+        text = '正在连接服务器';
+      } else {
+        text = downloading > 1 ? '${current ?? '应用'} · $progress%' : '$progress%';
+      }
+    } else if (installing > 0) {
+      text = '等待系统安装';
+    } else {
+      text = '即将开始';
+    }
+
+    final signature = '$title|$text|$progress';
+    if (signature == _lastNotificationSignature) return;
+    _lastNotificationSignature = signature;
+    DownloadNotificationService.instance.show(
+      title: title,
+      text: text,
+      progress: progress,
+    );
   }
 }
