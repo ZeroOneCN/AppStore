@@ -432,7 +432,7 @@ export async function updateDeveloperApp(
   appId: string,
   input: Partial<Omit<AppInput, "developerId" | "pinned">>,
 ): Promise<App> {
-  await assertDeveloperApp(appId, developerId);
+  await assertDeveloperAppWrite(appId, developerId);
   if (input.visibility === "PRIVATE") {
     const developer = await prisma.developer.findUnique({
       where: { id: developerId },
