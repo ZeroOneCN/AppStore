@@ -9,6 +9,10 @@ const createSchema = z.object({
   username: z.string().trim().min(3).max(32),
   displayName: z.string().trim().max(40).optional(),
   password: z.string().min(8).max(64),
+  /** 应用数量上限，0 表示不限制 */
+  maxApps: z.number().int().min(0).max(10000).optional(),
+  /** 是否允许创建私有应用 */
+  allowPrivateApps: z.boolean().optional(),
 });
 
 /**
@@ -56,6 +60,8 @@ export async function POST(request: Request): Promise<Response> {
         username: developer.username,
         displayName: developer.displayName,
         status: developer.status,
+        maxApps: developer.maxApps,
+        allowPrivateApps: developer.allowPrivateApps,
         createdAt: developer.createdAt.toISOString(),
       },
       { status: 201, headers: { "Cache-Control": "no-store" } },

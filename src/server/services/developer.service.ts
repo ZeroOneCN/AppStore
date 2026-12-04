@@ -21,6 +21,11 @@ export interface DeveloperListItem {
   displayName: string;
   status: DeveloperStatus;
   appCount: number;
+  privateCount: number;
+  /** 应用数量上限，0 表示不限制 */
+  maxApps: number;
+  /** 是否允许创建私有应用 */
+  allowPrivateApps: boolean;
   createdAt: string;
 }
 
@@ -29,6 +34,10 @@ export interface CreateDeveloperInput {
   username: string;
   displayName?: string;
   password: string;
+  /** 应用数量上限，0 表示不限制 */
+  maxApps?: number;
+  /** 是否允许把应用设为私有 */
+  allowPrivateApps?: boolean;
 }
 
 /**
@@ -49,7 +58,7 @@ function assertPassword(password: string): void {
 export async function listDevelopers(): Promise<DeveloperListItem[]> {
   const rows = await prisma.developer.findMany({
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { apps: true } } },
+    include: { apps: { select: { visibility: true } } },
   });
 
   return rows.map((row) => ({
@@ -57,7 +66,10 @@ export async function listDevelopers(): Promise<DeveloperListItem[]> {
     username: row.username,
     displayName: row.displayName,
     status: row.status === "DISABLED" ? "DISABLED" : "ACTIVE",
-    appCount: row._count.apps,
+    appCount: row.apps.length,
+    privateCount: row.apps.filter((app) => app.visibility === "PRIVATE").length,
+    maxApps: row.maxApps,
+    allowPrivateApps: row.allowPrivateApps,
     createdAt: row.createdAt.toISOString(),
   }));
 }
@@ -84,8 +96,69 @@ export async function createDeveloper(input: CreateDeveloperInput): Promise<Deve
       displayName: input.displayName?.trim() ?? "",
       passwordHash: await hashPassword(input.password),
       status: "ACTIVE",
+      maxApps: input.maxApps ?? 0,
+      allowPrivateApps: input.allowPrivateApps ?? true,
     },
   });
+}
+
+/**
+ * 更新开发者的能力额度：应用数量上限与私有应用开关。
+ * @param id 开发者 ID
+ * @param input 需要更新的字段
+ * @returns 更新后的开发者记录
+ * @throws AppError 开发者不存在或额度非法时抛出
+ */
+export async function updateDeveloperPermissions(
+  id: string,
+  input: { maxApps?: number; allowPrivateApps?: boolean },
+): Promise<Developer> {
+  if (input.maxApps !== undefined) {
+    if (!Number.isInteger(input.maxApps) || input.maxApps < 0 || input.maxApps > 10000) {
+      throw new AppError("VALIDATION_FAILED", "应用上限必须为 0-10000 的整数，0 表示不限制");
+    }
+  }
+  const exists = await prisma.developer.findUnique({ where: { id }, select: { id: true } });
+  if (!exists) throw new AppError("NOT_FOUND", "开发者不存在");
+
+  return prisma.developer.update({
+    where: { id },
+    data: {
+      ...(input.maxApps !== undefined ? { maxApps: input.maxApps } : {}),
+      ...(input.allowPrivateApps !== undefined
+        ? { allowPrivateApps: input.allowPrivateApps }
+        : {}),
+    },
+  });
+}
+
+/**
+ * 校验开发者能否创建指定可见性的应用。
+ * @param developerId 开发者 ID
+ * @param visibility 目标可见性
+ * @param extraSlots 额外占用名额（批量创建时预留）
+ * @returns 无
+ * @throws AppError 超出应用额度或未开放私有应用时抛出 FORBIDDEN
+ */
+async function assertDeveloperCanCreateApp(
+  developerId: string,
+  visibility: "PUBLIC" | "PRIVATE",
+  extraSlots = 0,
+): Promise<void> {
+  const developer = await prisma.developer.findUnique({
+    where: { id: developerId },
+    select: { maxApps: true, allowPrivateApps: true },
+  });
+  if (!developer) throw new AppError("NOT_FOUND", "开发者不存在");
+  if (visibility === "PRIVATE" && !developer.allowPrivateApps) {
+    throw new AppError("FORBIDDEN", "管理员未开放私有应用，请创建公开应用");
+  }
+  if (developer.maxApps > 0) {
+    const count = await prisma.app.count({ where: { developerId } });
+    if (count + extraSlots >= developer.maxApps) {
+      throw new AppError("FORBIDDEN", `应用数量已达上限（${developer.maxApps}），请联系管理员调整额度`);
+    }
+  }
 }
 
 /**
@@ -264,10 +337,12 @@ export async function createDeveloperApp(
   developerId: string,
   input: Omit<AppInput, "developerId" | "pinned">,
 ): Promise<App> {
+  const visibility = input.visibility === "PRIVATE" ? "PRIVATE" : "PUBLIC";
+  await assertDeveloperCanCreateApp(developerId, visibility);
   return createApp({
     ...input,
     developerId,
-    visibility: input.visibility ?? "PUBLIC",
+    visibility,
     pinned: false,
   });
 }
@@ -286,5 +361,14 @@ export async function updateDeveloperApp(
   input: Partial<Omit<AppInput, "developerId" | "pinned">>,
 ): Promise<App> {
   await assertDeveloperApp(appId, developerId);
+  if (input.visibility === "PRIVATE") {
+    const developer = await prisma.developer.findUnique({
+      where: { id: developerId },
+      select: { allowPrivateApps: true },
+    });
+    if (!developer?.allowPrivateApps) {
+      throw new AppError("FORBIDDEN", "管理员未开放私有应用，无法把该应用设为私有");
+    }
+  }
   return updateApp(appId, input);
 }

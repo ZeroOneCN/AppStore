@@ -31,6 +31,10 @@ model Developer {
   status       String   @default("ACTIVE")
   /// 会话版本：注销、改密或管理员重置密码时自增，使旧令牌立即失效
   tokenVersion Int      @default(0)
+  /// 允许创建的应用数量上限，0 表示不限制
+  maxApps      Int      @default(0)
+  /// 是否允许把应用设为私有
+  allowPrivateApps Boolean @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   apps         App[]

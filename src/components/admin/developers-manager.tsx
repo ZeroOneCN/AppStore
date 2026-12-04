@@ -12,6 +12,9 @@ interface CreateState {
   username: string;
   displayName: string;
   password: string;
+  /** 应用数量上限，字符串便于输入，提交时转数字，0 表示不限 */
+  maxApps: string;
+  allowPrivateApps: boolean;
 }
 
 /**
@@ -23,7 +26,13 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
-  const [form, setForm] = useState<CreateState>({ username: "", displayName: "", password: "" });
+  const [form, setForm] = useState<CreateState>({
+    username: "",
+    displayName: "",
+    password: "",
+    maxApps: "0",
+    allowPrivateApps: true,
+  });
   const [creating, setCreating] = useState(false);
   const [acting, setActing] = useState<string | null>(null);
   const [oneTimePassword, setOneTimePassword] = useState<{ username: string; password: string } | null>(
@@ -43,7 +52,13 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
       const response = await fetch("/api/admin/developers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          username: form.username,
+          displayName: form.displayName,
+          password: form.password,
+          maxApps: Number(form.maxApps) || 0,
+          allowPrivateApps: form.allowPrivateApps,
+        }),
       });
       const data: unknown = await response.json().catch(() => null);
       if (!response.ok) {
@@ -51,12 +66,49 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
         return;
       }
       toast.success(`已创建开发者 ${form.username}，请把初始密码告知对方`);
-      setForm({ username: "", displayName: "", password: "" });
+      setForm({
+        username: "",
+        displayName: "",
+        password: "",
+        maxApps: "0",
+        allowPrivateApps: true,
+      });
       router.refresh();
     } catch {
       toast.error("网络异常，请稍后重试");
     } finally {
       setCreating(false);
+    }
+  }
+
+  /**
+   * 更新开发者的应用额度与私有应用开关。
+   * @param developer 目标开发者
+   * @param patch 需要更新的权限字段
+   * @returns 无
+   */
+  async function updatePermissions(
+    developer: DeveloperListItem,
+    patch: { maxApps?: number; allowPrivateApps?: boolean },
+  ): Promise<void> {
+    setActing(`${developer.id}:perm`);
+    try {
+      const response = await fetch(`/api/admin/developers/${developer.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        toast.error(errorMessageOf(data, "更新权限失败"));
+        return;
+      }
+      toast.success("权限已更新");
+      router.refresh();
+    } catch {
+      toast.error("网络异常，操作失败");
+    } finally {
+      setActing(null);
     }
   }
 
@@ -204,6 +256,36 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
               {creating ? "创建中…" : "创建账号"}
             </button>
           </div>
+          <div className="sm:col-span-4">
+            <div className="flex flex-wrap items-end gap-5 rounded-[10px] border border-hairline bg-[var(--claude-soft)] px-3.5 py-3">
+              <div>
+                <label htmlFor="dev-max-apps" className={labelClass}>
+                  应用上限
+                </label>
+                <input
+                  id="dev-max-apps"
+                  type="number"
+                  min={0}
+                  max={10000}
+                  value={form.maxApps}
+                  onChange={(event) => setForm((prev) => ({ ...prev, maxApps: event.target.value }))}
+                  className={`${inputClass} w-28`}
+                />
+                <p className="mt-1 text-[11px] text-ink-muted">0 表示不限制</p>
+              </div>
+              <label className="flex items-center gap-2 pb-1 text-[13px] text-ink">
+                <input
+                  type="checkbox"
+                  checked={form.allowPrivateApps}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, allowPrivateApps: event.target.checked }))
+                  }
+                  className="h-4 w-4 accent-[var(--color-brand)]"
+                />
+                允许创建私有应用
+              </label>
+            </div>
+          </div>
         </form>
 
         {oneTimePassword ? (
@@ -236,7 +318,8 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
                 <tr>
                   <th>开发者</th>
                   <th>状态</th>
-                  <th className="is-right">应用</th>
+                  <th className="is-right">应用 / 上限</th>
+                  <th>私有应用</th>
                   <th>创建时间</th>
                   <th className="is-right">操作</th>
                 </tr>
@@ -259,7 +342,49 @@ export function DevelopersManager({ developers }: { developers: DeveloperListIte
                         <span className="status-pill">停用</span>
                       )}
                     </td>
-                    <td className="is-right">{developer.appCount}</td>
+                    <td className="is-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <span>{developer.appCount}</span>
+                        <span className="text-ink-muted">/</span>
+                        <input
+                          key={`cap-${developer.maxApps}`}
+                          type="number"
+                          min={0}
+                          max={10000}
+                          defaultValue={developer.maxApps}
+                          disabled={acting !== null}
+                          title="0 表示不限制"
+                          onBlur={(event) => {
+                            const next = Number(event.target.value);
+                            if (!Number.isInteger(next) || next < 0) {
+                              event.target.value = String(developer.maxApps);
+                              return;
+                            }
+                            if (next !== developer.maxApps) {
+                              void updatePermissions(developer, { maxApps: next });
+                            }
+                          }}
+                          className="h-7 w-16 rounded-[6px] border border-hairline bg-[var(--claude-canvas)] px-1.5 text-right text-[12px]"
+                        />
+                      </div>
+                    </td>
+                    <td className="is-nowrap">
+                      <label className="inline-flex items-center gap-1.5 text-[12px]">
+                        <input
+                          key={`private-${String(developer.allowPrivateApps)}`}
+                          type="checkbox"
+                          defaultChecked={developer.allowPrivateApps}
+                          disabled={acting !== null}
+                          onChange={(event) =>
+                            void updatePermissions(developer, {
+                              allowPrivateApps: event.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 accent-[var(--color-brand)]"
+                        />
+                        {developer.allowPrivateApps ? "允许" : "禁止"}
+                      </label>
+                    </td>
                     <td className="is-nowrap is-muted">{formatDateTime(developer.createdAt)}</td>
                     <td className="is-nowrap">
                       <div className="flex justify-end gap-1.5">
