@@ -232,10 +232,8 @@ class InstallTaskService with WidgetsBindingObserver {
   DateTime? _resumedAt;
 
   /// 订阅某个应用的任务状态；没有任务时值为 null。
-  ValueListenable<InstallTask?> watch(String key) => _watchers.putIfAbsent(
-    key,
-    () => ValueNotifier<InstallTask?>(null),
-  );
+  ValueListenable<InstallTask?> watch(String key) =>
+      _watchers.putIfAbsent(key, () => ValueNotifier<InstallTask?>(null));
 
   /// 读取某个应用的当前任务。
   InstallTask? taskOf(String key) => _watchers[key]?.value;
@@ -420,7 +418,11 @@ class InstallTaskService with WidgetsBindingObserver {
     for (final entry in ordered) {
       _emit(
         entry.key,
-        InstallTask(key: entry.key, name: entry.name, phase: InstallPhase.queued),
+        InstallTask(
+          key: entry.key,
+          name: entry.name,
+          phase: InstallPhase.queued,
+        ),
       );
     }
 
@@ -451,9 +453,7 @@ class InstallTaskService with WidgetsBindingObserver {
           _fail(entry.key, error.toString().replaceFirst('Exception: ', ''));
         }
 
-        debugPrint(
-          '[Queue] ${entry.key} 阶段=${taskOf(entry.key)?.phase}',
-        );
+        debugPrint('[Queue] ${entry.key} 阶段=${taskOf(entry.key)?.phase}');
 
         if (_queueStopped) break;
         final task = taskOf(entry.key);
@@ -659,10 +659,8 @@ class InstallTaskService with WidgetsBindingObserver {
 
     _installerAt = DateTime.now();
     _resumedAt = null;
-    final launched = await InstallService.instance.installApk(path);
-    if (!launched) {
-      throw const ApiException('无法调起安装程序');
-    }
+    // 按原生能力表依次尝试 Shizuku / Dhizuku / 系统等后端，失败码统一映射
+    await InstallService.instance.installApkAuto(path);
 
     // 安装程序已接手：下载产物不再需要留在私有目录。
     // 只保留刚装完的这一份做增量基线，其余 APK 与所有 .patch 临时文件都清掉。
@@ -740,9 +738,7 @@ class InstallTaskService with WidgetsBindingObserver {
 
   /// 写入某个任务并通知该键的订阅者。
   void _emit(String key, InstallTask? task) {
-    _watchers
-            .putIfAbsent(key, () => ValueNotifier<InstallTask?>(null))
-            .value =
+    _watchers.putIfAbsent(key, () => ValueNotifier<InstallTask?>(null)).value =
         task;
   }
 }

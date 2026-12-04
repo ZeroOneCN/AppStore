@@ -1,5 +1,6 @@
 package com.appstore.appstore_client
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -40,13 +41,28 @@ class MainActivity : FlutterActivity() {
                             openInstallSettings()
                             result.success(null)
                         }
+                        "installerCapabilities" -> result.success(installerCapabilities())
                         "installApk" -> {
                             val path = call.argument<String>("path")
+                            val backend = call.argument<String>("backend") ?: "standard"
                             if (path.isNullOrBlank()) {
                                 result.error("INVALID_PATH", "安装包路径为空", null)
+                            } else if (backend.lowercase() != "standard") {
+                                // 当前构建只集成系统安装；其余后端由 Dart 侧按能力表跳过
+                                result.error("UNKNOWN", "当前构建未集成该安装后端", null)
                             } else {
-                                installApk(path)
-                                result.success(true)
+                                try {
+                                    installApk(path)
+                                    result.success(true)
+                                } catch (error: ActivityNotFoundException) {
+                                    result.error("NO_HANDLER", "系统没有可用的安装程序", null)
+                                } catch (error: SecurityException) {
+                                    result.error("UNKNOWN_SOURCES_PERMISSION", error.message, null)
+                                } catch (error: IllegalStateException) {
+                                    result.error("STORAGE", error.message, null)
+                                } catch (error: Exception) {
+                                    result.error("UNKNOWN", error.message, null)
+                                }
                             }
                         }
                         "getInstalledVersionCodes" -> {
@@ -87,6 +103,16 @@ class MainActivity : FlutterActivity() {
                 }
             }
     }
+
+    /**
+     * 上报当前构建支持的安装后端。
+     *
+     * 系统 Intent 安装始终可用；Shizuku / Dhizuku / Root 需要额外原生依赖
+     * 与运行时授权，未集成时不上报，Dart 侧会按能力表回退到系统安装。
+     *
+     * @return 后端名称列表，小写，与 Dart 侧 InstallerBackend.name 对应
+     */
+    private fun installerCapabilities(): List<String> = listOf("standard")
 
     /**
      * 判断当前应用是否被允许安装未知来源应用。
