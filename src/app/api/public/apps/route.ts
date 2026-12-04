@@ -7,6 +7,7 @@ const querySchema = z.object({
   q: z.string().trim().max(50).optional(),
   category: z.string().trim().max(50).optional(),
   tag: z.string().trim().max(50).optional(),
+  developer: z.string().trim().min(1).max(64).optional(),
   type: z.string().trim().min(2).max(24).optional(),
   sort: z.enum(["recent", "name", "downloads"]).optional(),
 });
@@ -25,6 +26,7 @@ export async function GET(request: Request): Promise<Response> {
       q: params.get("q") ?? undefined,
       category: params.get("category") ?? undefined,
       tag: params.get("tag") ?? undefined,
+      developer: params.get("developer") ?? undefined,
       type: params.get("type") ?? undefined,
       sort: params.get("sort") ?? undefined,
     });
@@ -33,11 +35,12 @@ export async function GET(request: Request): Promise<Response> {
       throw new AppError("VALIDATION_FAILED", "查询参数不合法", parsed.error.issues);
     }
 
-    const { q, category, tag, type, sort } = parsed.data;
+    const { q, category, tag, developer, type, sort } = parsed.data;
     const items = await listPublicApps({
       q: q || undefined,
       category: category || undefined,
       tag: tag || undefined,
+      developer: developer || undefined,
       type,
       sort,
     });

@@ -46,15 +46,21 @@ class _DeveloperPageState extends State<DeveloperPage> {
   }
 
   /// 拉取全量应用并筛出当前开发者的作品。
+  ///
+  /// 新版本服务端支持 `developer` 参数直接筛选；旧服务端会忽略该参数，
+  /// 因此本地仍按开发者 ID 过滤一次，保证两种服务端表现一致。
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final all = await AppRepository.instance.listApps(sort: 'downloads');
       final id = widget.developer.id;
       final username = widget.developer.username;
+      final all = await AppRepository.instance.listApps(
+        sort: 'downloads',
+        developer: id.isNotEmpty ? id : username,
+      );
       final apps = all.where((app) {
         final developer = app.developer;
         if (developer == null) return false;
@@ -309,9 +315,9 @@ class _SearchBar extends StatelessWidget {
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: c.surface,
+        // 只保留柔和底色，不要描边外框
+        color: c.surfaceRaised,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
@@ -322,10 +328,17 @@ class _SearchBar extends StatelessWidget {
               controller: controller,
               onChanged: onChanged,
               textInputAction: TextInputAction.search,
+              textAlignVertical: TextAlignVertical.center,
               style: TextStyle(fontSize: 12.5, color: c.text),
               cursorColor: Theme.of(context).colorScheme.primary,
+              strutStyle: const StrutStyle(
+                fontSize: 12.5,
+                height: 1.2,
+                forceStrutHeight: true,
+              ),
               decoration: InputDecoration(
                 isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,

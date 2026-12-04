@@ -17,6 +17,7 @@ class AppRepository {
     String? type,
     String? category,
     String? tag,
+    String? developer,
     String? sort,
   }) async {
     final data = await ApiClient.instance.getJson(
@@ -26,6 +27,7 @@ class AppRepository {
         if (type != null && type.isNotEmpty) 'type': type,
         if (category != null && category.isNotEmpty) 'category': category,
         if (tag != null && tag.isNotEmpty) 'tag': tag,
+        if (developer != null && developer.isNotEmpty) 'developer': developer,
         if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );

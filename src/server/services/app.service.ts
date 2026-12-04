@@ -25,6 +25,8 @@ export interface AppListFilters {
   q?: string;
   category?: string;
   tag?: string;
+  /** 开发者 ID 或用户名，用于开发者主页筛选作品 */
+  developer?: string;
   type?: AppType;
   sort?: "recent" | "name" | "downloads";
 }
@@ -243,6 +245,14 @@ export async function listPublicApps(filters: AppListFilters): Promise<AppCardDt
   const where: Prisma.AppWhereInput = { visibility: "PUBLIC" };
   if (filters.type) where.type = filters.type;
   if (filters.category) where.category = filters.category;
+  // 开发者筛选同时兼容开发者 ID 与用户名，便于客户端与外部调用
+  if (filters.developer) {
+    where.developer = {
+      is: {
+        OR: [{ id: filters.developer }, { username: filters.developer }],
+      },
+    };
+  }
   if (filters.q) {
     where.OR = [{ name: { contains: filters.q } }, { summary: { contains: filters.q } }];
   }
@@ -333,6 +343,13 @@ export function filterAppCards(cards: AppCardDto[], filters: AppListFilters): Ap
     if (filters.type && app.type !== filters.type) return false;
     if (filters.category && app.category !== filters.category) return false;
     if (filters.tag && !app.tags.includes(filters.tag)) return false;
+    if (filters.developer) {
+      const developer = app.developer;
+      const matched =
+        developer != null &&
+        (developer.id === filters.developer || developer.username === filters.developer);
+      if (!matched) return false;
+    }
     if (q && !`${app.name}\n${app.summary}`.toLowerCase().includes(q)) return false;
     return true;
   });

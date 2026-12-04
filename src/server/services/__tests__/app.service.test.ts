@@ -62,6 +62,31 @@ describe("应用服务", () => {
     ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
+  it("支持开发者 ID 与用户名筛选", async () => {
+    const developer = await prisma.developer.create({
+      data: { username: "dev-filter", displayName: "筛选开发者", passwordHash: "x" },
+    });
+    await createApp({
+      ...ANDROID_BASE,
+      slug: "dev-app",
+      packageName: "com.demo.devapp",
+      developerId: developer.id,
+    });
+    await createApp({ ...ANDROID_BASE, slug: "other-app", packageName: "com.demo.other" });
+
+    expect((await listPublicApps({ developer: developer.id })).map((item) => item.slug)).toEqual([
+      "dev-app",
+    ]);
+    expect(
+      (await listPublicApps({ developer: "dev-filter" })).map((item) => item.slug),
+    ).toEqual(["dev-app"]);
+
+    const all = await listPublicApps({});
+    expect(filterAppCards(all, { developer: developer.id }).map((item) => item.slug)).toEqual([
+      "dev-app",
+    ]);
+  });
+
   it("列表仅返回公开应用且置顶优先", async () => {
     await createApp({ ...ANDROID_BASE, slug: "a-first" });
     await createApp({

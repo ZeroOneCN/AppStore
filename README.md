@@ -216,6 +216,8 @@
 
 | B151 | 开发者主页与导航水波：① 详情页开发者名改为可点入口（带 chevron），点击进入新增的 `DeveloperPage`：一次拉取公开应用列表后按开发者 ID 本地过滤，展示资料卡（首字头像、名称、@用户名、作品数）与全部作品，支持按名称/简介/包名实时搜索、清空与空状态；② `RoundGlassButton` 从详情页抽成公共组件，开发者页复用同一返回按钮；③ 导航页签点击新增「水滴入水」波纹——图标中心扩散一圈描边 + 淡填充 + 第二圈延迟，700ms 淡出，裁剪在 56 方块内不串页签；`flutter analyze` 无问题，48 项测试通过，真机验证 waitle / zeroonecn 开发者页与搜索；版本升至 1.9.3(71) | 已完成 |
 
+| B152 | 搜索框与公开接口开发者筛选：① 开发者主页搜索框移除描边外框，只保留柔和底色；输入文字按 `textAlignVertical.center` + `StrutStyle(forceStrutHeight: true)` 垂直居中，补全 `enabled/focused/disabledBorder` 为 `InputBorder.none`，聚焦不再出现黑色内边框；② 公开接口 `GET /api/public/apps` 新增 `developer` 参数，服务端按 Prisma `developer.is.OR[{id},{username}]` 过滤，`filterAppCards` 同步内存筛选，客户端 `AppRepository.listApps` 透传并保留本地兜底；补开发者筛选用例（ID 与用户名两种传参）；`API_AppStore.md` 参数表同步；服务端 12 项测试通过，`flutter analyze` 无问题；版本升至 1.9.4(72) | 已完成 |
+
 ## 四、约定
 
 - 密钥与配置只放 `.env`，不提交仓库
