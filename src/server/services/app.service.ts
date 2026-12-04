@@ -284,6 +284,39 @@ export async function listPublicApps(filters: AppListFilters): Promise<AppCardDt
   return apps.map((app) => toCard(app, sections));
 }
 
+/** 公开客户端应用的最小信息，供宣传首页生成下载入口 */
+export interface PublicClientAppDto {
+  slug: string;
+  name: string;
+  versionName: string | null;
+  versionCode: number | null;
+}
+
+/**
+ * 按包名或 slug 查询商店自身客户端，只返回公开应用的最小 DTO。
+ * 首页用它与全部应用列表解耦：不再遍历公开应用，也不输出任何统计。
+ * @returns 客户端信息；未发布或不可见时返回 null
+ */
+export async function getPublicClientApp(): Promise<PublicClientAppDto | null> {
+  const app = await prisma.app.findFirst({
+    where: {
+      visibility: "PUBLIC",
+      OR: [{ packageName: "com.appstore.appstore_client" }, { slug: "appstore-client" }],
+    },
+    orderBy: { updatedAt: "desc" },
+    include: { releases: { where: { isCurrent: true }, take: 1 } },
+  });
+  if (!app) return null;
+
+  const current = app.releases[0] ?? null;
+  return {
+    slug: app.slug,
+    name: app.name,
+    versionName: current?.versionName ?? null,
+    versionCode: current?.versionCode ?? null,
+  };
+}
+
 /**
  * 在已查询的应用卡片上完成筛选与排序，避免前台为筛选重复查询数据库。
  * 输入需为按「最近更新」排序的公开应用列表，筛选后顺序保持一致。
