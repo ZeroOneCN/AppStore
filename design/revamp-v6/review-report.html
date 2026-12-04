@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>改版评审报告 v6 · 应用仓库 Web 端</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --faint: #a1a1a6;
+    --hair: rgba(29, 29, 31, .09);
+    --blue: #0066cc;
+    --blue-soft: #eaf2ff;
+    --green: #128a4b;
+    --green-soft: #e7f6ee;
+    --amber: #9a5b00;
+    --amber-soft: #fff4e0;
+    --red: #c22f2f;
+    --red-soft: #fdecec;
+    --radius: 18px;
+    --ease: cubic-bezier(.22, .61, .36, 1);
+    --shadow: 0 18px 44px -30px rgba(16, 24, 40, .35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 14px; line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, p { margin: 0; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: #fff; border: 1px solid var(--hair);
+    color: #0b57d0; font-weight: 800;
+    box-shadow: 0 6px 14px -10px rgba(11, 87, 208, .55);
+  }
+  .top strong { font-size: .9rem; }
+  .top p { font-size: .72rem; color: var(--muted); }
+  .top nav { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .top nav a {
+    padding: 6px 14px; border-radius: 999px;
+    border: 1px solid var(--hair); background: #fff;
+    font-size: .76rem; color: var(--muted);
+    transition: border-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .top nav a:hover { border-color: rgba(29, 29, 31, .2); color: var(--ink); }
+
+  .hero { margin-bottom: 28px; }
+  .eyebrow {
+    font-size: .7rem; font-weight: 600; letter-spacing: .12em;
+    color: var(--blue); text-transform: uppercase;
+  }
+  .hero h1 {
+    margin-top: 8px; font-size: 1.9rem; font-weight: 650;
+    letter-spacing: -.028em; line-height: 1.25;
+  }
+  .hero p { margin-top: 8px; max-width: 720px; font-size: .86rem; color: var(--muted); }
+
+  .stats { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr); margin-top: 22px; }
+  .stat {
+    padding: 16px 18px; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--hair);
+  }
+  .stat label { font-size: .7rem; color: var(--muted); }
+  .stat strong { display: block; margin-top: 4px; font-size: 1.35rem; font-weight: 650; letter-spacing: -.02em; }
+  .stat span { display: block; margin-top: 2px; font-size: .68rem; color: var(--faint); }
+
+  section { margin-top: 34px; }
+  .sec-head { margin-bottom: 14px; }
+  .sec-head h2 { font-size: 1.15rem; font-weight: 650; letter-spacing: -.015em; }
+  .sec-head p { margin-top: 4px; font-size: .8rem; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--hair);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card + .card { margin-top: 12px; }
+  .card__head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 15px 20px; border-bottom: 1px solid var(--hair);
+  }
+  .card__head h3 { font-size: .88rem; font-weight: 600; }
+  .card__head .right { margin-left: auto; }
+  .card__body { padding: 18px 20px; }
+  .card__body p { font-size: .82rem; color: var(--muted); }
+  .card__body p + p { margin-top: 6px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px;
+    font-size: .66rem; font-weight: 600;
+    background: #f0f0f3; color: var(--muted); white-space: nowrap;
+  }
+  .pill.red { background: var(--red-soft); color: var(--red); }
+  .pill.amber { background: var(--amber-soft); color: var(--amber); }
+  .pill.blue { background: var(--blue-soft); color: var(--blue); }
+  .pill.green { background: var(--green-soft); color: var(--green); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 20px; text-align: left; font-size: .78rem; }
+  th {
+    font-size: .66rem; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--faint); font-weight: 600;
+    background: #fafafc; border-bottom: 1px solid var(--hair);
+  }
+  td { border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td strong { font-weight: 600; }
+  td span.sub { display: block; font-size: .7rem; color: var(--muted); margin-top: 2px; }
+
+  .issue { display: grid; grid-template-columns: 54px 1fr; gap: 12px; }
+  .issue + .issue { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hair); }
+  .issue .sevcell { padding-top: 2px; }
+  .issue h4 { font-size: .84rem; font-weight: 600; margin: 0 0 4px; }
+  .issue p { font-size: .78rem; color: var(--muted); }
+  .issue p b { color: var(--ink); font-weight: 500; }
+  .issue .fix {
+    margin-top: 8px; padding: 9px 12px;
+    border-radius: 9px; background: var(--blue-soft); color: #144a8a;
+    font-size: .76rem;
+  }
+
+  .two { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+
+  .tree { font-size: .8rem; }
+  .tree .g {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: #fafafc; border: 1px solid var(--hair);
+  }
+  .tree .g:first-child { margin-top: 0; }
+  .tree .g b { display: block; font-size: .7rem; letter-spacing: .06em; color: var(--faint); margin-bottom: 4px; text-transform: uppercase; }
+  .tree .g span { display: inline-block; margin: 2px 10px 2px 0; }
+  .tree .g span.new { color: var(--blue); font-weight: 600; }
+  .tree .g span.merged { color: var(--green); }
+
+  .flow { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
+  .phase {
+    padding: 16px; border-radius: 12px;
+    border: 1px solid var(--hair); background: #fafafc;
+  }
+  .phase b { display: block; font-size: .78rem; margin-bottom: 6px; }
+  .phase span { display: block; font-size: .74rem; color: var(--muted); }
+  .phase em {
+    display: inline-block; margin-top: 8px; font-style: normal;
+    font-size: .66rem; font-weight: 600; color: var(--blue);
+  }
+
+  ul.plain { margin: 0; padding-left: 18px; color: var(--muted); font-size: .8rem; }
+  ul.plain li + li { margin-top: 5px; }
+  ul.plain li b { color: var(--ink); font-weight: 500; }
+
+  .foot { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--hair); font-size: .72rem; color: var(--faint); }
+
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .two, .flow { grid-template-columns: 1fr; }
+    .wrap { padding: 22px 16px 60px; }
+    .hero h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <span class="mark" aria-hidden="true">仓</span>
+    <div>
+      <strong>应用仓库 · Web 端改版 v6</strong>
+      <p>评审与优化建议 · 2026-12-04 · 设计方向：emil-design-eng</p>
+    </div>
+    <nav>
+      <a href="index.html">宣传首页底稿</a>
+      <a href="console.html">后台改版底稿</a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <p class="eyebrow">Revamp Review</p>
+    <h1>Web 首页收敛为宣传页，后台按「域」重排</h1>
+    <p>
+      本次评审覆盖公开首页、管理后台（13 个菜单）与开发者门户（8 个菜单）。
+      结论：首页去掉已发布内容展示，只保留产品介绍、接入说明与客户端下载；
+      后台把重复的统计页、账号页、日志页各合并成一个入口，并补一个概览页承接待处理事项。
+      数据模型与接口口径不变，改版集中在信息架构与页面组织。
+    </p>
+    <div class="stats">
+      <div class="stat"><label>管理后台菜单</label><strong>13 → 10</strong><span>去掉 3 个重复/动作项</span></div>
+      <div class="stat"><label>开发者门户菜单</label><strong>8 → 7</strong><span>API Key 收进文档页</span></div>
+      <div class="stat"><label>首页展示内容</label><strong>0 条</strong><span>不再展示已发布应用</span></div>
+      <div class="stat"><label>旧链接兼容</label><strong>全部保留</strong><span>重定向到新页面并保留参数</span></div>
+    </div>
+  </header>
+
+  <!-- ===== 设计方向 ===== -->
+  <section>
+    <div class="sec-head">
+      <h2>零、设计方向调整</h2>
+      <p>上一版深色玻璃 Hero 与参考站（AppMarket）的结构和材质过近。v6 按 emil-design-eng 的判断标准重做：去掉装饰性材质，让排版、留白与反馈承担品质。</p>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>上一版（v5）</th><th>本版（v6）</th><th>为什么</th></tr></thead>
+        <tbody>
+          <tr><td>深色极光 + 玻璃拟态 Hero</td><td>浅色画布 + 左对齐大标题</td><td>与参考站同为深色玻璃与渐变，识别度低；克制背景能让内容成为主角。</td></tr>
+          <tr><td>渐变文字标题</td><td>单色粗体标题，字距收紧</td><td>渐变文字降低可读性，也是营销模板的默认做法。</td></tr>
+          <tr><td>每屏滚动淡入</td><td>不做区块进场动画</td><td>用户每屏都会看到的动画只会拖慢阅读；只保留按钮按压反馈。</td></tr>
+          <tr><td>6 张能力卡网格</td><td>规格表式能力列表</td><td>卡片网格是官网套版答案；列表更适合逐条比较与长文案。</td></tr>
+          <tr><td>卡片悬停上移 4px</td><td>仅按压 <code>scale(.97)</code></td><td>位移会让光标下的内容抖动；按压反馈才是必须的。</td></tr>
+          <tr><td>600ms 进入动画</td><td>150–200ms + 强 ease-out</td><td>UI 动效控制在 300ms 内，进入用 ease-out，离开不拖沓。</td></tr>
+          <tr><td>后台侧栏玻璃模糊</td><td>实心侧栏 + 发丝线分隔</td><td>密集界面里玻璃会降低对比度，也增加滚动时的重绘成本。</td></tr>
+          <tr><td>无键盘入口</td><td>⌘K 命令面板，打开无动画</td><td>每天用上百次的键盘操作不应有动画；键盘优先是后台效率的核心。</td></tr>
+          <tr><td>三种强调色混用</td><td>近黑主按钮 + 单一蓝色链接</td><td>动作色越少，可操作区域越明确；蓝色只留给链接与选中态。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== 现状盘点 ===== -->
+  <section>
+    <div class="sec-head">
+      <h2>一、现状盘点</h2>
+      <p>按当前代码里的导航配置与页面职责整理。</p>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>菜单</th><th>分组</th><th>实际职责</th><th>问题</th></tr></thead>
+        <tbody>
+          <tr><td><strong>应用管理</strong></td><td>应用</td><td>应用列表、筛选、排序、进入详情</td><td>—</td></tr>
+          <tr><td><strong>新建应用</strong></td><td>应用</td><td>三步发布向导（独立页面）</td><td><span class="pill amber">动作项占一级菜单</span></td></tr>
+          <tr><td><strong>分区管理</strong></td><td>应用</td><td>维护分区与安装包类型</td><td>低频，可留在应用域</td></tr>
+          <tr><td><strong>开发账号</strong></td><td>应用</td><td>开发者创建、启停、重置密码</td><td><span class="pill amber">与注册管理同域却分开</span></td></tr>
+          <tr><td><strong>注册管理</strong></td><td>应用</td><td>注册模式、邀请码</td><td><span class="pill amber">放在应用组，语义不符</span></td></tr>
+          <tr><td><strong>数据统计</strong></td><td>运营</td><td>PV/UV、下载、安装、设备与版本分布</td><td><span class="pill red">与流量统计重叠</span></td></tr>
+          <tr><td><strong>流量统计</strong></td><td>运营</td><td>下载/安装/更新次数、字节、每日趋势、排行</td><td><span class="pill red">与数据统计重叠</span></td></tr>
+          <tr><td><strong>推荐位管理</strong></td><td>运营</td><td>精品推荐 6 位、热门榜单 10 位</td><td>—</td></tr>
+          <tr><td><strong>公告管理</strong></td><td>运营</td><td>广播公告、已读统计</td><td>—</td></tr>
+          <tr><td><strong>成就管理</strong></td><td>运营</td><td>成就配置、解锁名单、手动发放</td><td>—</td></tr>
+          <tr><td><strong>操作日志</strong></td><td>系统</td><td>管理员操作审计</td><td><span class="pill amber">与更新日志可合并</span></td></tr>
+          <tr><td><strong>更新日志</strong></td><td>系统</td><td>只读的版本记录</td><td><span class="pill amber">只读内容占一级菜单</span></td></tr>
+          <tr><td><strong>系统设置</strong></td><td>系统</td><td>站点配置、改密、运行环境与磁盘</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== 问题清单 ===== -->
+  <section>
+    <div class="sec-head">
+      <h2>二、问题与冗余</h2>
+      <p>按影响面排序：P0 影响日常使用路径，P1 影响查找效率，P2 属于打磨项。</p>
+    </div>
+
+    <div class="card">
+      <div class="card__body">
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill red">P0</span></div>
+          <div>
+            <h4>两个统计页讲同一件事</h4>
+            <p><b>证据：</b>数据统计已有下载、安装、设备与版本分布；流量统计再次展示下载/安装/更新次数、每日趋势与应用排行。两页各有一套时间范围与应用筛选，用户需要来回对照才能拼出完整结论。</p>
+            <p class="fix"><b>建议：</b>合并为「数据中心」，顶部页签：访问 / 下载与安装 / 流量。时间范围、应用筛选提到页面头部共用一次，切换页签不丢条件。</p>
+          </div>
+        </div>
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill red">P0</span></div>
+          <div>
+            <h4>账号域被拆成两个菜单</h4>
+            <p><b>证据：</b>「开发账号」负责开发者列表与密码重置；「注册管理」负责注册模式与邀请码。两者都属于账号配置，但注册管理挂在「应用」分组下，语义不一致，且低频配置占了一个一级入口。</p>
+            <p class="fix"><b>建议：</b>合并为「账号管理」，双页签：开发者 / 注册与邀请码。分组移到「账号」。</p>
+          </div>
+        </div>
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill red">P0</span></div>
+          <div>
+            <h4>登录后没有概览页</h4>
+            <p><b>证据：</b>登录直接落到应用管理，草稿超时、版本淘汰建议、邀请码到期、公告未读、成就待发放等信息分散在各页，只能靠主动翻找。</p>
+            <p class="fix"><b>建议：</b>新增「概览」作为默认落地页：4 个关键指标 + 待处理清单（可一键跳转）+ 近 7 天趋势 + 快捷操作。</p>
+          </div>
+        </div>
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill amber">P1</span></div>
+          <div>
+            <h4>「新建应用」是动作，不是页面</h4>
+            <p><b>证据：</b>发布入口同时存在于菜单与「应用管理」页内；把它放一级菜单，等于让所有页面都多一个与当前上下文无关的跳转。</p>
+            <p class="fix"><b>建议：</b>收进「应用管理」右上角主按钮与空态卡片，菜单不再保留。</p>
+          </div>
+        </div>
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill amber">P1</span></div>
+          <div>
+            <h4>两类日志各占一个菜单</h4>
+            <p><b>证据：</b>操作日志是审计数据，更新日志是只读内容，二者使用频率都低，却与系统设置并列。</p>
+            <p class="fix"><b>建议：</b>合并为「日志中心」双页签，筛选栏放在页签下方；更新日志默认只读，不提供编辑动作。</p>
+          </div>
+        </div>
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill amber">P1</span></div>
+          <div>
+            <h4>开发者接入要在两个菜单之间跳</h4>
+            <p><b>证据：</b>接入文档在「资源」组，API Key 管理却在「账号设置」里；开发者准备接入时，需要先看文档、再跳到设置签发 Key，然后回到文档复制示例。</p>
+            <p class="fix"><b>建议：</b>接入文档页顶部固定一张 API Key 卡（签发 / 复制 / 吊销），文档与凭据在同一屏完成。</p>
+          </div>
+        </div>
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill amber">P1</span></div>
+          <div>
+            <h4>缺少全局入口</h4>
+            <p><b>证据：</b>菜单 13 项、应用数量持续增长；找某个应用必须先进入应用管理再搜索。移动端菜单横向滚动，长列表下定位成本更高。</p>
+            <p class="fix"><b>建议：</b>侧栏顶部加命令面板入口（⌘K / Ctrl+K），支持跳页面、搜应用、搜开发者；移动端改为抽屉菜单。</p>
+          </div>
+        </div>
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill blue">P2</span></div>
+          <div>
+            <h4>菜单命名与分组不统一</h4>
+            <p><b>证据：</b>「系统设置」「操作日志」为 4 字，「推荐位管理」等为 5 字；注册管理在应用组，成就管理在运营组，语义边界模糊。</p>
+            <p class="fix"><b>建议：</b>统一 2–4 字短标签（应用、分区、账号、数据、推荐、公告、成就、日志、设置），分组固定为：工作台 / 应用 / 账号 / 数据 / 运营 / 系统。</p>
+          </div>
+        </div>
+
+        <div class="issue">
+          <div class="sevcell"><span class="pill blue">P2</span></div>
+          <div>
+            <h4>列表只有卡片形态</h4>
+            <p><b>证据：</b>应用管理在宽屏一行 4 张卡片，信息密度低；应用多时一屏只能看 8 个，排序与状态对比不直观。</p>
+            <p class="fix"><b>建议：</b>提供「卡片 / 列表」切换，列表模式展示版本、分区、可见性、下载量、更新时间，支持批量选择。</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 首页改版 ===== -->
+  <section>
+    <div class="sec-head">
+      <h2>三、宣传首页改版方案</h2>
+      <p>已发布内容全部迁到 App 端与 /apps 页面；首页只回答三个问题：是什么、怎么接、能得到什么。</p>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>区块</th><th>处理</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Hero</strong></td><td><span class="pill blue">重做</span></td><td>保留深空极光底，文案改为产品定位；右侧不再放应用统计，改为客户端预览 + 接口响应双面板。</td></tr>
+          <tr><td><strong>最近发布</strong></td><td><span class="pill red">移除</span></td><td>首页不再展示任何已发布应用卡片与数量统计，浏览入口统一走「浏览应用 → /apps」。</td></tr>
+          <tr><td><strong>平台能力</strong></td><td><span class="pill green">保留并扩写</span></td><td>6 张卡：上传即解析、版本与回滚、更新检查、签名下载、私有分发、数据洞察。</td></tr>
+          <tr><td><strong>三步接入</strong></td><td><span class="pill green">保留</span></td><td>改为 01 上传 / 02 发布 / 03 接入，补一句脚本发布与 API Key。</td></tr>
+          <tr><td><strong>它是什么</strong></td><td><span class="pill blue">新增</span></td><td>三张卡讲清定位：自托管仓库、更新通道、分权控制台。</td></tr>
+          <tr><td><strong>对比表</strong></td><td><span class="pill blue">新增</span></td><td>与第三方应用市场对比上架、数据归属、更新通道、托管与私有分发。</td></tr>
+          <tr><td><strong>客户端下载</strong></td><td><span class="pill blue">新增</span></td><td>独立下载卡，说明客户端自身也走同一更新通道。</td></tr>
+          <tr><td><strong>常见问题</strong></td><td><span class="pill blue">新增</span></td><td>7 条折叠问答，默认露出 3 条，其余展开。</td></tr>
+          <tr><td><strong>联系我们 / 底部行动区</strong></td><td><span class="pill green">保留</span></td><td>邮箱与登录入口保持不变。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== 新信息架构 ===== -->
+  <section>
+    <div class="sec-head">
+      <h2>四、新信息架构</h2>
+      <p>一个域一个入口；动作进页面；统计与日志用页签承载。</p>
+    </div>
+    <div class="two">
+      <div class="card">
+        <div class="card__head"><h3>管理后台</h3><span class="right pill blue">10 项</span></div>
+        <div class="card__body tree">
+          <div class="g"><b>工作台</b><span class="new">概览</span></div>
+          <div class="g"><b>应用</b><span>应用管理</span><span>分区管理</span></div>
+          <div class="g"><b>账号</b><span class="merged">账号管理（开发者 / 注册与邀请码）</span></div>
+          <div class="g"><b>数据</b><span class="merged">数据中心（访问 / 下载与安装 / 流量）</span></div>
+          <div class="g"><b>运营</b><span>推荐位</span><span>公告</span><span>成就</span></div>
+          <div class="g"><b>系统</b><span class="merged">日志中心（操作 / 更新）</span><span>系统设置</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card__head"><h3>开发者门户</h3><span class="right pill blue">7 项</span></div>
+        <div class="card__body tree">
+          <div class="g"><b>工作台</b><span class="new">概览</span></div>
+          <div class="g"><b>应用</b><span>我的应用</span></div>
+          <div class="g"><b>数据</b><span>数据统计</span><span>我的成就</span></div>
+          <div class="g"><b>资源</b><span class="merged">接入文档（含 API Key）</span><span>操作日志（含更新日志页签）</span><span>账号设置</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 后续优化建议 ===== -->
+  <section>
+    <div class="sec-head">
+      <h2>五、后续功能优化建议</h2>
+      <p>不改数据模型的优先做；涉及新表的放到第三期。</p>
+    </div>
+    <div class="card">
+      <div class="card__body">
+        <ul class="plain">
+          <li><b>待办聚合：</b>概览页集中展示草稿超时、版本淘汰建议、邀请码到期、公告未读、成就待发放，每项直达对应操作。</li>
+          <li><b>命令面板：</b>⌘K 支持页面跳转、应用与开发者搜索；移动端菜单改抽屉，不再横向滚动。</li>
+          <li><b>应用视图切换与批量操作：</b>列表 / 卡片双视图，批量归档、批量设置推荐位、批量改分区。</li>
+          <li><b>版本淘汰一键处理：</b>保留现有建议规则（非最新、占比 &lt;2%、发布超 30 天），在操作前明确展示仍在该版本的设备数。</li>
+          <li><b>数据导出：</b>数据中心支持按当前筛选导出 CSV，包含应用、日期、下载、安装、流量。</li>
+          <li><b>发布检查清单：</b>开发者提交前校验图标尺寸、截图数量、简介长度与包名冲突，减少发布后返工。</li>
+          <li><b>公告增强：</b>定时发布、模板复用、按应用归属定向发送，已读率直接回到概览。</li>
+          <li><b>审计检索：</b>日志中心支持按对象（应用 / 开发者）筛选，而不仅是关键词与时间。</li>
+          <li><b>存储清理聚合：</b>把草稿回收、旧版本清理、孤儿文件扫描收到系统设置的一个「存储维护」区块。</li>
+          <li><b>移动端后台：</b>优先适配概览、应用列表、发布向导三页；其余页面保持可读即可。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 实施路线 ===== -->
+  <section>
+    <div class="sec-head">
+      <h2>六、实施路线</h2>
+      <p>按依赖顺序推进，每期都可独立上线与回滚。</p>
+    </div>
+    <div class="flow">
+      <div class="phase">
+        <b>第 1 期 · 信息架构</b>
+        <span>菜单合并与重命名、概览页、新建应用入页、旧链接重定向。</span>
+        <em>不改数据模型</em>
+      </div>
+      <div class="phase">
+        <b>第 2 期 · 页面结构</b>
+        <span>数据中心页签化、账号管理页签化、日志中心页签化、首页宣传页重做。</span>
+        <em>复用现有接口</em>
+      </div>
+      <div class="phase">
+        <b>第 3 期 · 体验增强</b>
+        <span>命令面板、列表视图与批量操作、CSV 导出、移动端抽屉菜单。</span>
+        <em>新增交互能力</em>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 风险与验收 ===== -->
+  <section>
+    <div class="sec-head">
+      <h2>七、风险与验收</h2>
+    </div>
+    <div class="two">
+      <div class="card">
+        <div class="card__head"><h3>风险</h3></div>
+        <div class="card__body">
+          <ul class="plain">
+            <li><b>旧链接：</b>/admin/stats、/admin/traffic、/admin/registration、/admin/developers 需 301 到新页面并保留 query 参数。</li>
+            <li><b>书签与文档：</b>README、接入文档、更新日志中引用的后台路径需同步替换。</li>
+            <li><b>权限边界：</b>菜单合并只改展示，管理员与开发者的接口鉴权保持不变。</li>
+            <li><b>统计口径：</b>合并页面不改变任何聚合逻辑，避免历史数据对不上。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card__head"><h3>验收标准</h3></div>
+        <div class="card__body">
+          <ul class="plain">
+            <li>管理后台一级菜单 ≤ 10 项，开发者门户 ≤ 7 项。</li>
+            <li>任一功能从登录起 ≤ 2 次点击可达。</li>
+            <li>首页不出现任何已发布应用条目与数量统计。</li>
+            <li>旧链接全部可访问，不出现 404。</li>
+            <li>桌面 1440px 与移动 390px 均无页面级横向溢出。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">配套底稿：<a href="index.html" style="color:var(--blue)">宣传首页 index.html</a> · <a href="console.html" style="color:var(--blue)">后台改版 console.html</a></p>
+
+</div>
+</body>
+</html>

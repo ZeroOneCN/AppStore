@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>后台改版设计底稿 v6 · 应用仓库</title>
+<link rel="stylesheet" href="console.css" />
+</head>
+<body data-mode="admin">
+
+<div class="app">
+
+  <!-- ========== 侧边栏 ========== -->
+  <aside class="side">
+    <div class="side__brand">
+      <span class="mark" aria-hidden="true">仓</span>
+      <div>
+        <strong>应用仓库</strong>
+        <span data-console-label>管理后台</span>
+      </div>
+    </div>
+
+    <div class="modes" role="tablist" aria-label="控制台切换">
+      <button type="button" role="tab" aria-selected="true" data-mode-btn="admin">管理后台</button>
+      <button type="button" role="tab" aria-selected="false" data-mode-btn="dev">开发者</button>
+    </div>
+
+    <button class="search" type="button" data-open-palette>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
+      <span>搜索或跳转</span>
+      <kbd>⌘K</kbd>
+    </button>
+
+    <nav class="nav" aria-label="后台菜单">
+      <div class="group" data-admin>
+        <p class="group__label">工作台</p>
+        <a class="item is-active" data-page="overview" href="#overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" /></svg>
+          概览
+        </a>
+      </div>
+
+      <div class="group" data-admin>
+        <p class="group__label">应用</p>
+        <a class="item" data-page="apps" href="#apps">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z" /></svg>
+          应用管理
+          <span class="count">12</span>
+        </a>
+        <a class="item" href="#sections">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v14H4V5Zm9 0h7v14h-7V5Zm-9 5h7M13 14h7" /></svg>
+          分区管理
+        </a>
+      </div>
+
+      <div class="group" data-admin>
+        <p class="group__label">账号</p>
+        <a class="item" data-page="accounts" href="#accounts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 21a7 7 0 0 1 14 0" /></svg>
+          账号管理
+          <span class="count">8</span>
+        </a>
+      </div>
+
+      <div class="group" data-admin>
+        <p class="group__label">数据</p>
+        <a class="item" data-page="data" href="#data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10m5 10V4m5 16v-7m5 7V8" /></svg>
+          数据中心
+        </a>
+      </div>
+
+      <div class="group" data-admin>
+        <p class="group__label">运营</p>
+        <a class="item" href="#rec">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+          推荐位
+        </a>
+        <a class="item" href="#notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+          公告
+        </a>
+        <a class="item" href="#badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8" /></svg>
+          成就
+        </a>
+      </div>
+
+      <div class="group" data-admin>
+        <p class="group__label">系统</p>
+        <a class="item" data-page="logs" href="#logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
+          日志中心
+        </a>
+        <a class="item" href="#settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2" /></svg>
+          系统设置
+        </a>
+      </div>
+
+      <!-- 开发者菜单 -->
+      <div class="group" data-dev hidden>
+        <p class="group__label">工作台</p>
+        <a class="item is-active" data-page="overview" href="#overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z" /></svg>
+          概览
+        </a>
+      </div>
+      <div class="group" data-dev hidden>
+        <p class="group__label">应用</p>
+        <a class="item" data-page="apps" href="#apps">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z" /></svg>
+          我的应用
+          <span class="count">3</span>
+        </a>
+      </div>
+      <div class="group" data-dev hidden>
+        <p class="group__label">数据</p>
+        <a class="item" data-page="data" href="#data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10m5 10V4m5 16v-7m5 7V8" /></svg>
+          数据统计
+        </a>
+        <a class="item" href="#badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Zm-3 1H3v2a3 3 0 0 0 3 3m15-5h-2v2a3 3 0 0 1-3 3M12 13v5m-4 3h8" /></svg>
+          我的成就
+        </a>
+      </div>
+      <div class="group" data-dev hidden>
+        <p class="group__label">资源</p>
+        <a class="item" href="#docs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm4 4h7M9 12h7" /></svg>
+          接入文档
+        </a>
+        <a class="item" data-page="logs" href="#logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
+          操作日志
+        </a>
+        <a class="item" href="#notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Zm3 5h6M9 12h6" /></svg>
+          更新日志
+        </a>
+        <a class="item" href="#settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 21a7 7 0 0 1 14 0" /></svg>
+          账号设置
+        </a>
+      </div>
+    </nav>
+
+    <div class="side__user">
+      <span class="avatar" data-user-initial>管</span>
+      <div>
+        <strong data-user-name>管理员</strong>
+        <span data-user-role>管理员</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========== 主区域 ========== -->
+  <div class="main">
+    <header class="top">
+      <div class="crumb">
+        <strong>应用仓库</strong><i>/</i><span data-console-label>管理后台</span><i>/</i><span id="crumb">概览</span>
+      </div>
+      <div class="top__actions">
+        <a class="btn btn--quiet" href="/apps" target="_blank" rel="noreferrer">浏览应用 ↗</a>
+        <button class="btn btn--quiet" type="button" data-open-palette>命令</button>
+        <span class="avatar" data-user-initial>管</span>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ================= 概览 ================= -->
+      <section class="page is-on" id="page-overview">
+        <div class="head">
+          <div>
+            <h1>晚上好，<span data-user-name>管理员</span></h1>
+            <p>2 个版本待发布 · 1 条版本淘汰建议 · 近 7 天下载比上周高 12%</p>
+          </div>
+          <div class="head__actions">
+            <button class="btn btn--ghost" type="button">导出周报</button>
+            <button class="btn btn--primary" type="button" data-admin>新建应用</button>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>应用总数</span><b>12</b><em class="up">本月 +2</em></div>
+          <div class="metric"><span>今日下载</span><b>1,284</b><em class="up">较昨日 +8.4%</em></div>
+          <div class="metric"><span>近 30 天活跃设备</span><b>3,906</b><em>版本快照去重</em></div>
+          <div class="metric"><span>存储占用</span><b>6.4 GB</b><em class="warn">磁盘 68%</em></div>
+        </div>
+
+        <div class="grid2">
+          <section class="panel">
+            <div class="panel__head">
+              <h2>待处理</h2>
+              <span class="chip">3 项</span>
+            </div>
+            <ul class="todo">
+              <li>
+                <span class="dot dot--red"></span>
+                <div><b>2 个草稿超过 24 小时未发布</b><span>昨天 18:42 上传 · 应用「笔记同步」</span></div>
+                <button class="link" type="button">去发布</button>
+              </li>
+              <li>
+                <span class="dot dot--amber"></span>
+                <div><b>1 个旧版本建议淘汰</b><span>占比 1.2% · 发布已 46 天</span></div>
+                <button class="link" type="button">查看</button>
+              </li>
+              <li>
+                <span class="dot dot--blue"></span>
+                <div><b>注册邀请码 3 天后到期</b><span>剩余可用 2 / 20</span></div>
+                <button class="link" type="button">续期</button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head">
+              <h2>最近活动</h2>
+              <span class="chip chip--quiet">今天</span>
+            </div>
+            <ul class="activity">
+              <li><time>14:20</time><span>zeroonecn 发布了 <b>应用仓库 1.7.0</b></span></li>
+              <li><time>13:02</time><span>管理员调整了 <b>精品推荐</b> 排序</span></li>
+              <li><time>11:36</time><span>lin_dev 上传了 <b>笔记同步 2.3.1</b></span></li>
+              <li><time>09:15</time><span>系统清理了 3 个过期草稿</span></li>
+            </ul>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel__head">
+            <h2>近 7 天下载</h2>
+            <div class="seg" role="tablist" aria-label="时间范围">
+              <button type="button" role="tab" aria-selected="true">7 天</button>
+              <button type="button" role="tab" aria-selected="false">30 天</button>
+              <button type="button" role="tab" aria-selected="false">90 天</button>
+            </div>
+          </div>
+          <div class="chart">
+            <div class="chart__bars" aria-hidden="true">
+              <div><i style="height:38%"></i><span>11-28</span></div>
+              <div><i style="height:52%"></i><span>11-29</span></div>
+              <div><i style="height:46%"></i><span>11-30</span></div>
+              <div><i style="height:64%"></i><span>12-01</span></div>
+              <div><i style="height:58%"></i><span>12-02</span></div>
+              <div><i style="height:86%"></i><span>12-03</span></div>
+              <div><i class="is-now" style="height:74%"></i><span>今天</span></div>
+            </div>
+            <p class="chart__note">峰值 12-03 · 1,642 次 · 今天 1,284 次</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================= 应用管理 ================= -->
+      <section class="page" id="page-apps">
+        <div class="head">
+          <div>
+            <h1 data-admin>应用管理</h1>
+            <h1 data-dev hidden>我的应用</h1>
+            <p>统一管理应用信息、版本发布与安装包。</p>
+          </div>
+          <div class="head__actions">
+            <button class="btn btn--ghost" type="button" data-admin>批量归档</button>
+            <button class="btn btn--primary" type="button">新建应用</button>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="toolbar">
+            <label class="input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
+              <input type="search" placeholder="搜索名称、包名或标识" />
+            </label>
+            <button class="btn btn--ghost btn--sm" type="button">分区：全部 <span class="chev">▾</span></button>
+            <button class="btn btn--ghost btn--sm" type="button">状态：已发布 <span class="chev">▾</span></button>
+            <button class="btn btn--ghost btn--sm" type="button">排序：更新时间 <span class="chev">▾</span></button>
+            <span class="toolbar__count">共 12 个</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="check"><input type="checkbox" aria-label="全选" /></th>
+                  <th>应用</th><th>分区</th><th>当前版本</th><th>可见性</th>
+                  <th class="right">下载</th><th>更新时间</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="check"><input type="checkbox" aria-label="选择应用仓库" /></td>
+                  <td><div class="app-cell"><span class="icon i1">仓</span><div><b>应用仓库</b><span>com.appstore.appstore_client</span></div></div></td>
+                  <td>安装包应用</td>
+                  <td class="mono">1.7.0 (57)</td>
+                  <td><span class="status status--ok">公开</span></td>
+                  <td class="right mono">8,412</td>
+                  <td>12-04 14:20</td>
+                  <td class="right"><button class="more" type="button" aria-label="更多操作">⋯</button></td>
+                </tr>
+                <tr>
+                  <td class="check"><input type="checkbox" aria-label="选择笔记同步" /></td>
+                  <td><div class="app-cell"><span class="icon i2">记</span><div><b>笔记同步</b><span>com.example.notes</span></div></div></td>
+                  <td>安装包应用</td>
+                  <td class="mono">2.3.1 (23)</td>
+                  <td><span class="status status--ok">公开</span></td>
+                  <td class="right mono">1,206</td>
+                  <td>12-03 18:42</td>
+                  <td class="right"><button class="more" type="button" aria-label="更多操作">⋯</button></td>
+                </tr>
+                <tr>
+                  <td class="check"><input type="checkbox" aria-label="选择作品集" /></td>
+                  <td><div class="app-cell"><span class="icon i3">作</span><div><b>作品集</b><span>portfolio.01iot.top</span></div></div></td>
+                  <td>网页作品</td>
+                  <td class="mono">—</td>
+                  <td><span class="status status--ok">公开</span></td>
+                  <td class="right mono">432</td>
+                  <td>11-29 09:12</td>
+                  <td class="right"><button class="more" type="button" aria-label="更多操作">⋯</button></td>
+                </tr>
+                <tr>
+                  <td class="check"><input type="checkbox" aria-label="选择内部工具" /></td>
+                  <td><div class="app-cell"><span class="icon i4">内</span><div><b>内部工具</b><span>com.example.internal</span></div></div></td>
+                  <td>安装包应用</td>
+                  <td class="mono">0.9.4 (9)</td>
+                  <td><span class="status status--warn">私有</span></td>
+                  <td class="right mono">86</td>
+                  <td>11-26 16:05</td>
+                  <td class="right"><button class="more" type="button" aria-label="更多操作">⋯</button></td>
+                </tr>
+                <tr>
+                  <td class="check"><input type="checkbox" aria-label="选择草稿" /></td>
+                  <td><div class="app-cell"><span class="icon i5">草</span><div><b>新项目（草稿）</b><span>com.example.draft</span></div></div></td>
+                  <td>安装包应用</td>
+                  <td class="mono muted">草稿</td>
+                  <td><span class="status">未发布</span></td>
+                  <td class="right mono">0</td>
+                  <td>12-03 18:42</td>
+                  <td class="right"><button class="more" type="button" aria-label="更多操作">⋯</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager">
+            <span>每页 20 条 · 1 – 5 / 12</span>
+            <div class="pager__right">
+              <button class="btn btn--ghost btn--sm" type="button">上一页</button>
+              <button class="btn btn--primary btn--sm" type="button">1</button>
+              <button class="btn btn--ghost btn--sm" type="button">下一页</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================= 数据中心 ================= -->
+      <section class="page" id="page-data">
+        <div class="head">
+          <div>
+            <h1 data-admin>数据中心</h1>
+            <h1 data-dev hidden>数据统计</h1>
+            <p>访问、下载安装与流量合并为一页，时间与应用筛选只维护一套。</p>
+          </div>
+          <div class="head__actions">
+            <button class="btn btn--ghost" type="button">近 30 天 <span class="chev">▾</span></button>
+            <button class="btn btn--ghost" type="button">全部应用 <span class="chev">▾</span></button>
+            <button class="btn btn--ghost" type="button">导出 CSV</button>
+          </div>
+        </div>
+
+        <div class="seg seg--page" role="tablist" aria-label="数据维度">
+          <button type="button" role="tab" aria-selected="true">访问</button>
+          <button type="button" role="tab" aria-selected="false">下载与安装</button>
+          <button type="button" role="tab" aria-selected="false">流量</button>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>页面浏览 PV</span><b>18,420</b><em class="up">+6.2%</em></div>
+          <div class="metric"><span>独立访客 UV</span><b>4,108</b><em class="up">+3.1%</em></div>
+          <div class="metric"><span>下载次数</span><b>3,264</b><em class="up">+8.4%</em></div>
+          <div class="metric"><span>首次安装 / 更新</span><b>1,972</b><em>设备去重后</em></div>
+        </div>
+
+        <div class="grid2 grid2--wide">
+          <section class="panel">
+            <div class="panel__head"><h2>每日趋势</h2><span class="chip chip--quiet">按日聚合</span></div>
+            <div class="chart">
+              <div class="chart__bars" aria-hidden="true">
+                <div><i style="height:42%"></i><span>11-28</span></div>
+                <div><i style="height:58%"></i><span>11-29</span></div>
+                <div><i style="height:50%"></i><span>11-30</span></div>
+                <div><i style="height:72%"></i><span>12-01</span></div>
+                <div><i style="height:66%"></i><span>12-02</span></div>
+                <div><i style="height:92%"></i><span>12-03</span></div>
+                <div><i class="is-now" style="height:78%"></i><span>今天</span></div>
+              </div>
+              <p class="chart__note">下载 3,264 次 · 安装 1,972 次</p>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head"><h2>版本分布</h2><span class="chip">3,906 台</span></div>
+            <ul class="versions">
+              <li><span class="dot dot--blue"></span><div><b>1.7.0（最新）</b><span>2,840 台 · 72.7%</span></div><span class="status status--ok">推荐</span></li>
+              <li><span class="dot"></span><div><b>1.6.2</b><span>896 台 · 22.9%</span></div><span class="status">正常</span></li>
+              <li><span class="dot dot--amber"></span><div><b>1.5.4</b><span>124 台 · 3.2%</span></div><span class="status status--warn">观察</span></li>
+              <li><span class="dot dot--red"></span><div><b>1.4.0</b><span>46 台 · 1.2% · 发布 46 天</span></div><span class="status status--bad">建议淘汰</span></li>
+            </ul>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel__head"><h2>应用表现排行</h2><span class="chip chip--quiet">按下载</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>应用</th><th class="right">下载</th><th class="right">安装</th><th class="right">流量</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">1</td><td>应用仓库</td><td class="right mono">1,842</td><td class="right mono">1,204</td><td class="right mono">32.4 GB</td></tr>
+                <tr><td class="mono">2</td><td>笔记同步</td><td class="right mono">806</td><td class="right mono">412</td><td class="right mono">8.1 GB</td></tr>
+                <tr><td class="mono">3</td><td>作品集</td><td class="right mono">432</td><td class="right mono">—</td><td class="right mono">0.2 GB</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================= 账号管理 ================= -->
+      <section class="page" id="page-accounts">
+        <div class="head">
+          <div>
+            <h1>账号管理</h1>
+            <p>开发者、注册模式与邀请码合并为一页双页签。</p>
+          </div>
+          <div class="head__actions">
+            <button class="btn btn--primary" type="button">创建开发者</button>
+          </div>
+        </div>
+
+        <div class="seg seg--page" role="tablist" aria-label="账号维度">
+          <button type="button" role="tab" aria-selected="true">开发者（8）</button>
+          <button type="button" role="tab" aria-selected="false">注册与邀请码</button>
+        </div>
+
+        <div class="grid2">
+          <section class="panel">
+            <div class="panel__head"><h2>开发者</h2><span class="chip chip--quiet">最近登录</span></div>
+            <ul class="people">
+              <li>
+                <span class="avatar">Z</span>
+                <div><b>zeroonecn</b><span>3 个应用 · 2 小时前</span></div>
+                <span class="status status--ok">启用</span>
+                <button class="btn btn--ghost btn--sm" type="button">重置密码</button>
+              </li>
+              <li>
+                <span class="avatar avatar--amber">L</span>
+                <div><b>lin_dev</b><span>1 个应用 · 3 天前</span></div>
+                <span class="status status--ok">启用</span>
+                <button class="btn btn--ghost btn--sm" type="button">重置密码</button>
+              </li>
+              <li>
+                <span class="avatar avatar--quiet">T</span>
+                <div><b>test_user</b><span>0 个应用 · 注册未激活</span></div>
+                <span class="status">停用</span>
+                <button class="btn btn--ghost btn--sm" type="button">启用</button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head"><h2>注册与邀请码</h2><span class="status status--ok">邀请码模式</span></div>
+            <div class="invite">
+              <code>INV-7K2M-9QX4</code>
+              <div><b>剩余 18 / 20 次</b><span>3 天后到期</span></div>
+              <button class="btn btn--ghost btn--sm" type="button">复制</button>
+              <button class="btn btn--primary btn--sm" type="button">续期</button>
+            </div>
+            <div class="invite invite--muted">
+              <code>INV-3P8D-1WE7</code>
+              <div><b>已用尽</b><span>0 / 10 次</span></div>
+              <button class="btn btn--ghost btn--sm" type="button">停用</button>
+            </div>
+            <p class="hint">注册模式（关闭 / 开放 / 邀请码）与邀请码同页管理，不再单独占一个菜单。</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- ================= 日志中心 ================= -->
+      <section class="page" id="page-logs">
+        <div class="head">
+          <div>
+            <h1>日志中心</h1>
+            <p>操作日志与更新日志合并为双页签，筛选条件在两页签间共用。</p>
+          </div>
+          <div class="head__actions">
+            <button class="btn btn--ghost" type="button">操作类型：全部 <span class="chev">▾</span></button>
+            <button class="btn btn--ghost" type="button">近 7 天 <span class="chev">▾</span></button>
+            <button class="btn btn--ghost" type="button">清除日志</button>
+          </div>
+        </div>
+
+        <div class="seg seg--page" role="tablist" aria-label="日志维度">
+          <button type="button" role="tab" aria-selected="true">操作日志</button>
+          <button type="button" role="tab" aria-selected="false">更新日志</button>
+        </div>
+
+        <section class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>时间</th><th>操作者</th><th>操作</th><th>对象</th><th>来源</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">12-04 14:20</td><td>zeroonecn</td><td>发布版本</td><td>应用仓库 1.7.0 (57)</td><td>浙江 杭州</td></tr>
+                <tr><td class="mono">12-04 13:02</td><td>管理员</td><td>设置推荐位</td><td>精品推荐 · 6 位</td><td>浙江 杭州</td></tr>
+                <tr><td class="mono">12-03 18:42</td><td>zeroonecn</td><td>上传安装包</td><td>笔记同步 2.3.1</td><td>浙江 杭州</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager"><span>1 – 3 / 128</span><div class="pager__right"><button class="btn btn--ghost btn--sm" type="button">上一页</button><button class="btn btn--ghost btn--sm" type="button">下一页</button></div></div>
+        </section>
+      </section>
+
+    </main>
+
+    <!-- ================= 改版说明 ================= -->
+    <section class="doc">
+      <div class="doc__head">
+        <h2>菜单改版对照</h2>
+        <p>一个域只保留一个入口；动作进页面；统计与日志用页签承载。</p>
+      </div>
+
+      <div class="compare">
+        <section class="panel">
+          <div class="panel__head"><h2>现状 · 管理后台</h2><span class="chip chip--quiet">13 项</span></div>
+          <ul class="ia">
+            <li class="gone">应用管理</li>
+            <li class="gone">新建应用 <span class="why">动作项</span></li>
+            <li>分区管理</li>
+            <li class="gone">开发账号 <span class="why">合并</span></li>
+            <li class="gone">注册管理 <span class="why">合并</span></li>
+            <li class="gone">数据统计 <span class="why">合并</span></li>
+            <li class="gone">流量统计 <span class="why">合并</span></li>
+            <li>推荐位管理</li>
+            <li>公告管理</li>
+            <li>成就管理</li>
+            <li class="gone">操作日志 <span class="why">合并</span></li>
+            <li class="gone">更新日志 <span class="why">合并</span></li>
+            <li>系统设置</li>
+          </ul>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head"><h2>改版 · 管理后台</h2><span class="chip">10 项</span></div>
+          <div class="tree">
+            <div><span class="tree__label">工作台</span><b class="new">概览</b></div>
+            <div><span class="tree__label">应用</span><b>应用管理</b><b>分区管理</b></div>
+            <div><span class="tree__label">账号</span><b class="merged">账号管理</b><i>开发者 / 注册与邀请码</i></div>
+            <div><span class="tree__label">数据</span><b class="merged">数据中心</b><i>访问 / 下载安装 / 流量</i></div>
+            <div><span class="tree__label">运营</span><b>推荐位</b><b>公告</b><b>成就</b></div>
+            <div><span class="tree__label">系统</span><b class="merged">日志中心</b><i>操作 / 更新</i><b>系统设置</b></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="notes">
+        <div class="note"><b>动作不进菜单</b><span>「新建应用」收进应用管理页头与空态卡，少一次一级菜单跳转。</span></div>
+        <div class="note"><b>统计只留一个入口</b><span>数据统计与流量统计合并，筛选条件只维护一套，切换页签不丢条件。</span></div>
+        <div class="note"><b>补一个概览页</b><span>登录先看到指标与待办：草稿超时、版本淘汰、邀请码到期不再靠翻页发现。</span></div>
+      </div>
+
+      <div class="compare compare--dev">
+        <section class="panel">
+          <div class="panel__head"><h2>现状 · 开发者门户</h2><span class="chip chip--quiet">8 项</span></div>
+          <ul class="ia">
+            <li>我的应用</li>
+            <li class="gone">新建应用 <span class="why">动作项</span></li>
+            <li>数据统计</li>
+            <li>我的成就</li>
+            <li>操作日志</li>
+            <li>更新日志</li>
+            <li>接入文档</li>
+            <li>账号设置</li>
+          </ul>
+        </section>
+        <section class="panel">
+          <div class="panel__head"><h2>改版 · 开发者门户</h2><span class="chip">7 项</span></div>
+          <div class="tree">
+            <div><span class="tree__label">工作台</span><b class="new">概览</b></div>
+            <div><span class="tree__label">应用</span><b>我的应用</b></div>
+            <div><span class="tree__label">数据</span><b>数据统计</b><b>我的成就</b></div>
+            <div><span class="tree__label">资源</span><b class="merged">接入文档</b><i>含 API Key</i><b>操作日志</b><i>含更新日志</i><b>账号设置</b></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ================= 命令面板：键盘入口不做动画 ================= -->
+<div class="palette" data-palette hidden>
+  <div class="palette__panel" role="dialog" aria-modal="true" aria-label="命令面板">
+    <input class="palette__input" type="text" placeholder="搜索页面、应用或操作…" aria-label="搜索" />
+    <ul class="palette__list" role="listbox"></ul>
+    <div class="palette__foot">↑↓ 选择 · Enter 打开 · Esc 关闭</div>
+  </div>
+</div>
+
+<script src="console.js"></script>
+</body>
+</html>

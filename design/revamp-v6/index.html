@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>应用仓库 · 把应用分发收回自己手里</title>
+<meta name="description" content="应用仓库：自托管的应用分发与更新通道。上传 APK 自动解析，版本回滚、签名下载、更新检查接口与客户端自动更新，数据留在自己的服务器。" />
+<meta name="theme-color" content="#f7f7f5" />
+
+<link rel="stylesheet" href="site.css" />
+</head>
+<body>
+
+<header class="nav">
+  <div class="shell nav__inner">
+    <a class="brand" href="#top" aria-label="应用仓库首页">
+      <span class="brand__mark" aria-hidden="true">仓</span>
+      <span class="brand__name">应用仓库</span>
+    </a>
+    <nav class="nav__links" aria-label="主导航">
+      <a href="#what">是什么</a>
+      <a href="#capabilities">能力</a>
+      <a href="#integrate">接入</a>
+      <a href="#compare">对比</a>
+      <a href="#faq">问答</a>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--ghost btn--sm" href="/apps">浏览应用</a>
+      <a class="btn btn--primary btn--sm" href="/login">登录控制台</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- 01 · Hero：左对齐、无背景特效，靠字号与留白建立层级 -->
+  <section class="hero">
+    <div class="shell hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow">自托管 · 应用分发与更新通道</p>
+        <h1>把应用分发<br />收回自己手里</h1>
+        <p class="hero__sub">
+          应用仓库把安装包、历史版本与更新通道放在你自己的服务器上。
+          上传 APK 即自动解析，客户端一次请求完成更新检查，数据不经过第三方市场。
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#download">下载 Android 客户端</a>
+          <a class="btn btn--ghost" href="/docs">阅读接入文档</a>
+        </div>
+        <p class="hero__meta">无需 SDK · 签名下载 · 支持增量更新</p>
+      </div>
+
+      <div class="hero__preview" aria-hidden="true">
+        <div class="window">
+          <div class="window__bar">
+            <span class="window__dots"><i></i><i></i><i></i></span>
+            <span class="window__title">更新</span>
+            <span class="window__count">3 个可用</span>
+          </div>
+          <div class="window__body">
+            <div class="upd">
+              <span class="upd__icon icon-a"></span>
+              <span class="upd__lines"><b></b><i></i></span>
+              <span class="upd__pill">更新</span>
+            </div>
+            <div class="upd">
+              <span class="upd__icon icon-b"></span>
+              <span class="upd__lines"><b></b><i></i></span>
+              <span class="upd__pill">更新</span>
+            </div>
+            <div class="upd">
+              <span class="upd__icon icon-c"></span>
+              <span class="upd__lines"><b style="width:52%"></b><i style="width:34%"></i></span>
+              <span class="upd__pill upd__pill--muted">最新</span>
+            </div>
+          </div>
+          <div class="window__foot">
+            <span class="tab is-on">更新</span>
+            <span class="tab">排行</span>
+            <span class="tab">分类</span>
+            <span class="tab">我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shell">
+      <dl class="facts">
+        <div><dt>上传即发布</dt><dd>解析包名、版本、图标与截图</dd></div>
+        <div><dt>30 分钟</dt><dd>下载链接签名有效期，可续传</dd></div>
+        <div><dt>1 次请求</dt><dd>完成更新检查与版本上报</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 02 · 是什么：编辑式排版，三栏文字，不用卡片 -->
+  <section class="sec" id="what">
+    <div class="shell sec__grid">
+      <p class="sec__index">01</p>
+      <div class="sec__body">
+        <h2>不是应用市场，<br />是分发的基础设施。</h2>
+        <div class="cols3">
+          <div>
+            <h3>应用与版本</h3>
+            <p>应用信息、安装包、图标与截图都存在自己的磁盘。版本独立推进，历史版本随时可回滚。</p>
+          </div>
+          <div>
+            <h3>更新通道</h3>
+            <p>客户端启动时请求一次，就能拿到新版本、更新日志与带签名的下载地址，按 SHA-256 校验完整性。</p>
+          </div>
+          <div>
+            <h3>权限与归属</h3>
+            <p>管理员与开发者共用登录入口，按角色进入各自控制台；私有应用不进公开列表。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · 能力：规格表式列表，避免与常见官网的卡片网格同形 -->
+  <section class="sec" id="capabilities">
+    <div class="shell sec__grid">
+      <p class="sec__index">02</p>
+      <div class="sec__body">
+        <h2>从上传到更新，<br />链路完整但不必全用。</h2>
+        <ul class="spec">
+          <li>
+            <span class="spec__num">01</span>
+            <span class="spec__text"><b>上传即解析</b><span>读取包名、版本号、最低系统、图标与截图，人工只填文案。</span></span>
+            <span class="tag">发布</span>
+          </li>
+          <li>
+            <span class="spec__num">02</span>
+            <span class="spec__text"><b>版本与回滚</b><span>保留历史版本，当前线上版本一键切换，客户端拿到的始终一致。</span></span>
+            <span class="tag">版本</span>
+          </li>
+          <li>
+            <span class="spec__num">03</span>
+            <span class="spec__text"><b>更新检查接口</b><span>单接口返回是否有更新、强制更新标记、最低支持版本与签名直链。</span></span>
+            <span class="tag">接口</span>
+          </li>
+          <li>
+            <span class="spec__num">04</span>
+            <span class="spec__text"><b>一站式同步</b><span>一次请求拿到全部已装应用的更新，同时回传设备与版本快照。</span></span>
+            <span class="tag">客户端</span>
+          </li>
+          <li>
+            <span class="spec__num">05</span>
+            <span class="spec__text"><b>私有分发</b><span>按应用设置可见性，私有应用只对归属开发者与管理员开放。</span></span>
+            <span class="tag">权限</span>
+          </li>
+          <li>
+            <span class="spec__num">06</span>
+            <span class="spec__text"><b>数据与洞察</b><span>访问、下载、安装、设备与版本分布一并统计，旧版本在用设备一目了然。</span></span>
+            <span class="tag">数据</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · 接入：左侧步骤、右侧可切换代码，真实可复制 -->
+  <section class="sec" id="integrate">
+    <div class="shell sec__grid">
+      <p class="sec__index">03</p>
+      <div class="sec__body">
+        <h2>控制台完成发布，<br />客户端只加一个请求。</h2>
+
+        <div class="integrate">
+          <ol class="steps">
+            <li>
+              <span class="steps__no">01</span>
+              <div><b>上传安装包</b><p>在控制台选择 APK，自动解析并暂存为待发布版本。</p></div>
+            </li>
+            <li>
+              <span class="steps__no">02</span>
+              <div><b>确认并发布</b><p>补充文案与可见性，保存后立即成为当前版本。</p></div>
+            </li>
+            <li>
+              <span class="steps__no">03</span>
+              <div><b>客户端请求</b><p>调用更新检查或一站式同步接口，按返回的签名地址下载。</p></div>
+            </li>
+          </ol>
+
+          <div class="code">
+            <div class="code__head">
+              <div class="code__tabs" role="tablist" aria-label="接入示例语言">
+                <button type="button" role="tab" aria-selected="true" data-lang="curl">cURL</button>
+                <button type="button" role="tab" aria-selected="false" data-lang="kotlin">Kotlin</button>
+                <button type="button" role="tab" aria-selected="false" data-lang="flutter">Flutter</button>
+              </div>
+              <button class="code__copy" type="button" data-copy="#code-curl">复制</button>
+            </div>
+            <pre class="code__body" id="code-curl" data-panel="curl"><code><span class="c"># 单点检查：返回版本、签名地址与最低支持版本</span>
+curl "https://apps.01iot.top/api/update/check\
+?packageName=com.example.app&amp;versionCode=12"</code></pre>
+            <pre class="code__body" id="code-kotlin" data-panel="kotlin" hidden><code><span class="c">// Android：启动时检查一次</span>
+<span class="k">val</span> url = <span class="s">"https://apps.01iot.top/api/update/check"</span> +
+  <span class="s">"?packageName=$packageName&amp;versionCode=$versionCode"</span>
+
+<span class="k">val</span> json = OkHttpClient().newCall(Request.Builder().url(url).build())
+  .execute().body?.string()
+
+<span class="c">// updates[0].downloadUrl 带 30 分钟签名</span></code></pre>
+            <pre class="code__body" id="code-flutter" data-panel="flutter" hidden><code><span class="c">// Flutter：优先走一站式同步</span>
+<span class="k">final</span> res = <span class="k">await</span> http.post(
+  Uri.parse(<span class="s">'https://apps.01iot.top/api/client/sync'</span>),
+  headers: {<span class="s">'Content-Type'</span>: <span class="s">'application/json'</span>},
+  body: jsonEncode({
+    <span class="s">'deviceId'</span>: deviceId,
+    <span class="s">'installed'</span>: installedApps,
+  }),
+);</code></pre>
+            <div class="code__foot">
+              <span>下载地址默认 30 分钟有效</span>
+              <a href="/docs">完整字段说明 →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · 对比 -->
+  <section class="sec" id="compare">
+    <div class="shell sec__grid">
+      <p class="sec__index">04</p>
+      <div class="sec__body">
+        <h2>什么时候适合自建。</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>维度</th><th>第三方应用市场</th><th>应用仓库</th></tr></thead>
+            <tbody>
+              <tr><td>上架流程</td><td>提交审核，受平台规则约束</td><td>上传即发布</td></tr>
+              <tr><td>数据归属</td><td>统计与设备数据留在平台</td><td>全部保存在自己的服务器</td></tr>
+              <tr><td>更新通道</td><td>使用平台更新机制</td><td>接口内容自己定义</td></tr>
+              <tr><td>私有分发</td><td>通常不支持或需企业资质</td><td>按应用开关</td></tr>
+              <tr><td>安装包托管</td><td>平台托管，格式与容量受限</td><td>本地磁盘，大小自定</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sec__note">应用只发给固定用户、内部团队或自己的多台设备时，自建通常更省事。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · 常见问题：原生 details，无脚本 -->
+  <section class="sec" id="faq">
+    <div class="shell sec__grid">
+      <p class="sec__index">05</p>
+      <div class="sec__body">
+        <h2>接入前常被问到的。</h2>
+        <div class="faq">
+          <details>
+            <summary>接入需要引入 SDK 吗？<span class="faq__icon" aria-hidden="true"></span></summary>
+            <p>不需要。更新检查是标准 HTTP 接口，任何能发请求的客户端都能接入；文档里提供 Kotlin、Flutter、React Native、Node.js 等示例。</p>
+          </details>
+          <details>
+            <summary>下载链接会过期吗？<span class="faq__icon" aria-hidden="true"></span></summary>
+            <p>默认 30 分钟有效，避免安装包被长期外链。客户端续传失败时会重新换取地址再继续下载。</p>
+          </details>
+          <details>
+            <summary>安装包存放在哪里？<span class="faq__icon" aria-hidden="true"></span></summary>
+            <p>存放在服务器本地磁盘的存储目录，数据库只保存元信息；迁移时打包存储目录即可。</p>
+          </details>
+          <details>
+            <summary>私有应用怎么分发？<span class="faq__icon" aria-hidden="true"></span></summary>
+            <p>把可见性设为私有即可。私有应用不会出现在公开列表与公开接口，只有归属开发者和管理员能访问与获取更新。</p>
+          </details>
+          <details>
+            <summary>能统计安装与设备吗？<span class="faq__icon" aria-hidden="true"></span></summary>
+            <p>可以。客户端按设备标识上报安装与版本快照，后台按设备去重，并提供访问、下载、安装与版本分布统计。</p>
+          </details>
+          <details>
+            <summary>支持脚本或流水线发布吗？<span class="faq__icon" aria-hidden="true"></span></summary>
+            <p>支持。开发者可以自助签发 API Key，通过 Bearer 鉴权调用上传与版本接口，把发布接进 CI。</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · 下载 -->
+  <section class="download" id="download">
+    <div class="shell download__inner">
+      <div>
+        <h2>下载 Android 客户端</h2>
+        <p>在手机上浏览、安装与更新；已安装的应用直接显示「打开」。客户端自身也通过同一套通道升级。</p>
+      </div>
+      <div class="download__actions">
+        <a class="btn btn--primary" href="/apps">获取最新版本</a>
+        <a class="btn btn--ghost" href="/docs">安装说明</a>
+      </div>
+    </div>
+    <div class="shell download__meta">
+      <span>支持 Android 8.0 及以上</span>
+      <span>增量更新与断点续传</span>
+      <span>安装包由应用仓库统一分发</span>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="shell footer__grid">
+    <div class="footer__brand">
+      <span class="brand__mark" aria-hidden="true">仓</span>
+      <div>
+        <strong>应用仓库</strong>
+        <p>自托管应用分发与更新通道 · © 2026</p>
+      </div>
+    </div>
+    <nav class="footer__links" aria-label="页脚导航">
+      <a href="/apps">浏览应用</a>
+      <a href="/docs">接入文档</a>
+      <a href="/login">登录控制台</a>
+    </nav>
+    <a class="footer__mail" href="mailto:service@01iot.top">service@01iot.top</a>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
