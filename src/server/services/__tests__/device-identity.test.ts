@@ -48,8 +48,20 @@ describe("maskDeviceMac", () => {
 });
 
 describe("normalizeDeviceModel", () => {
+  it("把内部型号翻译成厂商市场名", () => {
+    expect(normalizeDeviceModel("  Xiaomi   M2012K11AC ")).toBe("Redmi K40");
+    expect(normalizeDeviceModel("Xiaomi 23127PN0CC")).toBe("Xiaomi 14");
+    expect(normalizeDeviceModel("23127PN0CC")).toBe("Xiaomi 14");
+    expect(normalizeDeviceModel("vivo V2324A")).toBe("vivo X100 Pro");
+    expect(normalizeDeviceModel("Samsung SM-G981B")).toBe("Samsung Galaxy S20 5G");
+  });
+
+  it("设备库未收录时保留厂商与型号", () => {
+    expect(normalizeDeviceModel("vivo V2305A")).toBe("vivo V2305A");
+    expect(normalizeDeviceModel("Pixel 8")).toBe("Google Pixel 8");
+  });
+
   it("折叠空白并处理空值", () => {
-    expect(normalizeDeviceModel("  Xiaomi   M2012K11AC ")).toBe("Xiaomi M2012K11AC");
     expect(normalizeDeviceModel("")).toBe("未知设备");
     expect(normalizeDeviceModel(undefined)).toBe("未知设备");
   });

@@ -95,7 +95,7 @@ describe("分析服务", () => {
     expect(overview.totals.installs).toBe(1);
     expect(overview.totals.updates).toBe(1);
     expect(overview.totals.newInstalls).toBe(0);
-    expect(overview.devices[0]?.name).toBe("Pixel 8");
+    expect(overview.devices[0]?.name).toBe("Google Pixel 8");
     expect(overview.systems[0]?.name).toBe("Android 15");
   });
 
@@ -128,12 +128,12 @@ describe("分析服务", () => {
     expect(overview.totals.installs).toBe(2);
     expect(overview.totals.uniqueDevices).toBe(1);
     expect(overview.devices).toHaveLength(1);
-    expect(overview.devices[0]).toMatchObject({ name: "Xiaomi M2012K11AC", count: 1 });
+    expect(overview.devices[0]).toMatchObject({ name: "Redmi K40", count: 1 });
     expect(overview.devices[0]?.hint).toContain("MAC a4:2b:**:**:7a:1b");
     expect(overview.deviceList).toHaveLength(1);
     expect(overview.deviceList[0]).toMatchObject({
       identity: "a4:2b:**:**:7a:1b",
-      deviceModel: "Xiaomi M2012K11AC",
+      deviceModel: "Redmi K40",
       installs: 2,
     });
   });

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_config.dart';
 import '../data/app_repository.dart';
+import 'device_name_service.dart';
 import 'install_service.dart';
 
 /// 安装统计上报：记录待上报任务，在下次启动确认安装成功后上报。
@@ -109,12 +110,12 @@ class AnalyticsService {
     if (cached != null) return cached;
 
     final native = await InstallService.instance.deviceInfo();
-    final manufacturer = (native['manufacturer'] ?? '').trim();
-    final model = (native['model'] ?? '').trim();
-    final deviceModel = <String>[
-      if (manufacturer.isNotEmpty) manufacturer,
-      if (model.isNotEmpty) model,
-    ].join(' ');
+    // 上报市场名而不是内部代号，Web 统计不再出现 23127PN0CC 这类硬件型号
+    final deviceModel = await DeviceNameService.instance.resolve(
+      marketName: native['marketName'] ?? '',
+      model: native['model'] ?? '',
+      manufacturer: native['manufacturer'] ?? '',
+    );
     final osVersion = (native['osVersion'] ?? '').trim();
 
     final info = <String, String>{
