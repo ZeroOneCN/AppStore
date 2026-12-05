@@ -12,7 +12,7 @@
 | 接口 | 限制 | 说明 |
 |---|---|---|
 | `GET /api/update/check` | 120 次 / 分钟 / IP | 客户端启动时检查一次即可 |
-| `POST /api/analytics/install` | 30 次 / 分钟 / IP | 超出返回 429 与 `Retry-After` |
+| `POST /api/analytics/install` | 120 次 / 分钟 / IP | 超出返回 429 与 `Retry-After` |
 | `POST /api/analytics/pageview` | 60 次 / 分钟 / IP | 前台信标自动调用，超限静默丢弃 |
 | `POST /api/auth/login` | 连续失败 5 次 | 锁定 5 分钟 |
 
@@ -135,6 +135,8 @@ curl "$BASE_URL/api/public/apps?type=ANDROID&sort=downloads"
 | `packageName` | string | 是 | 应用包名，必须与后台记录一致 |
 | `versionCode` | integer | 是 | 安装或更新后的版本号 |
 | `installType` | string | 是 | `install` 首次安装，`update` 覆盖更新 |
+| `deviceId` | string | 否 | 设备持久标识，推荐 `aid:<ANDROID_ID>`；服务端优先级 `aid:` > 可用 MAC > 其他 ID |
+| `deviceMac` | string | 否 | 设备硬件 MAC，仅作附加属性与兜底；随机或占位地址会被忽略 |
 | `deviceModel` | string | 否 | 设备型号，如 `Pixel 8` |
 | `osVersion` | string | 否 | 系统版本，如 `Android 15` |
 | `channel` | string | 否 | 分发渠道，与页面 `?from=` 对应 |
@@ -142,10 +144,12 @@ curl "$BASE_URL/api/public/apps?type=ANDROID&sort=downloads"
 ```bash
 curl -X POST "$BASE_URL/api/analytics/install" \
   -H "Content-Type: application/json" \
-  -d '{"packageName":"com.example.app","versionCode":12,"installType":"install","osVersion":"Android 15"}'
+  -d '{"packageName":"com.example.app","versionCode":12,"installType":"install","deviceId":"aid:9774d56d682e549c","deviceModel":"Pixel 8","osVersion":"Android 15"}'
 ```
 
-成功返回 `{"ok":true}`；参数缺失或非法返回 400；包名未匹配到应用返回 404；同一设备同一版本 5 分钟内重复上报自动去重。安装或更新完成后的首次启动调用一次即可。
+成功返回 `{"ok":true}`；参数缺失或非法返回 400；包名未匹配到应用返回 404。带设备标识时同一设备同一版本 24 小时内重复上报自动去重，无标识时按 IP + 型号在 5 分钟内去重。安装或更新完成后的首次启动调用一次即可。
+
+> 设备唯一性：Android 端读取 `Settings.Secure.ANDROID_ID` 生成 `aid:<ANDROID_ID>` 并在本地持久化，卸载重装不变；Android 10+ 的 Wi-Fi MAC 会按 SSID 随机化，不能作为主键。同步、安装上报与版本快照三个接口共用同一套设备键规则，接入方按此约定上报即可获得同样的设备去重与归并。
 
 ### 2. 页面浏览上报
 

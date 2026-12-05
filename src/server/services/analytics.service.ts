@@ -388,7 +388,7 @@ export async function recordInstall(input: {
   channel?: string;
   /** 客户端持久化的设备标识，用于精确去重与独立设备统计 */
   deviceId?: string;
-  /** 设备硬件 MAC，可用时优先据此派生设备键 */
+  /** 设备硬件 MAC，仅作附加属性与兜底，随机或占位地址会被忽略 */
   deviceMac?: string;
 }): Promise<boolean> {
   const app = await prisma.app.findFirst({

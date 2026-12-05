@@ -480,7 +480,7 @@ export async function GET(request: Request): Promise<Response> {
           tags: ["client"],
           summary: "一站式客户端同步（推荐）",
           description:
-            "一次请求完成三件事：写入设备版本快照、根据版本变化推导安装/更新事件、批量返回全部可更新应用。接入本接口后无需再调用 GET /api/update/check、POST /api/analytics/install 与 POST /api/analytics/devices。设备首次接入只写快照不推导事件；单 IP 每分钟最多 60 次，超出返回 429。",
+            "一次请求完成三件事：写入设备版本快照、根据版本变化推导安装/更新事件、批量返回全部可更新应用。接入本接口后无需再调用 GET /api/update/check、POST /api/analytics/install 与 POST /api/analytics/devices。设备标识推荐 aid:<ANDROID_ID>，服务端按 aid: > 可用 MAC > 其他 ID 归一。设备首次接入只写快照不推导事件；单 IP 每分钟最多 60 次，超出返回 429。",
           requestBody: {
             required: true,
             content: {
@@ -489,10 +489,15 @@ export async function GET(request: Request): Promise<Response> {
                   type: "object",
                   anyOf: [{ required: ["deviceId"] }, { required: ["deviceMac"] }],
                   properties: {
-                    deviceId: { type: "string", minLength: 8, maxLength: 64 },
+                    deviceId: {
+                      type: "string",
+                      minLength: 8,
+                      maxLength: 64,
+                      description: "设备持久标识，推荐 aid:<ANDROID_ID>；服务端按 aid: > 可用 MAC > 其他 ID 生成统一设备键",
+                    },
                     deviceMac: {
                       type: "string",
-                      description: "设备硬件 MAC，六段十六进制；同时传 deviceId 时以 MAC 为准",
+                      description: "设备硬件 MAC，仅作附加属性与兜底；随机或占位地址会被忽略",
                       pattern: "^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$",
                     },
                     self: {
@@ -566,7 +571,7 @@ export async function GET(request: Request): Promise<Response> {
           tags: ["analytics"],
           summary: "安装/更新上报（可选）",
           description:
-            "客户端在安装或更新完成后调用，用于统计首次安装、更新、设备与系统分布；未接入时仅统计下载。同一设备同一版本 5 分钟内重复上报会自动去重。单 IP 每分钟最多 30 次，超出返回 429。",
+            "客户端在安装或更新完成后调用，用于统计首次安装、更新、设备与系统分布；未接入时仅统计下载。带设备标识时同一设备同一版本 24 小时内重复上报自动去重，无标识时按 IP + 型号在 5 分钟内去重。单 IP 每分钟最多 30 次，超出返回 429。",
           requestBody: {
             required: true,
             content: {
@@ -580,12 +585,12 @@ export async function GET(request: Request): Promise<Response> {
                     installType: { type: "string", enum: ["install", "update"] },
                     deviceId: {
                       type: "string",
-                      description: "设备持久标识；提供 deviceMac 时可省略",
+                      description: "设备持久标识，推荐 aid:<ANDROID_ID>；提供 deviceMac 时可省略",
                       maxLength: 64,
                     },
                     deviceMac: {
                       type: "string",
-                      description: "设备硬件 MAC，用于跨重装归并同一设备",
+                      description: "设备硬件 MAC，仅作兜底；随机或占位地址会被忽略",
                       pattern: "^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$",
                     },
                     deviceModel: { type: "string" },
@@ -629,10 +634,15 @@ export async function GET(request: Request): Promise<Response> {
                   required: ["apps"],
                   anyOf: [{ required: ["deviceId"] }, { required: ["deviceMac"] }],
                   properties: {
-                    deviceId: { type: "string", minLength: 8, maxLength: 64 },
+                    deviceId: {
+                      type: "string",
+                      minLength: 8,
+                      maxLength: 64,
+                      description: "设备持久标识，推荐 aid:<ANDROID_ID>，与安装上报保持一致",
+                    },
                     deviceMac: {
                       type: "string",
-                      description: "设备硬件 MAC；提供时服务端删除同 MAC 的旧随机 ID 记录",
+                      description: "设备硬件 MAC，仅作兜底；提供时服务端仍按 aid > MAC 选键",
                       pattern: "^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$",
                     },
                     apps: {

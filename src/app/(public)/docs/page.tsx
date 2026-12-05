@@ -40,7 +40,7 @@ const ERROR_CODES = [
 const RATE_LIMITS = [
   ["POST /api/client/sync", "60 次 / 分钟 / IP", "一站式同步，超出返回 429，客户端下次启动重试"],
   ["GET /api/update/check", "120 次 / 分钟 / IP", "超出返回 429"],
-  ["POST /api/analytics/install", "30 次 / 分钟 / IP", "超出返回 429，Retry-After 给出等待秒数"],
+  ["POST /api/analytics/install", "120 次 / 分钟 / IP", "超出返回 429，Retry-After 给出等待秒数"],
   ["POST /api/analytics/devices", "60 次 / 分钟 / IP", "超出返回 429，客户端下次启动重试"],
   ["POST /api/analytics/pageview", "60 次 / 分钟 / IP", "超出返回 429，前台信标自动丢弃"],
   ["POST /api/auth/login", "连续失败 5 次", "锁定 5 分钟，返回 429"],
@@ -353,7 +353,7 @@ async function DocsContent({ embedded = false }: { embedded?: boolean }) {
 Content-Type: application/json
 
 {
-  "deviceId": "mac:a42b8c4e7a1b",
+  "deviceId": "aid:9774d56d682e549c",
   "deviceMac": "a4:2b:8c:4e:7a:1b",
   "self": { "packageName": "com.example.store", "versionCode": 4 },
   "installed": [
@@ -378,8 +378,8 @@ Content-Type: application/json
               </thead>
               <tbody className="text-neutral-600 dark:text-neutral-300">
                 {[
-                  ["deviceId", "string", "是*", "设备持久标识；有 MAC 时可传 `mac:<12 位十六进制>`，与 deviceMac 同时传时以 MAC 为准"],
-                  ["deviceMac", "string", "否", "设备硬件 MAC，六段十六进制；服务端优先据此归并同一设备，取不到传空"],
+                  ["deviceId", "string", "是*", "设备持久标识，推荐 `aid:<ANDROID_ID>`；服务端优先级 aid > 可用 MAC > 其他持久 ID"],
+                  ["deviceMac", "string", "否", "设备硬件 MAC，六段十六进制；仅作附加属性与兜底，取不到或为随机 MAC 时传空"],
                   ["self", "object", "否", "商店自身包名与版本号，用于检查商店自更新"],
                   ["installed", "array", "是*", "本机已安装的仓库应用，单次最多 200 条，需排除商店自身"],
                   ["installed[].packageName", "string", "是", "应用包名，未登记的包名会在 unknown 中返回"],
@@ -399,6 +399,12 @@ Content-Type: application/json
             </table>
           </div>
           <p className="mt-2 text-[11px] text-neutral-400">* installed 与 self 至少提供一项；deviceId 与 deviceMac 至少提供一项（deviceId 至少 8 字符）。</p>
+          <p className="mt-3 text-[12px] leading-5 text-neutral-500 dark:text-neutral-400">
+            设备唯一性建议：Android 端读取 <code>Settings.Secure.ANDROID_ID</code> 生成
+            <code>aid:&lt;ANDROID_ID&gt;</code> 并在本地持久化，卸载重装也不变；不要用 Wi-Fi MAC 当主键
+            （Android 10+ 会按 SSID 随机化）。服务端对同步、安装上报与版本快照三个接口使用同一套
+            <code>aid: &gt; 可用 MAC &gt; 其他持久 ID</code> 规则，第三方应用只要按同一约定上报即可获得同样的设备去重。
+          </p>
 
           <h3 className="mt-5 text-sm font-semibold">响应示例</h3>
           <pre className="code-block mt-2">{`{
@@ -435,8 +441,8 @@ Content-Type: application/json
             <li>· unknown 是仓库中不存在的包名，客户端可据此清理本地安装记录。</li>
             <li>· reported 表示本次写入的设备快照条数与推导出的安装/更新事件数，仅供参考。</li>
             <li>· 设备首次接入时只写快照、不推导安装事件，避免把存量安装一次性刷成新装。</li>
-            <li>· 设备标识优先使用硬件 MAC；服务端统一转成 `mac:` 前缀键，同一台设备换随机 ID 也会归并成一台。</li>
-            <li>· Android 6+ 可能拿到 02:00:00:00:00:00 占位地址，Android 10+ 默认按 SSID 使用随机 MAC，此时应回退 ANDROID_ID 并保持稳定。</li>
+            <li>· 设备标识推荐 `aid:&lt;ANDROID_ID&gt;`；服务端统一按键规则归一，早期随机 ID 会在同一型号与出口 IP 下自动归并成一台。</li>
+            <li>· Android 6+ 的 Wi-Fi MAC 可能是 02:00:00:00:00:00 占位地址，Android 10+ 默认按 SSID 随机化，因此 MAC 只作兜底，不作为主键。</li>
             <li>· 单 IP 每分钟最多 60 次；客户端建议启动时调用一次，并做 20 秒以上本地缓存。</li>
           </ul>
         </section>
@@ -758,7 +764,7 @@ Content-Type: application/json
   "packageName": "com.example.app",
   "versionCode": 12,
   "installType": "install",
-  "deviceId": "mac:a42b8c4e7a1b",
+  "deviceId": "aid:9774d56d682e549c",
   "deviceMac": "a4:2b:8c:4e:7a:1b",
   "deviceModel": "Pixel 8",
   "osVersion": "Android 15",
@@ -780,8 +786,8 @@ Content-Type: application/json
                   ["packageName", "string", "是", "应用包名，必须与后台记录一致，否则返回 404"],
                   ["versionCode", "integer", "是", "安装或更新后的版本号，与检查接口返回一致"],
                   ["installType", "string", "是", "install 表示首次安装，update 表示覆盖更新"],
-                  ["deviceId", "string", "否", "设备持久标识；有 MAC 时可省略，服务端会按 MAC 派生统一键"],
-                  ["deviceMac", "string", "否", "设备硬件 MAC，六段十六进制，用于跨重装归并同一设备"],
+                  ["deviceId", "string", "否", "设备持久标识，推荐 `aid:<ANDROID_ID>`；不传时按 deviceMac 派生，两者都没有则只能按 IP + 型号近似"],
+                  ["deviceMac", "string", "否", "设备硬件 MAC，六段十六进制，仅作兜底；随机或占位 MAC 会被服务端忽略"],
                   ["deviceModel", "string", "否", "设备型号，用于后台设备分布，如 Pixel 8"],
                   ["osVersion", "string", "否", "系统版本，用于系统分布，如 Android 15"],
                   ["channel", "string", "否", "分发渠道，与页面地址的 ?from= 对应，如 wechat"],
@@ -801,9 +807,9 @@ Content-Type: application/json
             <li>· 在安装或更新完成后的首次启动调用一次，不必每次启动都上报。</li>
             <li>· installType 判断：安装前查询目标包是否已存在，存在传 update，否则传 install。</li>
             <li>· 成功返回 {`{"ok":true}`}；包名不存在返回 404，参数缺失或非法返回 400。</li>
-            <li>· 同一设备同一版本 5 分钟内重复上报会自动去重，重试不会重复计数；有 MAC 时去重窗口延长到 24 小时。</li>
-            <li>· 后台「安装设备」按设备去重计数，同型号多台设备用掩码 MAC 区分；一台设备装多个应用不会重复显示。</li>
-            <li>· 单 IP 每分钟最多 30 次上报，超出返回 429，响应头 Retry-After 给出建议等待秒数。</li>
+            <li>· 带设备标识时同一设备同一版本 24 小时内重复上报自动去重；无标识时按 IP + 型号在 5 分钟内去重。</li>
+            <li>· 后台「最近活跃设备」按设备唯一键聚合，同型号多台设备用 `ANDROID xxxxxxxx` 或掩码 MAC 区分；一台设备装多个应用不会重复显示。</li>
+            <li>· 单 IP 每分钟最多 120 次上报，超出返回 429，响应头 Retry-After 给出建议等待秒数。</li>
             <li>· 不接入时，后台仍统计 PV、下载和渠道来源，只是缺少首次安装/更新与设备分布。</li>
           </ul>
         </section>
@@ -819,7 +825,7 @@ Content-Type: application/json
 Content-Type: application/json
 
 {
-  "deviceId": "mac:a42b8c4e7a1b",
+  "deviceId": "aid:9774d56d682e549c",
   "deviceMac": "a4:2b:8c:4e:7a:1b",
   "apps": [
     { "packageName": "com.example.app", "versionCode": 12 },
@@ -842,8 +848,8 @@ Content-Type: application/json
               </thead>
               <tbody className="text-neutral-600 dark:text-neutral-300">
                 {[
-                  ["deviceId", "string", "是*", "设备持久标识，与安装上报保持一致；有 MAC 时可只传 deviceMac"],
-                  ["deviceMac", "string", "否", "设备硬件 MAC，服务端优先据此生成统一设备键并清理同 MAC 的旧记录"],
+                  ["deviceId", "string", "是*", "设备持久标识，推荐 `aid:<ANDROID_ID>`，与安装上报保持一致"],
+                  ["deviceMac", "string", "否", "设备硬件 MAC；仅作兜底，提供时服务端仍按 aid > MAC 选键"],
                   ["apps", "array", "是", "已安装应用数组，单次最多 200 条，包名需与后台记录一致"],
                   ["apps[].packageName", "string", "是", "应用包名，未登记的包名会被忽略"],
                   ["apps[].versionCode", "integer", "是", "本机当前安装的版本号，需大于 0"],
@@ -866,7 +872,7 @@ Content-Type: application/json
           <ul className="mt-4 space-y-1.5 text-[13px] leading-6 text-neutral-500 dark:text-neutral-400">
             <li>· 成功返回 {`{"ok":true,"reported":2,"matched":2}`}，matched 为匹配到仓库应用的条数。</li>
             <li>· 同一设备同一应用只保留一条记录，重复上报仅更新版本号与最近上报时间。</li>
-            <li>· deviceId 与 deviceMac 至少提供一项；提供 MAC 时服务端会删除该硬件地址下的旧随机 ID 记录，避免同一台设备在版本分布里出现两次。</li>
+            <li>· deviceId 与 deviceMac 至少提供一项；提供可用 MAC 时服务端会清理该硬件地址下的旧随机 ID 记录，避免同一台设备在版本分布里出现两次。</li>
             <li>· 后台以「最近上报时间」判断活跃：默认看近 30 天，可切换 7 / 90 天窗口。</li>
             <li>· 占比低于 2% 且发布超过 30 天的旧版本会标记「建议淘汰」，删除前请确认无回滚需求。</li>
             <li>· 未接入时版本分布为空，页面会提示需要客户端上报。</li>
