@@ -62,6 +62,7 @@ class DownloadService {
 
   /// 扫描下载目录里带 `.ok` 标记且安装包仍存在的记录。
   ///
+  /// 安装包已被清理时顺手删掉孤儿标记，避免缓存统计虚高；
   /// 读取失败时保留上一次结果，不抛错打断启动流程。
   Future<void> scanCompleted() async {
     try {
@@ -75,6 +76,12 @@ class DownloadService {
         final apk = File('${dir.path}/$base.apk');
         if (await apk.exists() && await apk.length() > 0) {
           keys.add(base);
+          continue;
+        }
+        try {
+          await entity.delete();
+        } catch (_) {
+          // 标记删除失败不影响已下载集合
         }
       }
       completedKeys.value = keys;
@@ -93,6 +100,13 @@ class DownloadService {
       // 标记写入失败不影响本次安装流程
     }
   }
+
+  /// 对外标记某个安装包已完整落盘。
+  ///
+  /// 增量补丁重建出的全量包不走 [download]，由调用方在校验通过后调用；
+  /// 写入标记后更新页即可把按钮切成「安装」，返回后无需重新下载。
+  Future<void> markCompleted(String fileKey) =>
+      _markCompleted(sanitizeKey(fileKey));
 
   /// 计算分段区间，供并发下载使用。
   ///
@@ -152,17 +166,52 @@ class DownloadService {
     return total;
   }
 
-  /// 判断是否属于下载产物：安装包与增量补丁临时文件都算。
-  static bool _isArtifact(String path) =>
-      path.endsWith('.apk') || path.endsWith('.patch');
-
-  /// 统计下载目录内安装包与补丁临时文件总字节数。
+  /// 统计下载目录内全部文件的总字节数。
+  ///
+  /// 包含安装包、增量补丁、分段下载残留、`.segments.json` 与 `.ok` 标记，
+  /// 与文件管理器看到的 `files/downloads` 目录占用保持一致。
   Future<int> cacheSize({Directory? dir}) async {
     final target = dir ?? await ensureDownloadsDir();
+    if (!await target.exists()) return 0;
     var total = 0;
     await for (final entity in target.list(followLinks: false)) {
-      if (entity is! File || !_isArtifact(entity.path)) continue;
+      if (entity is! File) continue;
       total += await entity.length();
+    }
+    return total;
+  }
+
+  /// 统计应用私有数据目录的总字节数。
+  ///
+  /// Android 上 `getApplicationSupportDirectory()` 为 `/data/user/0/<包名>/files`，
+  /// 其父目录即 `/data/data/<包名>`。递归统计 files、cache、databases、
+  /// shared_prefs 等全部文件，结果与系统设置里看到的应用数据大小一致。
+  Future<int> appDataSize() async {
+    try {
+      final support = await getApplicationSupportDirectory();
+      return await _directorySize(support.parent);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// 递归统计目录内全部文件字节数，权限异常的分支直接跳过。
+  Future<int> _directorySize(Directory dir) async {
+    var total = 0;
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is File) {
+          try {
+            total += await entity.length();
+          } catch (_) {
+            // 单个文件不可读时跳过
+          }
+        } else if (entity is Directory) {
+          total += await _directorySize(entity);
+        }
+      }
+    } catch (_) {
+      // 子目录不可读时跳过
     }
     return total;
   }
@@ -245,6 +294,14 @@ class DownloadService {
       try {
         await file.delete();
         freed += size;
+        // 安装包被清掉后同步删除完成标记，避免下载集合与目录内容脱节
+        final name = file.path.split(Platform.pathSeparator).last;
+        final base = name.substring(0, name.length - 4);
+        final marker = File('${target.path}/$base.ok');
+        if (await marker.exists()) {
+          freed += await marker.length();
+          await marker.delete();
+        }
       } catch (_) {
         // 删除失败（被占用等）跳过，下次再清
       }

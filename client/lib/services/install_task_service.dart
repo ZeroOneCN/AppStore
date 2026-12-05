@@ -393,6 +393,12 @@ class InstallTaskService with WidgetsBindingObserver {
       file ??= await _tryPatch(job, release, localKey, token);
       if (token.isCancelled) return;
 
+      // 增量补丁重建出的全量包不走 download，这里补写完成标记：
+      // 安装器被取消后返回更新页，按钮直接显示「安装」，不会重新下载。
+      if (file != null && !DownloadService.instance.isCompleted(localKey)) {
+        await DownloadService.instance.markCompleted(localKey);
+      }
+
       if (file == null) {
         _emit(
           key,
@@ -780,10 +786,12 @@ class InstallTaskService with WidgetsBindingObserver {
   /// 清理下载目录，失败只写日志：清理不该影响已经拉起的安装。
   Future<void> _cleanupDownloads(String? keepKey) async {
     try {
-      // keep=0：keepKey 之外一个不留，避免「刚装的包 + 另一个旧包」双份占用。
+      // 保留刚装的包做增量基线，同时保留其它已下载待安装的包；
+      // 只按总容量回收最旧的，避免以前 keep=0 把别的更新包一起删掉。
       final freed = await DownloadService.instance.pruneCache(
         keepKey: keepKey,
-        keep: 0,
+        keep: 99,
+        maxBytes: 300 * 1024 * 1024,
       );
       if (freed > 0) {
         debugPrint('[Cache] 安装完成，已清理 $freed 字节下载产物');

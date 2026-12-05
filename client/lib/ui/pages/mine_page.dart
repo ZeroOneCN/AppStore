@@ -40,6 +40,9 @@ class _MinePageState extends State<MinePage> {
   /// 安装包缓存占用字节数，未读取完成时为空。
   int? _cacheBytes;
 
+  /// 应用私有数据目录总占用字节数，与系统 /data/data 中看到的一致。
+  int? _dataBytes;
+
   /// 本机型号，用于 profile 卡问候语。
   String? _deviceModel;
 
@@ -51,7 +54,7 @@ class _MinePageState extends State<MinePage> {
 
   /// 读取应用版本、安装权限、缓存占用与仓库应用总数。
   Future<void> _loadMeta() async {
-    unawaited(_loadCacheSize());
+    unawaited(_loadStorage());
 
     try {
       final info = await PackageInfo.fromPlatform();
@@ -82,12 +85,19 @@ class _MinePageState extends State<MinePage> {
     }
   }
 
-  /// 读取安装包缓存占用。
-  Future<void> _loadCacheSize() async {
+  /// 读取下载缓存与整个应用数据目录的占用。
+  ///
+  /// 下载缓存统计 `files/downloads` 全部产物与标记；应用数据统计
+  /// `/data/data/<包名>` 全目录，两项都与文件管理器/系统设置一致。
+  Future<void> _loadStorage() async {
     try {
-      final bytes = await DownloadService.instance.cacheSize();
+      final download = await DownloadService.instance.cacheSize();
+      final total = await DownloadService.instance.appDataSize();
       if (!mounted) return;
-      setState(() => _cacheBytes = bytes);
+      setState(() {
+        _cacheBytes = download;
+        _dataBytes = total;
+      });
     } catch (_) {
       // 读取失败时保留占位
     }
@@ -125,10 +135,37 @@ class _MinePageState extends State<MinePage> {
 
     final freed = await DownloadService.instance.pruneCache(keep: 0);
     await DownloadService.instance.scanCompleted();
-    await _loadCacheSize();
+    await _loadStorage();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('已释放 ${formatBytes(freed)}')));
+  }
+
+  /// 展示应用私有目录占用明细，数字与系统 /data/data 一致。
+  Future<void> _showStorageInfo() async {
+    await _loadStorage();
+    if (!mounted) return;
+    final package = _packageInfo?.packageName ?? 'com.appstore.appstore_client';
+    final total = _dataBytes == null ? '—' : formatBytes(_dataBytes!);
+    final download = _cacheBytes == null ? '—' : formatBytes(_cacheBytes!);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('应用数据'),
+        content: Text(
+          '应用私有目录总占用：$total\n'
+          '其中安装包缓存：$download\n'
+          '其余为数据库、偏好设置与运行缓存\n'
+          '路径：/data/data/$package',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('知道了'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 跳转系统「安装未知应用」授权页，返回后刷新权限状态。
@@ -240,6 +277,11 @@ class _MinePageState extends State<MinePage> {
                   label: '安装包缓存',
                   value: _cacheBytes == null ? '—' : formatBytes(_cacheBytes!),
                   onTap: _clearCache,
+                ),
+                (
+                  label: '应用数据',
+                  value: _dataBytes == null ? '—' : formatBytes(_dataBytes!),
+                  onTap: _showStorageInfo,
                 ),
                 (
                   label: '关于应用仓库',

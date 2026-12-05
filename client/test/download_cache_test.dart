@@ -74,7 +74,7 @@ void main() {
     expect(await DownloadService.instance.cacheSize(dir: dir), lessThanOrEqualTo(3 * 1024 * 1024));
   });
 
-  test('非 apk 文件不受影响', () async {
+  test('非下载产物不会被清理，但计入目录占用', () async {
     final note = File('${dir.path}/note.txt');
     await note.writeAsString('keep me');
     await makeApk(dir, 'a.apk', 100, 40);
@@ -83,7 +83,20 @@ void main() {
     await DownloadService.instance.pruneCache(keep: 0, dir: dir);
 
     expect(await note.exists(), isTrue);
-    expect(await DownloadService.instance.cacheSize(dir: dir), 0);
+    // 目录统计与文件管理器一致：note.txt 的 7 字节仍占用空间
+    expect(await DownloadService.instance.cacheSize(dir: dir), 7);
+  });
+
+  test('清理安装包时同步删除完成标记', () async {
+    final apk = await makeApk(dir, 'done-1.apk', 300, 10);
+    final marker = File('${dir.path}/done-1.ok');
+    await marker.writeAsString('1');
+
+    final freed = await DownloadService.instance.pruneCache(keep: 0, dir: dir);
+
+    expect(freed, 301);
+    expect(await apk.exists(), isFalse);
+    expect(await marker.exists(), isFalse);
   });
 
   test('增量补丁临时文件随安装包一起清理，并计入缓存占用', () async {
