@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 import '../../core/api_exception.dart';
 import '../../core/app_config.dart';
@@ -467,9 +467,13 @@ class _AppDetailPageState extends State<AppDetailPage> {
           if (detail.description.isNotEmpty) ...[
             const SizedBox(height: 20),
             const SectionHead(title: '应用介绍'),
-            Text(
-              detail.description,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+            MarkdownBody(
+              data: detail.description,
+              styleSheet: _descriptionMarkdownStyle(theme),
+              onTapLink: (text, href, title) {
+                if (href == null || href.isEmpty) return;
+                InstallService.instance.openUrl(href);
+              },
             ),
           ],
           if (_releases.length > 1) ...[
@@ -725,6 +729,63 @@ class _AppDetailPageState extends State<AppDetailPage> {
       ),
     );
   }
+}
+
+/// 应用介绍 Markdown 样式：沿用详情页正文排版，补齐标题、列表、代码与引用。
+///
+/// [theme] 为当前主题，取正文与语义色保持与页面一致。
+/// 返回可直接交给 [MarkdownBody] 的样式表。
+MarkdownStyleSheet _descriptionMarkdownStyle(ThemeData theme) {
+  final scheme = theme.colorScheme;
+  final body = theme.textTheme.bodyMedium?.copyWith(height: 1.7);
+
+  return MarkdownStyleSheet.fromTheme(theme).copyWith(
+    p: body,
+    h1: theme.textTheme.titleLarge?.copyWith(
+      fontWeight: FontWeight.w700,
+      height: 1.4,
+    ),
+    h2: theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      height: 1.4,
+    ),
+    h3: theme.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w600,
+      height: 1.4,
+    ),
+    h4: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+    h5: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+    h6: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+    listBullet: body,
+    a: body?.copyWith(
+      color: scheme.primary,
+      decoration: TextDecoration.underline,
+      decorationColor: scheme.primary,
+    ),
+    code: TextStyle(
+      fontFamily: 'monospace',
+      fontSize: 13,
+      backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+    ),
+    codeblockPadding: const EdgeInsets.all(12),
+    codeblockDecoration: BoxDecoration(
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(GlassRadius.sm),
+    ),
+    blockquote: body?.copyWith(color: scheme.onSurfaceVariant),
+    blockquoteDecoration: BoxDecoration(
+      border: Border(
+        left: BorderSide(
+          color: scheme.primary.withValues(alpha: 0.45),
+          width: 3,
+        ),
+      ),
+    ),
+    blockquotePadding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+    horizontalRuleDecoration: BoxDecoration(
+      border: Border(top: BorderSide(color: theme.dividerColor)),
+    ),
+  );
 }
 
 /// 详情页主操作：46 高实心胶囊，全屏唯一一处实心蓝。

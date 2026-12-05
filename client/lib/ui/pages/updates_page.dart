@@ -8,6 +8,7 @@ import '../../core/glass.dart';
 import '../../data/models.dart';
 import '../../data/update_repository.dart';
 import '../../services/analytics_service.dart';
+import '../../services/download_service.dart';
 import '../../services/install_task_service.dart';
 import '../../services/release_channel.dart';
 import '../../services/update_history.dart';
@@ -176,6 +177,8 @@ class _UpdatesPageState extends State<UpdatesPage>
   Future<void> _updateOne(UpdateItem item) async {
     final key = item.packageName;
     final release = item.latest;
+    final fileKey =
+        '${item.packageName}-${release?.versionCode ?? item.installedVersionCode}';
     if (release != null) {
       _completionWatchers.add(
         _watchCompletion(
@@ -186,14 +189,26 @@ class _UpdatesPageState extends State<UpdatesPage>
         ),
       );
     }
+    // 已完整下载过：直接复用本地安装包，不再重新下载
+    if (release != null && DownloadService.instance.isCompleted(fileKey)) {
+      await InstallTaskService.instance.installCached(
+        key: key,
+        name: item.appName,
+        release: release,
+        fileKey: fileKey,
+        slug: item.slug,
+        packageName: item.packageName,
+        iconUrl: item.iconUrl,
+      );
+      return;
+    }
     await InstallTaskService.instance.start(
       key: key,
       name: item.appName,
       packageName: item.packageName,
       iconUrl: item.iconUrl,
       slug: item.slug,
-      fileKey:
-          '${item.packageName}-${item.latest?.versionCode ?? item.installedVersionCode}',
+      fileKey: fileKey,
       loadRelease: () async {
         // 重新检查以获取最新的签名下载地址，通道与设备标识决定灰度结果
         final ctx = await _releaseContext();
@@ -1051,52 +1066,68 @@ class _UpdateCard extends StatelessWidget {
                   ),
                 ),
               // 下载/安装进度直接落在这一颗胶囊上，不再跳转下载页
-              ValueListenableBuilder<InstallTask?>(
-                valueListenable: InstallTaskService.instance.watch(
-                  item.packageName,
-                ),
-                builder: (context, task, _) {
-                  // 排队、下载、安装中都不接受点按，缺权限与失败各自可点
-                  final busy =
-                      (task?.busy ?? false) || (task?.pending ?? false);
-                  final active =
-                      busy ||
-                      task?.phase == InstallPhase.needPermission ||
-                      task?.phase == InstallPhase.failed;
-                  return SizedBox(
-                    height: 27,
-                    child: FilledButton(
-                      onPressed:
-                          installTapAction(task, item.packageName, () {
-                            onUpdate?.call();
-                          }) ??
-                          () {},
-                      style: FilledButton.styleFrom(
-                        backgroundColor: scheme.primary.withValues(alpha: tint),
-                        foregroundColor: scheme.primary,
-                        disabledBackgroundColor: scheme.primary.withValues(
-                          alpha: tint,
-                        ),
-                        disabledForegroundColor: scheme.primary,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: active ? 9 : 13,
-                        ),
-                        minimumSize: Size(active ? 70 : 0, 27),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        elevation: 0,
-                        shape: const StadiumBorder(),
-                        textStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.1,
-                        ),
-                      ),
-                      child: InstallPillContent(
-                        task: task,
-                        idleLabel: item.forceUpdate ? '立即' : '更新',
-                        color: scheme.primary,
-                      ),
+              ValueListenableBuilder<Set<String>>(
+                valueListenable: DownloadService.instance.completedKeys,
+                builder: (context, completed, _) {
+                  final fileKey =
+                      '${item.packageName}-'
+                      '${latest?.versionCode ?? item.installedVersionCode}';
+                  // 已完整下载但取消了系统安装：按钮改为「安装」，点击复用本地包
+                  final downloaded =
+                      latest != null &&
+                      completed.contains(DownloadService.sanitizeKey(fileKey));
+                  return ValueListenableBuilder<InstallTask?>(
+                    valueListenable: InstallTaskService.instance.watch(
+                      item.packageName,
                     ),
+                    builder: (context, task, _) {
+                      // 排队、下载、安装中都不接受点按，缺权限与失败各自可点
+                      final busy =
+                          (task?.busy ?? false) || (task?.pending ?? false);
+                      final active =
+                          busy ||
+                          task?.phase == InstallPhase.needPermission ||
+                          task?.phase == InstallPhase.failed;
+                      return SizedBox(
+                        height: 27,
+                        child: FilledButton(
+                          onPressed:
+                              installTapAction(task, item.packageName, () {
+                                onUpdate?.call();
+                              }) ??
+                              () {},
+                          style: FilledButton.styleFrom(
+                            backgroundColor: scheme.primary.withValues(
+                              alpha: tint,
+                            ),
+                            foregroundColor: scheme.primary,
+                            disabledBackgroundColor: scheme.primary.withValues(
+                              alpha: tint,
+                            ),
+                            disabledForegroundColor: scheme.primary,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: active ? 9 : 13,
+                            ),
+                            minimumSize: Size(active ? 70 : 0, 27),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            elevation: 0,
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.1,
+                            ),
+                          ),
+                          child: InstallPillContent(
+                            task: task,
+                            idleLabel: downloaded
+                                ? '安装'
+                                : (item.forceUpdate ? '立即' : '更新'),
+                            color: scheme.primary,
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
               ),

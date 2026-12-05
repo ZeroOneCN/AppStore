@@ -8,6 +8,7 @@ import '../../core/design.dart';
 import '../../core/formatters.dart';
 import '../../core/glass.dart';
 import '../../data/app_repository.dart';
+import '../../services/device_name_service.dart';
 import '../../services/download_service.dart';
 import '../../services/install_service.dart';
 import '../../services/installed_apps_service.dart';
@@ -56,19 +57,17 @@ class _MinePageState extends State<MinePage> {
       final info = await PackageInfo.fromPlatform();
       final allowed = await InstallService.instance.canInstallPackages();
       final device = await InstallService.instance.deviceInfo();
+      // 市场名属性缺失时按型号查内置设备库，避免直接显示 23127PN0CC 这类代号
+      final deviceName = await DeviceNameService.instance.resolve(
+        marketName: device['marketName'] ?? '',
+        model: device['model'] ?? '',
+        manufacturer: device['manufacturer'] ?? '',
+      );
       if (!mounted) return;
       setState(() {
         _packageInfo = info;
         _canInstall = allowed;
-        // 优先用厂商市场名称（如 Xiaomi 14），缺失时回退内部型号
-        _deviceModel = [
-          device['marketName'],
-          device['model'],
-          device['device'],
-        ].map((value) => value?.trim() ?? '').firstWhere(
-          (value) => value.isNotEmpty,
-          orElse: () => '',
-        );
+        _deviceModel = deviceName;
       });
     } catch (_) {
       // 读取失败时保持占位状态，不影响其他功能

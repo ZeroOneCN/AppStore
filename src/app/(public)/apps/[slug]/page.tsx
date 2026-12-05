@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { AppIcon } from "@/components/app-card";
 import { PageViewTracker } from "@/components/analytics/page-view-tracker";
 import { DownloadButton } from "@/components/download-button";
+import { MarkdownText } from "@/components/markdown-text";
 import { ScreenshotGallery } from "@/components/screenshot-gallery";
 import { VersionHistory } from "@/components/version-history";
 import { formatBytes, formatDateTime } from "@/lib/format";
@@ -228,9 +229,7 @@ async function AppDetailContent({ params }: { params: RouteParams }) {
       <div className="mt-6 grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
           <Section title="应用介绍">
-            <p className="max-w-3xl text-[15px] leading-7 whitespace-pre-line break-words text-ink-muted">
-              {app.description || "暂无详细介绍。"}
-            </p>
+            <MarkdownText content={app.description || "暂无详细介绍。"} />
           </Section>
 
           {app.screenshots.length > 0 ? (

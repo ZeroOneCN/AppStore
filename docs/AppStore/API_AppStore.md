@@ -66,7 +66,7 @@ curl "$BASE_URL/api/public/apps?type=ANDROID&sort=downloads"
 
 `GET /api/public/apps/{slug}`
 
-在列表字段基础上增加 `description`、`screenshots`（可直接访问的站内地址）、`webUrl`、`currentRelease`（含 `downloadUrl`、`sha256`、`minSdk`）与 `releases`（已发布版本列表）。私有或不存在返回 404。
+在列表字段基础上增加 `description`、`screenshots`（可直接访问的站内地址）、`webUrl`、`currentRelease`（含 `downloadUrl`、`sha256`、`minSdk`）与 `releases`（已发布版本列表）。`description` 支持 Markdown（标题、列表、代码块、引用、表格、链接），Web 详情页与 Android 客户端均按 Markdown 渲染。私有或不存在返回 404。
 
 ### 3. 版本列表
 

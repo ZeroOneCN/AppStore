@@ -282,6 +282,70 @@ class InstallTaskService with WidgetsBindingObserver {
     );
   }
 
+  /// 安装已完整下载的安装包：跳过下载与增量补丁，直接调起系统安装程序。
+  ///
+  /// 用于「下载完成后取消了系统安装，返回更新页再次点击」的场景：
+  /// 本地包已通过 SHA-256 校验，直接复用，避免重复下载。
+  /// 本地包已被清理时自动回退到正常下载流程。
+  Future<void> installCached({
+    required String key,
+    required String name,
+    required ReleaseInfo release,
+    required String fileKey,
+    String? slug,
+    String? packageName,
+    String? iconUrl,
+  }) async {
+    if (isBusy(key)) return;
+
+    final cached = await _findCompletedApk(fileKey);
+    if (cached == null) {
+      await start(
+        key: key,
+        name: name,
+        slug: slug,
+        packageName: packageName,
+        iconUrl: iconUrl,
+        fileKey: fileKey,
+        loadRelease: () async => release,
+      );
+      return;
+    }
+
+    _timers.remove(key)?.cancel();
+    _jobs[key] = _Job(
+      key: key,
+      name: name,
+      slug: slug,
+      packageName: packageName,
+      iconUrl: iconUrl,
+      fileKey: fileKey,
+      loadRelease: () async => release,
+    );
+    _emit(
+      key,
+      InstallTask(key: key, name: name, phase: InstallPhase.installing),
+    );
+    try {
+      await _install(key, cached.path, release);
+    } catch (error) {
+      _fail(key, error.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  /// 查找已完整下载并通过校验的安装包。
+  ///
+  /// [fileKey] 命中下载完成标记且文件仍存在时返回该文件，否则返回 null。
+  Future<File?> _findCompletedApk(String fileKey) async {
+    if (!DownloadService.instance.isCompleted(fileKey)) return null;
+    final dir = await DownloadService.instance.ensureDownloadsDir();
+    final file = File(
+      '${dir.path}/${DownloadService.sanitizeKey(fileKey)}.apk',
+    );
+    if (!await file.exists() || await file.length() <= 0) return null;
+    return file;
+  }
+
   /// 真正执行一次下载安装。
   ///
   /// 队列里直接调用它，绕开 `isBusy` 早退：上一项残留的任务状态不该让队列停住。
@@ -321,8 +385,12 @@ class InstallTaskService with WidgetsBindingObserver {
         );
       }
 
+      // 目标版本已完整下载并校验过：直接复用，跳过增量补丁与重复下载
+      File? file = await _findCompletedApk(localKey);
+      if (token.isCancelled) return;
+
       // 已装旧版且本地留包时优先走增量补丁，失败自动回退全量
-      var file = await _tryPatch(job, release, localKey, token);
+      file ??= await _tryPatch(job, release, localKey, token);
       if (token.isCancelled) return;
 
       if (file == null) {
