@@ -138,6 +138,68 @@ describe("分析服务", () => {
     });
   });
 
+  it("历史随机 ID 在型号与 IP 一致时归并到 ANDROID_ID", async () => {
+    await seedApp();
+
+    // 早期客户端没有 ANDROID_ID，卸载重装会生成新的随机串；型号与出口 IP 不变，
+    // 系统版本可能已经从 Android 16 升到 17，仍应视为同一台设备
+    await recordInstall({
+      request: makeRequest("/install-report", "203.0.113.20"),
+      packageName: PACKAGE_NAME,
+      versionCode: 1,
+      installType: "install",
+      deviceModel: "23127PN0CC",
+      osVersion: "Android 16",
+      deviceId: "0f1e2d3c4b5a6978",
+    });
+    await recordInstall({
+      request: makeRequest("/install-report", "203.0.113.20"),
+      packageName: PACKAGE_NAME,
+      versionCode: 1,
+      installType: "install",
+      deviceModel: "23127PN0CC",
+      osVersion: "Android 17",
+      deviceId: "aid:abc12345def",
+    });
+    // 另一个网络下的不同设备不能被并入
+    await recordInstall({
+      request: makeRequest("/install-report", "203.0.113.21"),
+      packageName: PACKAGE_NAME,
+      versionCode: 1,
+      installType: "install",
+      deviceModel: "23127PN0CC",
+      osVersion: "Android 17",
+      deviceId: "99aa88bb77cc66dd",
+    });
+
+    const overview = await getAnalyticsOverview({ days: 7 });
+    expect(overview.totals.uniqueDevices).toBe(2);
+    expect(overview.deviceList).toHaveLength(2);
+    expect(overview.deviceList.map((item) => item.identity)).toContain("ANDROID abc12345");
+    expect(overview.devices).toHaveLength(1);
+    expect(overview.devices[0]).toMatchObject({ name: "Xiaomi 14", count: 2 });
+  });
+
+  it("同一指纹下存在多个稳定标识时不合并随机 ID", async () => {
+    await seedApp();
+
+    for (const deviceId of ["aid:aaa11111", "aid:bbb22222", "ccdd33445566"]) {
+      await recordInstall({
+        request: makeRequest("/install-report", "203.0.113.30"),
+        packageName: PACKAGE_NAME,
+        versionCode: 1,
+        installType: "install",
+        deviceModel: "23127PN0CC",
+        osVersion: "Android 17",
+        deviceId,
+      });
+    }
+
+    const overview = await getAnalyticsOverview({ days: 7 });
+    // 两台同型号设备共用出口 IP 时无法判断随机串归属，保持三条，避免误合并
+    expect(overview.totals.uniqueDevices).toBe(3);
+  });
+
   it("未知包名的安装上报不会写入", async () => {
     const matched = await recordInstall({
       request: makeRequest("/install-report", "203.0.113.13"),

@@ -636,12 +636,13 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * 读取设备唯一身份：优先硬件 MAC，取不到时回退 ANDROID_ID。
+     * 读取设备唯一身份：优先 ANDROID_ID，取不到时回退硬件 MAC。
      *
-     * Android 6 起第三方应用通过 WifiInfo 只能拿到 02:00:00:00:00:00 占位地址，
-     * Android 10 起默认按 SSID 使用随机 MAC，因此这里按
-     * NetworkInterface → /sys/class/net → WifiManager 的顺序尽力读取，
-     * 全部失败时由 Dart 侧按 ANDROID_ID 派生或退回本地持久随机 ID。
+     * ANDROID_ID 在 Android 8 起按「签名 + 用户 + 设备」分配，卸载重装不变；
+     * 而 Android 10 起 Wi-Fi MAC 默认随机化，第三方应用通常只能拿到占位或随机地址，
+     * 拿来当主键反而会让同一台设备出现多个标识。因此这里优先使用 ANDROID_ID 派生
+     * `aid:` 键，MAC 仅作为附加属性与兜底，实际读取顺序为
+     * NetworkInterface → /sys/class/net → WifiManager。
      *
      * @return mac（小写冒号分隔）、androidId 与派生的 deviceId
      */
@@ -650,8 +651,8 @@ class MainActivity : FlutterActivity() {
         val rawAndroidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
         val androidId = if (isUsableAndroidId(rawAndroidId)) rawAndroidId else ""
         val deviceId = when {
-            mac.isNotEmpty() -> "mac:" + mac.replace(":", "")
             androidId.isNotEmpty() -> "aid:$androidId"
+            mac.isNotEmpty() -> "mac:" + mac.replace(":", "")
             else -> ""
         }
         return mapOf(

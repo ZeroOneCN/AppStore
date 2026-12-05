@@ -404,7 +404,8 @@ export async function recordInstall(input: {
 
   const ctx = buildContext(input.request, input.channel ?? "", null);
   const deviceMac = normalizeDeviceMac(input.deviceMac);
-  // MAC 可用时统一由服务端派生设备键，避免客户端版本差异导致同一台设备出现多个 ID
+  // 统一设备键规则：ANDROID_ID 派生键 > 可用 MAC > 客户端持久 ID，
+  // 与同步、版本快照接口保持一致，避免同一台设备出现多个 ID
   const deviceId = resolveDeviceKey(input.deviceId, deviceMac);
 
   if (deviceId) {
@@ -628,6 +629,79 @@ function topBreakdown(map: Map<string, number>, limit = 8): AnalyticsBreakdown[]
  * @param input 时间范围、开发者过滤与统计口径
  * @returns 概览数据
  */
+/**
+ * 设备维度聚合中间态：保存展示信息与来源 IP 哈希，
+ * IP 哈希仅用于归并历史随机 ID，不对外展示。
+ */
+interface RawDeviceStat {
+  model: string;
+  os: string;
+  mac: string;
+  installs: number;
+  lastSeen: number;
+  ipHash: string;
+}
+
+/**
+ * 判断设备键是否为稳定标识（ANDROID_ID 或硬件 MAC 派生）。
+ * @param key 设备键
+ * @returns 稳定标识返回 true
+ */
+function isStableDeviceKey(key: string): boolean {
+  return key.startsWith("aid:") || key.startsWith("mac:");
+}
+
+/**
+ * 归并历史随机 ID。
+ *
+ * 早期客户端没有 ANDROID_ID，卸载重装就会生成新的随机串，同一台设备因此在
+ * 「最近活跃设备」里出现多行。这里只做保守合并：型号与出口 IP 哈希完全一致，
+ * 且该组合下只存在一个稳定标识（`aid:` / `mac:`）时，才把旧随机串并入它；
+ * 存在多个稳定标识时不合并，避免把两台同型号设备并成一台。
+ *
+ * 不把系统版本纳入指纹：设备升级 Android 版本后历史随机串仍应归到同一台机器。
+ * 归并结果按请求实时计算，一旦同型号出现第二个稳定标识会自动停止合并，不会误伤。
+ *
+ * @param stats 原始设备聚合结果
+ * @returns 归并后的设备聚合结果
+ */
+function mergeLegacyDeviceStats(stats: Map<string, RawDeviceStat>): Map<string, RawDeviceStat> {
+  const stableByFingerprint = new Map<string, string[]>();
+  for (const [key, stat] of stats) {
+    if (!isStableDeviceKey(key)) continue;
+    const fingerprint = `${stat.model}|${stat.ipHash}`;
+    const keys = stableByFingerprint.get(fingerprint) ?? [];
+    keys.push(key);
+    stableByFingerprint.set(fingerprint, keys);
+  }
+  if (stableByFingerprint.size === 0) return stats;
+
+  const merged = new Map<string, RawDeviceStat>();
+  for (const [key, stat] of stats) {
+    let canonical = key;
+    if (!isStableDeviceKey(key)) {
+      const candidates = stableByFingerprint.get(`${stat.model}|${stat.ipHash}`);
+      if (candidates?.length === 1) canonical = candidates[0];
+    }
+
+    const previous = merged.get(canonical);
+    if (!previous) {
+      merged.set(canonical, { ...stat });
+      continue;
+    }
+    const latest = previous.lastSeen > stat.lastSeen ? previous : stat;
+    merged.set(canonical, {
+      model: latest.model,
+      os: latest.os,
+      mac: previous.mac || stat.mac,
+      installs: previous.installs + stat.installs,
+      lastSeen: Math.max(previous.lastSeen, stat.lastSeen),
+      ipHash: latest.ipHash,
+    });
+  }
+  return merged;
+}
+
 export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<AnalyticsOverview> {
   const range = resolveRange(input);
   // 概览只展示 TOP N 快照；明细页放开到 100 行，避免卡片无限变长
@@ -674,10 +748,7 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
   // 型号维度按「设备」去重：同一台设备装多个应用只算一台，同一型号多台设备分别计数
   const deviceModelMap = new Map<string, { devices: Set<string>; installs: number; macs: Set<string> }>();
   // 设备维度明细：用于展示同型号下的不同设备与最近上报时间
-  const deviceStats = new Map<
-    string,
-    { model: string; os: string; mac: string; installs: number; lastSeen: number }
-  >();
+  const rawDeviceStats = new Map<string, RawDeviceStat>();
   const systemMap = new Map<string, number>();
   const ipMap = new Map<string, number>();
   const appMap = new Map<string, { pv: number; downloads: number; installs: number }>();
@@ -731,31 +802,30 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       if (event.installType === "update") updates += 1;
       else newInstalls += 1;
 
-      // 设备键优先级：MAC 派生键 > 客户端持久 ID > 旧数据「IP 哈希 + 机型」近似指纹。
-      // 同一台设备安装多个应用时只算一台，避免型号分布里重复出现同型号条目。
+      // 与服务端写入时保持同一套设备键规则：ANDROID_ID > 可用 MAC > 旧随机串，
+      // 避免聚合阶段和入库阶段算出不同键；旧数据无任何 ID 时退回「IP 哈希 + 机型」近似。
       const normalizedMac = normalizeDeviceMac(event.deviceMac);
-      const deviceKey = normalizedMac
-        ? `mac:${normalizedMac.replace(/:/g, "")}`
-        : event.visitorId || `${event.ipHash}:${event.deviceModel || "unknown"}`;
+      const deviceKey =
+        resolveDeviceKey(event.visitorId, normalizedMac) ||
+        `${event.ipHash}:${event.deviceModel || "unknown"}`;
       const deviceName = normalizeDeviceModel(event.deviceModel);
       const systemName = normalizeOsVersion(event.osVersion);
 
       if (deviceKey) {
-        deviceSet.add(deviceKey);
-        const previous = deviceStats.get(deviceKey);
+        const previous = rawDeviceStats.get(deviceKey);
         const occurredAt = event.createdAt.getTime();
-        deviceStats.set(deviceKey, {
+        rawDeviceStats.set(deviceKey, {
           model: previous && previous.lastSeen > occurredAt ? previous.model : deviceName,
           os: previous && previous.lastSeen > occurredAt ? previous.os : systemName,
           mac: normalizedMac || previous?.mac || "",
           installs: (previous?.installs ?? 0) + 1,
           lastSeen: Math.max(previous?.lastSeen ?? 0, occurredAt),
+          ipHash: event.ipHash || previous?.ipHash || "",
         });
       }
 
       const modelStat =
         deviceModelMap.get(deviceName) ?? { devices: new Set<string>(), installs: 0, macs: new Set<string>() };
-      if (deviceKey) modelStat.devices.add(deviceKey);
       modelStat.installs += 1;
       if (normalizedMac) modelStat.macs.add(normalizedMac);
       deviceModelMap.set(deviceName, modelStat);
@@ -785,6 +855,14 @@ export async function getAnalyticsOverview(input: AnalyticsRangeInput): Promise<
       else if (event.type === "install") stat.installs += 1;
       appMap.set(event.appId, stat);
     }
+  }
+
+  // 归并历史随机 ID 后重建设备集合与型号设备数，避免同一台设备多次出现在列表里
+  const deviceStats = mergeLegacyDeviceStats(rawDeviceStats);
+  for (const [key, stat] of deviceStats) {
+    deviceSet.add(key);
+    const modelStat = deviceModelMap.get(stat.model);
+    if (modelStat) modelStat.devices.add(key);
   }
 
   const series: AnalyticsPoint[] = [...pointMap.values()].map((point) => ({

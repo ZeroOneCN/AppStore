@@ -61,10 +61,12 @@ class AnalyticsService {
 
   /// 读取或生成持久化设备标识。
   ///
-  /// 优先使用硬件 MAC 派生的 `mac:<12 位十六进制>`；取不到 MAC 时使用
-  /// ANDROID_ID 派生值；两者都不可用时才退回本地随机串（卸载重装会变化）。
-  /// 旧版本写入的随机 ID 会在首次拿到 MAC 后被替换，服务端据此归并同一设备，
-  /// 不会再在统计页把一台设备显示成多台。
+  /// 原生优先返回 ANDROID_ID 派生键 `aid:<ANDROID_ID>`：它按「签名 + 用户 + 设备」
+  /// 分配，卸载重装也不变，是当前唯一可靠的长期设备键；取不到时退回硬件 MAC 派生值，
+  /// 两者都不可用时才使用本地随机串。
+  ///
+  /// 已经落到 `aid:` 时不再改写，避免某次读不到 ANDROID_ID 就退回 MAC 或随机串，
+  /// 导致同一台设备在服务端统计里分裂成多条。
   Future<String> deviceId() async {
     final cached = _deviceIdCache;
     if (cached != null) return cached;
@@ -74,11 +76,22 @@ class AnalyticsService {
     final nativeId = identity['deviceId'] ?? '';
     final mac = identity['mac'] ?? '';
 
-    var stored = prefs.getString(_deviceIdKey);
-    if (nativeId.isNotEmpty) {
+    var stored = prefs.getString(_deviceIdKey) ?? '';
+    final storedStable =
+        stored.startsWith('aid:') || stored.startsWith('mac:');
+    final nativeIsAid = nativeId.startsWith('aid:');
+
+    if (nativeIsAid) {
+      // ANDROID_ID 是最稳定的键，出现后统一升级到它
       stored = nativeId;
-      await prefs.setString(_deviceIdKey, nativeId);
-    } else if (stored == null || stored.isEmpty) {
+      await prefs.setString(_deviceIdKey, stored);
+    } else if (storedStable) {
+      // 已有稳定键时保持不动，防止 MAC 可读性变化引起 ID 来回切换
+    } else if (nativeId.isNotEmpty) {
+      // 旧随机串升级到原生键（通常是 MAC 派生值），下一次拿到 ANDROID_ID 再升级
+      stored = nativeId;
+      await prefs.setString(_deviceIdKey, stored);
+    } else if (stored.isEmpty) {
       stored = _randomDeviceId();
       await prefs.setString(_deviceIdKey, stored);
     }

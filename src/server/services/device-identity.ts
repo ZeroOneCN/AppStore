@@ -39,18 +39,23 @@ export function normalizeDeviceMac(value: unknown): string {
 }
 
 /**
- * 解析设备唯一键：MAC 可用时统一派生 `mac:<12 位十六进制>`，
- * 否则退回客户端持久化 ID（ANDROID_ID 派生值或随机串）。
+ * 解析设备唯一键。
+ *
+ * 优先级：ANDROID_ID 派生键（`aid:`）> 可用硬件 MAC（`mac:`）> 客户端持久 ID。
+ * ANDROID_ID 在 Android 8 起按「签名 + 用户 + 设备」分配，卸载重装不变，
+ * 也不会像 Wi-Fi MAC 那样被系统随机化，是当前唯一可靠的长期设备键；
+ * MAC 仅在 ANDROID_ID 缺失时兜底，早期随机串则原样保留，避免同一台设备再出现新键。
  *
  * @param deviceId 客户端上报的设备标识
  * @param mac 客户端上报的 MAC 地址
  * @returns 服务端统一设备键，两者都不可用时为空字符串
  */
 export function resolveDeviceKey(deviceId: unknown, mac: unknown): string {
+  const id = typeof deviceId === "string" ? deviceId.trim().slice(0, DEVICE_ID_MAX_LENGTH) : "";
+  if (id.startsWith("aid:")) return id;
   const normalizedMac = normalizeDeviceMac(mac);
   if (normalizedMac) return `mac:${normalizedMac.replace(/:/g, "")}`;
-  if (typeof deviceId !== "string") return "";
-  return deviceId.trim().slice(0, DEVICE_ID_MAX_LENGTH);
+  return id;
 }
 
 /**

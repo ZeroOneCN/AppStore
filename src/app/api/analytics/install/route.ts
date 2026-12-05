@@ -70,7 +70,7 @@ export async function POST(request: Request): Promise<Response> {
     osVersion: normalizeShortText(data.osVersion, 80),
     channel: normalizeShortText(data.channel, 64),
     deviceId: normalizeShortText(data.deviceId ?? data.visitorId, 64),
-    // 兼容 deviceMac / mac 两种写法，服务端统一规范化并优先据此派生设备键
+    // 兼容 deviceMac / mac 两种写法；服务端按 ANDROID_ID > MAC > 客户端 ID 派生统一设备键
     deviceMac: normalizeDeviceMac(data.deviceMac ?? data.mac),
   });
 

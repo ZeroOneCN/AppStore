@@ -25,7 +25,11 @@ describe("normalizeDeviceMac", () => {
 });
 
 describe("resolveDeviceKey", () => {
-  it("MAC 可用时优先派生统一设备键", () => {
+  it("ANDROID_ID 派生键优先，MAC 仅作附加属性", () => {
+    expect(resolveDeviceKey("aid:9774d56d682e549c", "A4:2B:8C:4E:7A:1B")).toBe("aid:9774d56d682e549c");
+  });
+
+  it("没有 ANDROID_ID 时使用可用 MAC 派生统一设备键", () => {
     expect(resolveDeviceKey("random-id-123", "A4:2B:8C:4E:7A:1B")).toBe("mac:a42b8c4e7a1b");
   });
 
