@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ClearLogsButton } from "@/components/admin/clear-logs-button";
 import { AuditLogList } from "@/components/audit-log-list";
+import { ChangelogView } from "@/components/changelog-view";
 import { ConsoleTabs } from "@/components/console/console-tabs";
 import { EmptyState } from "@/components/empty-state";
 import { LogFilterBar } from "@/components/log-filter-bar";
@@ -147,7 +148,7 @@ async function SecurityPanel() {
 }
 
 /**
- * 日志中心数据区：操作记录与安全事件两个页签。
+ * 日志中心数据区：操作记录、安全事件与更新日志三个页签。
  * @param props.searchParams 查询参数
  * @returns 日志页面
  */
@@ -156,18 +157,34 @@ async function LogsContent({ searchParams }: { searchParams: SearchParams }) {
   await requireAdminPage();
 
   const params = await searchParams;
-  const tab = readParam(params, "tab") === "security" ? "security" : "operations";
+  const rawTab = readParam(params, "tab");
+  const tab = rawTab === "security" ? "security" : rawTab === "updates" ? "updates" : "operations";
+
+  const tabs = (
+    <ConsoleTabs
+      items={[
+        { href: "/admin/logs", label: "操作记录", active: tab === "operations" },
+        { href: "/admin/logs?tab=security", label: "安全事件", active: tab === "security" },
+        { href: "/admin/logs?tab=updates", label: "更新日志", active: tab === "updates" },
+      ]}
+    />
+  );
+
+  if (tab === "updates") {
+    return (
+      <div className="w-full">
+        <PageHeader title="日志中心" description="站点与客户端的版本更新记录" />
+        {tabs}
+        <ChangelogView />
+      </div>
+    );
+  }
 
   if (tab === "security") {
     return (
       <div className="w-full">
         <PageHeader title="日志中心" description="登录、改密与账号操作的安全视图" />
-        <ConsoleTabs
-          items={[
-            { href: "/admin/logs", label: "操作记录", active: false },
-            { href: "/admin/logs?tab=security", label: "安全事件", active: true },
-          ]}
-        />
+        {tabs}
         <SecurityPanel />
       </div>
     );
@@ -212,6 +229,7 @@ async function LogsContent({ searchParams }: { searchParams: SearchParams }) {
         items={[
           { href: "/admin/logs", label: "操作记录", active: true },
           { href: "/admin/logs?tab=security", label: "安全事件", active: false },
+          { href: "/admin/logs?tab=updates", label: "更新日志", active: false },
         ]}
       />
 

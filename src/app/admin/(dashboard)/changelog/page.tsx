@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 
 /**
- * 旧「更新日志」入口：目标 IA 已取消管理员更新日志，统一并入日志中心。
+ * 旧「更新日志」入口，重定向到日志中心的更新日志页签。
  * @returns 不渲染内容
  */
 export default function AdminChangelogRedirect() {
-  redirect("/admin/logs");
+  redirect("/admin/logs?tab=updates");
 }
