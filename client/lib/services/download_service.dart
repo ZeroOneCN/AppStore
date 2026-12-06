@@ -56,6 +56,53 @@ class DownloadService {
   final ValueNotifier<Set<String>> completedKeys =
       ValueNotifier<Set<String>>(const <String>{});
 
+  /// 正在下载的文件标识。
+  ///
+  /// 多个应用同时下载时，一个任务装完后会触发缓存清理；清理必须跳过这些
+  /// 仍在写入的 `.apk` / `.partN` / `.patch`，否则会把别的任务的半成品删掉，
+  /// 表现为 `PathNotFoundException: Cannot retrieve length of file`。
+  final Set<String> _activeDownloadKeys = <String>{};
+
+  /// 判断目录项是否属于正在下载的任务。
+  ///
+  /// @param name 目录内文件名
+  /// @return 属于进行中的下载时返回 true
+  bool _belongsToActiveDownload(String name) {
+    for (final base in _activeDownloadKeys) {
+      if (name == '$base.apk' ||
+          name == '$base.ok' ||
+          name == '$base.segments.json' ||
+          name.startsWith('$base.part') ||
+          (name.startsWith('patch-$base-') && name.endsWith('.patch'))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// 读取文件字节数；文件不存在或已被并发清理时返回 0。
+  ///
+  /// @param file 目标文件
+  /// @return 字节数，读取失败时为 0
+  Future<int> _lengthOrZero(File file) async {
+    try {
+      return await file.exists() ? await file.length() : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// 删除文件；文件已被并发清理或删除失败时忽略。
+  ///
+  /// @param file 目标文件
+  Future<void> _deleteQuietly(File file) async {
+    try {
+      await file.delete();
+    } catch (_) {
+      // 已不存在或被占用，交给下次清理
+    }
+  }
+
   /// 判断某个安装包是否已经完整下载到本地。
   bool isCompleted(String fileKey) =>
       completedKeys.value.contains(sanitizeKey(fileKey));
@@ -74,7 +121,8 @@ class DownloadService {
         if (!name.endsWith('.ok')) continue;
         final base = name.substring(0, name.length - 3);
         final apk = File('${dir.path}/$base.apk');
-        if (await apk.exists() && await apk.length() > 0) {
+        // 并发下载或清理时文件可能在 exists 与 length 之间消失，按未完成处理
+        if (await _lengthOrZero(apk) > 0) {
           keys.add(base);
           continue;
         }
@@ -151,17 +199,15 @@ class DownloadService {
     final dir = await ensureDownloadsDir();
     final base = sanitizeKey(fileKey);
     final file = File('${dir.path}/$base.apk');
-    if (await file.exists()) {
-      final length = await file.length();
-      if (length > 0) return length;
-    }
+    final length = await _lengthOrZero(file);
+    if (length > 0) return length;
 
     var total = 0;
     await for (final entity in dir.list(followLinks: false)) {
       if (entity is! File) continue;
       final name = entity.path.split(Platform.pathSeparator).last;
       if (!name.startsWith('$base.part')) continue;
-      total += await entity.length();
+      total += await _lengthOrZero(entity);
     }
     return total;
   }
@@ -242,6 +288,8 @@ class DownloadService {
     await for (final entity in target.list(followLinks: false)) {
       if (entity is! File) continue;
       final name = entity.path.split(Platform.pathSeparator).last;
+      // 正在下载的任务由下载流程自己管理，清理时整体跳过
+      if (_belongsToActiveDownload(name)) continue;
       final isSegmentArtifact =
           name.contains('.part') || name.endsWith('.segments.json');
       if (isSegmentArtifact) {
@@ -263,7 +311,7 @@ class DownloadService {
     var freed = 0;
     // 补丁与分片残渣先清：它们不参与续传，也不做增量基线，留着纯粹占空间。
     for (final artifact in [...patches, ...segments]) {
-      final size = await artifact.length();
+      final size = await _lengthOrZero(artifact);
       try {
         await artifact.delete();
         freed += size;
@@ -276,14 +324,19 @@ class DownloadService {
     // 新的在前：从最新往里数，装得下的留下，超出的从最旧开始删
     final stamps = <File, DateTime>{};
     for (final file in files) {
-      stamps[file] = (await file.stat()).modified;
+      try {
+        stamps[file] = (await file.stat()).modified;
+      } catch (_) {
+        // 文件已被并发清理，跳过
+      }
     }
+    files.removeWhere((file) => !stamps.containsKey(file));
     files.sort((a, b) => stamps[b]!.compareTo(stamps[a]!));
 
     var kept = 0;
     var keptBytes = 0;
     for (final file in files) {
-      final size = await file.length();
+      final size = await _lengthOrZero(file);
       final fitsCount = kept < keep;
       final fitsBytes = keptBytes + size <= maxBytes;
       if (fitsCount && fitsBytes) {
@@ -333,11 +386,45 @@ class DownloadService {
     DownloadTuning tuning = const DownloadTuning(),
     Directory? dir,
   }) async {
-    final targetDir = dir ?? await ensureDownloadsDir();
     final base = sanitizeKey(fileKey);
+    // 下载期间登记任务标识，缓存清理会跳过这个任务的安装包与分片
+    _activeDownloadKeys.add(base);
+    try {
+      return await _downloadFile(
+        url: url,
+        base: base,
+        expectedSize: expectedSize,
+        expectedSha256: expectedSha256,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+        refreshUrl: refreshUrl,
+        tuning: tuning,
+        dir: dir,
+      );
+    } finally {
+      _activeDownloadKeys.remove(base);
+    }
+  }
+
+  /// [download] 的实际实现；[base] 为已规范化的文件标识。
+  ///
+  /// 拆分出来是为了让调用方在进入真实下载前登记 `_activeDownloadKeys`，
+  /// 避免并发任务收尾清理时误删这里正在写入的文件。
+  Future<File> _downloadFile({
+    required String url,
+    required String base,
+    required int expectedSize,
+    required String expectedSha256,
+    required void Function(int received, int total) onProgress,
+    CancelToken? cancelToken,
+    Future<String> Function()? refreshUrl,
+    DownloadTuning tuning = const DownloadTuning(),
+    Directory? dir,
+  }) async {
+    final targetDir = dir ?? await ensureDownloadsDir();
     final file = File('${targetDir.path}/$base.apk');
 
-    final existing = await file.exists() ? await file.length() : 0;
+    final existing = await _lengthOrZero(file);
     // 已完整下载过的文件直接校验，避免重复流量
     if (existing > 0 && expectedSize > 0 && existing >= expectedSize) {
       if (await _matchesSha256(file, expectedSha256)) {
@@ -345,7 +432,7 @@ class DownloadService {
         await _markCompleted(base);
         return file;
       }
-      await file.delete();
+      await _deleteQuietly(file);
     }
 
     final dio = Dio(
@@ -437,7 +524,7 @@ class DownloadService {
     required void Function(int received, int total) onProgress,
     CancelToken? cancelToken,
   }) async {
-    var existing = await file.exists() ? await file.length() : 0;
+    var existing = await _lengthOrZero(file);
 
     final uri = AppConfig.instance.resolve(url);
     final response = await dio.getUri<ResponseBody>(
@@ -453,7 +540,7 @@ class DownloadService {
     final status = response.statusCode ?? 0;
     if (status == 416) {
       // 续传位置无效，删除半成品后由外层重试从头下载
-      if (await file.exists()) await file.delete();
+      await _deleteQuietly(file);
       throw const ApiException('续传位置已失效，正在重新下载');
     }
     if (status == 410) {
@@ -494,13 +581,13 @@ class DownloadService {
       await raf.close();
     }
 
-    final length = await file.length();
+    final length = await _lengthOrZero(file);
     if (expectedSize > 0 && length != expectedSize) {
-      await file.delete();
+      await _deleteQuietly(file);
       throw ApiException('下载不完整（$length/$expectedSize 字节），请重试');
     }
     if (!await _matchesSha256(file, expectedSha256)) {
-      await file.delete();
+      await _deleteQuietly(file);
       throw const ApiException('SHA-256 校验失败，安装包已删除');
     }
 
@@ -539,7 +626,7 @@ class DownloadService {
       for (final segment in plan) File('${dir.path}/$base.part${segment.index}'),
     ];
     final received = <int>[
-      for (final part in parts) await part.exists() ? await part.length() : 0,
+      for (final part in parts) await _lengthOrZero(part),
     ];
 
     var lastEmitAt = 0;
@@ -601,14 +688,14 @@ class DownloadService {
       await sink.close();
     }
 
-    final length = await file.length();
+    final length = await _lengthOrZero(file);
     if (length != expectedSize) {
-      await file.delete();
+      await _deleteQuietly(file);
       await _clearSegments(dir: dir, base: base);
       throw ApiException('分片合并后大小不符（$length/$expectedSize 字节）');
     }
     if (!await _matchesSha256(file, expectedSha256)) {
-      await file.delete();
+      await _deleteQuietly(file);
       await _clearSegments(dir: dir, base: base);
       throw const ApiException('SHA-256 校验失败，安装包已删除');
     }
@@ -642,10 +729,10 @@ class DownloadService {
         throw const ApiException('下载已取消');
       }
 
-      var written = await part.exists() ? await part.length() : 0;
+      var written = await _lengthOrZero(part);
       if (written > target) {
         // 分片边界变化留下的旧文件，长度已超出本段，删掉从头下载
-        await part.delete();
+        await _deleteQuietly(part);
         written = 0;
       }
       if (written >= target) {
@@ -670,7 +757,7 @@ class DownloadService {
         final status = response.statusCode ?? 0;
         if (status == 416) {
           // 分片位置与服务端不一致：删掉本片，下一轮从头补齐
-          if (await part.exists()) await part.delete();
+          await _deleteQuietly(part);
           throw const ApiException('分片续传位置失效');
         }
         if (status == 410) {
@@ -703,7 +790,7 @@ class DownloadService {
           await raf.close();
         }
 
-        final length = await part.length();
+        final length = await _lengthOrZero(part);
         if (length < target) {
           throw ApiException('分片不完整（$length/$target 字节）');
         }
@@ -794,8 +881,13 @@ class DownloadService {
   /// 计算文件 SHA-256 并与期望值比较，期望值为空时视为通过。
   Future<bool> _matchesSha256(File file, String expected) async {
     if (expected.trim().isEmpty) return true;
-    final digest = await sha256.bind(file.openRead()).first;
-    return digest.toString().toLowerCase() == expected.trim().toLowerCase();
+    try {
+      final digest = await sha256.bind(file.openRead()).first;
+      return digest.toString().toLowerCase() == expected.trim().toLowerCase();
+    } catch (_) {
+      // 文件被并发清理或不可读时按校验失败处理，由调用方重新下载
+      return false;
+    }
   }
 }
 

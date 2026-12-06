@@ -329,7 +329,7 @@ class InstallTaskService with WidgetsBindingObserver {
     try {
       await _install(key, cached.path, release);
     } catch (error) {
-      _fail(key, error.toString().replaceFirst('Exception: ', ''));
+      _fail(key, _friendlyError(error));
     }
   }
 
@@ -342,7 +342,12 @@ class InstallTaskService with WidgetsBindingObserver {
     final file = File(
       '${dir.path}/${DownloadService.sanitizeKey(fileKey)}.apk',
     );
-    if (!await file.exists() || await file.length() <= 0) return null;
+    // 文件可能在 exists 与 length 之间被并发安装/清理收走，按未命中处理
+    try {
+      if (!await file.exists() || await file.length() <= 0) return null;
+    } catch (_) {
+      return null;
+    }
     return file;
   }
 
@@ -448,10 +453,21 @@ class InstallTaskService with WidgetsBindingObserver {
       _fail(key, error.message);
     } catch (error) {
       if (token.isCancelled) return;
-      _fail(key, error.toString().replaceFirst('Exception: ', ''));
+      _fail(key, _friendlyError(error));
     } finally {
       _tokens.remove(key);
     }
+  }
+
+  /// 把底层异常转换成可读提示，避免把 `OS Error: errno = 2` 直接抛给用户。
+  ///
+  /// @param error 原始异常
+  /// @return 用于界面展示的错误文案
+  String _friendlyError(Object error) {
+    if (error is FileSystemException) {
+      return '安装包缓存已被清理，请重试';
+    }
+    return error.toString().replaceFirst('Exception: ', '');
   }
 
   /// 失败后重试：沿用上一次的请求参数，重新换取票据并从断点继续。
@@ -531,7 +547,7 @@ class InstallTaskService with WidgetsBindingObserver {
         } catch (error) {
           // 单项异常不打断队列，继续下一项
           debugPrint('[Queue] ${entry.key} 异常：$error');
-          _fail(entry.key, error.toString().replaceFirst('Exception: ', ''));
+          _fail(entry.key, _friendlyError(error));
         }
 
         debugPrint('[Queue] ${entry.key} 阶段=${taskOf(entry.key)?.phase}');
