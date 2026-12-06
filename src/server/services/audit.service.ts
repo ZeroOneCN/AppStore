@@ -87,6 +87,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "section.delete": "删除分区",
   "section.reorder": "调整分区顺序",
   "recommendation.update": "更新首页推荐",
+  "recommendation.smart": "智能推荐排榜",
   "developer.permissions": "调整开发者权限",
 };
 

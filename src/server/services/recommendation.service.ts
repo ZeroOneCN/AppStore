@@ -47,7 +47,7 @@ export const RANKING_LISTS: RankingConfig[] = [
   {
     key: "EDITOR",
     title: "编辑精选",
-    description: "编辑人工挑选的 6 个作品，展示在 Web 首页",
+    description: "APP 客户端「编辑精选」栏目，展示 6 个作品",
     count: 6,
     field: "editorPosition",
     algorithm: "留空位按「最新发布优先」自动补齐",

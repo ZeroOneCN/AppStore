@@ -968,15 +968,63 @@ export async function GET(request: Request): Promise<Response> {
       "/api/admin/recommendations": {
         get: {
           tags: ["admin"],
-          summary: "APP 首页推荐位与可选应用",
+          summary: "三个榜单的槽位与可选应用",
           security: [{ sessionCookie: [] }],
-          responses: { "200": { description: "推荐位与公开应用选项" }, "403": { description: "无管理员权限" } },
+          responses: { "200": { description: "精品推荐、热门榜单、编辑精选与公开应用选项" }, "403": { description: "无管理员权限" } },
         },
         put: {
           tags: ["admin"],
-          summary: "保存 APP 首页推荐位",
+          summary: "保存指定榜单的人工排序",
+          description: "body 为 { list: FEATURED|HOT|EDITOR, appIds }，留空位置由算法补齐。",
           security: [{ sessionCookie: [] }],
           responses: { "200": { description: "保存后的推荐位" }, "400": { description: "参数不合法" } },
+        },
+      },
+      "/api/admin/recommendations/smart": {
+        post: {
+          tags: ["admin"],
+          summary: "潮汐指数智能排榜",
+          description:
+            "按平台自研 TideScore 计算榜单：口碑 35、热度 20、动能 20、新鲜 10、置顶 10、转化 5，并对同一分类最多取 2 席。mode=fill 保留人工槽位只补空位，mode=replace 整榜重排。写入方式与手动保存一致，不影响应用更新时间。",
+          security: [{ sessionCookie: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    list: { type: "string", enum: ["FEATURED", "HOT", "EDITOR"], default: "FEATURED" },
+                    mode: { type: "string", enum: ["fill", "replace"], default: "fill" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "保存后的槽位与本次入选应用（含各维度分数）" },
+            "400": { description: "参数不合法或榜单位数不符" },
+            "403": { description: "无管理员权限" },
+          },
+        },
+      },
+      "/api/public/rankings": {
+        get: {
+          tags: ["public"],
+          summary: "公开榜单（精品推荐 / 热门榜单 / 编辑精选）",
+          description:
+            "供 APP 客户端读取。list 缺省 FEATURED；EDITOR 即「编辑精选」栏目。仅返回公开应用，长度固定为榜单配置位数，不足时少于位数。",
+          parameters: [
+            {
+              name: "list",
+              in: "query",
+              schema: { type: "string", enum: ["FEATURED", "HOT", "EDITOR"], default: "FEATURED" },
+            },
+          ],
+          responses: {
+            "200": { description: "榜单标题、说明与应用卡片列表" },
+            "400": { description: "list 取值不合法" },
+          },
         },
       },
       "/api/admin/apps/{id}": {
